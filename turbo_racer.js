@@ -1319,12 +1319,43 @@
     state.animFrameId = requestAnimationFrame(gameLoop);
   }
 
+  function getRoadGeometry(cssW, cssH) {
+    const isMobile = window.innerWidth <= 768 || cssW <= 540;
+    // Mobilde 3 şeridin dokunmatik alanı ekranın neredeyse tam genişliğine yayılsın
+    const sideMargin = isMobile
+      ? Math.max(8, Math.round(cssW * 0.022))
+      : Math.max(46, Math.min(92, cssW * 0.13));
+    const roadX = sideMargin;
+    const roadW = cssW - sideMargin * 2;
+    const laneW = roadW / 3;
+
+    // Mobilde arabanın alt boşluğu en az 85px veya yüksekliğin %18'i kadar yukarıda dursun
+    const carH = isMobile ? 108 : 125;
+    const bottomClearance = isMobile
+      ? Math.max(85, Math.round(cssH * 0.18))
+      : 60;
+    const carBaseY = cssH - bottomClearance - carH / 2;
+
+    return {
+      isMobile,
+      sideMargin,
+      roadX,
+      roadW,
+      laneW,
+      carH,
+      bottomClearance,
+      carBaseY
+    };
+  }
+
   function updatePhysics(dt, nowTs) {
     if (state.gameOverType) return;
 
     const canvas = document.getElementById('moliTurboCanvas');
+    const w = canvas ? (canvas.clientWidth || 640) : 640;
     const h = canvas ? (canvas.clientHeight || 540) : 540;
-    const carBaseY = h - 105;
+    const geom = getRoadGeometry(w, h);
+    const carBaseY = geom.carBaseY;
 
     const isTurboTime = nowTs < state.turboActiveUntil;
     const isCorrectLane = state.carLane === state.correctLane;
@@ -1346,10 +1377,10 @@
 
     // Arabanın yatay şerit kayması (yumuşak interpolasyon)
     const targetNormX = (state.carLane + 0.5) / 3;
-    state.carVisualX += (targetNormX - state.carVisualX) * Math.min(1, dt * 13);
+    state.carVisualX += (targetNormX - state.carVisualX) * Math.min(1, dt * 15);
 
     // Turbo ileri atılma efekti
-    const targetBoostY = isTurboTime ? -24 : 0;
+    const targetBoostY = isTurboTime ? -22 : 0;
     state.carForwardBoostY += (targetBoostY - state.carForwardBoostY) * Math.min(1, dt * 10);
 
     // Parlama ve sarsıntı sönümlemesi
@@ -1370,7 +1401,7 @@
     state.gateY += gateSpeed * dt;
 
     // Kapı arabaya ulaştı mı?
-    const triggerY = carBaseY - 38;
+    const triggerY = carBaseY - 36;
     if (!state.gateEvaluated && state.gateY >= triggerY) {
       evaluateGateCrossing();
     }
@@ -1409,10 +1440,11 @@
     ctx.fillStyle = '#15803D';
     ctx.fillRect(0, 0, cssW, cssH);
 
-    const sideMargin = Math.max(46, Math.min(92, cssW * 0.13));
-    const roadX = sideMargin;
-    const roadW = cssW - sideMargin * 2;
-    const laneW = roadW / 3;
+    const geom = getRoadGeometry(cssW, cssH);
+    const sideMargin = geom.sideMargin;
+    const roadX = geom.roadX;
+    const roadW = geom.roadW;
+    const laneW = geom.laneW;
 
     // Çim şerit dokusu
     ctx.fillStyle = '#166534';
@@ -1421,15 +1453,17 @@
       ctx.fillRect(roadX + roadW, y, sideMargin, 38);
     }
 
-    // 2) YANLARDA AKAN AĞAÇLAR VE EVLER
-    drawSideScenery(ctx, cssW, cssH, sideMargin, roadX + roadW);
+    // 2) YANLARDA AKAN AĞAÇLAR VE EVLER (Masaüstü/Tablette geniş kenar varsa çiz)
+    if (!geom.isMobile && sideMargin >= 36) {
+      drawSideScenery(ctx, cssW, cssH, sideMargin, roadX + roadW);
+    }
 
     // 3) ASFALT OTOBAN VE KIRMIZI-BEYAZ BORDÜRLER
     ctx.fillStyle = '#334155';
     ctx.fillRect(roadX, 0, roadW, cssH);
 
     // Yol kenarı kırmızı-beyaz yarış bordürleri
-    const curbW = 10;
+    const curbW = geom.isMobile ? 6 : 10;
     for (let y = -40 + (state.roadOffset % 40); y < cssH; y += 40) {
       ctx.fillStyle = '#EF4444';
       ctx.fillRect(roadX - curbW, y, curbW, 20);
@@ -1441,19 +1475,21 @@
 
     // Şerit numarası filigranları (Öğrencinin kolayca dokunması için)
     ctx.save();
-    ctx.font = '800 15px "Fredoka", "Nunito", sans-serif';
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
+    ctx.font = geom.isMobile
+      ? '800 13px "Fredoka", "Nunito", sans-serif'
+      : '800 15px "Fredoka", "Nunito", sans-serif';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
     ctx.textAlign = 'center';
     for (let lane = 0; lane < 3; lane++) {
       const lx = roadX + lane * laneW + laneW / 2;
-      ctx.fillText(`${lane + 1}. ŞERİT`, lx, cssH - 16);
+      ctx.fillText(`${lane + 1}. ŞERİT`, lx, cssH - 14);
     }
     ctx.restore();
 
     // 3 Şerit Ayırıcı Kesikli Beyaz Çizgiler
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
-    ctx.lineWidth = 5;
-    ctx.setLineDash([32, 28]);
+    ctx.lineWidth = geom.isMobile ? 4 : 5;
+    ctx.setLineDash([30, 26]);
     ctx.lineDashOffset = -state.roadOffset;
     for (let i = 1; i <= 2; i++) {
       const dividerX = roadX + laneW * i;
@@ -1468,14 +1504,14 @@
     if (state.finishLineActive) {
       drawCheckeredFinishLine(ctx, roadX, roadW, state.finishLineY);
     } else {
-      drawAnswerGates(ctx, roadX, laneW, state.gateY);
+      drawAnswerGates(ctx, roadX, laneW, state.gateY, geom.isMobile);
     }
 
-    // 5) %30 BÜYÜTÜLMÜŞ SARI/TURUNCU YARIŞ ARABASI + TURBO ALEV EFEKTİ
+    // 5) SARI/TURUNCU YARIŞ ARABASI + TURBO ALEV EFEKTİ (Mobilde yukarı taşınmış, tam görünür!)
     const carCenterX = roadX + state.carVisualX * roadW;
-    const carCenterY = cssH - 122 + state.carForwardBoostY;
+    const carCenterY = geom.carBaseY + state.carForwardBoostY;
     const isTurbo = nowTs < state.turboActiveUntil;
-    drawRaceCar(ctx, carCenterX, carCenterY, isTurbo);
+    drawRaceCar(ctx, carCenterX, carCenterY, isTurbo, geom.isMobile);
 
     // 6) DOĞRU (YEŞİL PARILTI) / YANLIŞ (KIRMIZI FLAŞ) EKRAN EFEKTLERİ
     if (state.flashGreenAlpha > 0) {
@@ -1560,10 +1596,10 @@
     ctx.closePath();
   }
 
-  function drawAnswerGates(ctx, roadX, laneW, gateY) {
-    const gateH = 96;
+  function drawAnswerGates(ctx, roadX, laneW, gateY, isMobile) {
+    const gateH = isMobile ? 76 : 96;
     for (let lane = 0; lane < 3; lane++) {
-      const pad = 10;
+      const pad = isMobile ? 6 : 10;
       const gx = roadX + lane * laneW + pad;
       const gw = laneW - pad * 2;
       const gy = gateY - gateH / 2;
@@ -1598,30 +1634,30 @@
       grad.addColorStop(0, bgGradTop);
       grad.addColorStop(1, bgGradBot);
 
-      drawRoundedRect(ctx, gx, gy, gw, gateH, 20);
+      drawRoundedRect(ctx, gx, gy, gw, gateH, isMobile ? 16 : 20);
       ctx.fillStyle = grad;
       ctx.fill();
-      ctx.lineWidth = 5;
+      ctx.lineWidth = isMobile ? 4 : 5;
       ctx.strokeStyle = borderCol;
       ctx.stroke();
       ctx.restore();
 
       // Kapı Üst Şerit Numarası Küçük Etiket
       ctx.save();
-      ctx.font = '800 14px "Nunito", sans-serif';
+      ctx.font = isMobile ? '800 11px "Nunito", sans-serif' : '800 14px "Nunito", sans-serif';
       ctx.fillStyle = '#64748B';
       ctx.textAlign = 'center';
-      ctx.fillText(`${lane + 1}. Şerit`, gx + gw / 2, gy + 20);
+      ctx.fillText(`${lane + 1}. Şerit`, gx + gw / 2, gy + (isMobile ? 15 : 20));
 
-      // %30 Büyütülmüş Okunaklı Cevap Metni
-      let fontSize = 35;
-      if (text.length >= 6) fontSize = 28;
-      if (text.length >= 8) fontSize = 24;
+      // Okunaklı Cevap Metni
+      let fontSize = isMobile ? 25 : 35;
+      if (text.length >= 6) fontSize = isMobile ? 20 : 28;
+      if (text.length >= 8) fontSize = isMobile ? 17 : 24;
       ctx.font = `900 ${fontSize}px "Fredoka", "Nunito", sans-serif`;
       ctx.fillStyle = textCol;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(text, gx + gw / 2, gy + gateH / 2 + 8);
+      ctx.fillText(text, gx + gw / 2, gy + gateH / 2 + (isMobile ? 6 : 8));
       ctx.restore();
     }
   }
@@ -1652,9 +1688,9 @@
     ctx.restore();
   }
 
-  function drawRaceCar(ctx, cx, cy, isTurbo) {
-    const carW = 76;
-    const carH = 125;
+  function drawRaceCar(ctx, cx, cy, isTurbo, isMobile) {
+    const carW = isMobile ? 64 : 76;
+    const carH = isMobile ? 108 : 125;
 
     ctx.save();
     ctx.translate(cx, cy);
@@ -1662,19 +1698,19 @@
     // 🔥 TURBO ALEV EFEKTİ (Arabanın arkasından çıkan ikili egzoz alevi)
     if (isTurbo) {
       const flicker = 22 + Math.random() * 24;
-      [-16, 16].forEach((offsetX) => {
+      [-14, 14].forEach((offsetX) => {
         ctx.beginPath();
-        ctx.moveTo(offsetX - 10, carH / 2 - 4);
-        ctx.lineTo(offsetX, carH / 2 + flicker + 18);
-        ctx.lineTo(offsetX + 10, carH / 2 - 4);
+        ctx.moveTo(offsetX - 9, carH / 2 - 4);
+        ctx.lineTo(offsetX, carH / 2 + flicker + 16);
+        ctx.lineTo(offsetX + 9, carH / 2 - 4);
         ctx.closePath();
         ctx.fillStyle = '#EF4444';
         ctx.fill();
 
         ctx.beginPath();
-        ctx.moveTo(offsetX - 5, carH / 2 - 4);
+        ctx.moveTo(offsetX - 4, carH / 2 - 4);
         ctx.lineTo(offsetX, carH / 2 + flicker);
-        ctx.lineTo(offsetX + 5, carH / 2 - 4);
+        ctx.lineTo(offsetX + 4, carH / 2 - 4);
         ctx.closePath();
         ctx.fillStyle = '#FACC15';
         ctx.fill();
@@ -1683,40 +1719,40 @@
 
     // Tekerlekler (4 adet siyah lastik)
     ctx.fillStyle = '#0F172A';
-    drawRoundedRect(ctx, -carW / 2 - 8, -carH / 2 + 16, 10, 28, 5);
+    drawRoundedRect(ctx, -carW / 2 - 7, -carH / 2 + 14, 9, 24, 5);
     ctx.fill();
-    drawRoundedRect(ctx, carW / 2 - 2, -carH / 2 + 16, 10, 28, 5);
+    drawRoundedRect(ctx, carW / 2 - 2, -carH / 2 + 14, 9, 24, 5);
     ctx.fill();
-    drawRoundedRect(ctx, -carW / 2 - 8, carH / 2 - 44, 10, 28, 5);
+    drawRoundedRect(ctx, -carW / 2 - 7, carH / 2 - 38, 9, 24, 5);
     ctx.fill();
-    drawRoundedRect(ctx, carW / 2 - 2, carH / 2 - 44, 10, 28, 5);
+    drawRoundedRect(ctx, carW / 2 - 2, carH / 2 - 38, 9, 24, 5);
     ctx.fill();
 
     // Araba Gövdesi (Sarı / Turuncu Yarış Arabası Gradyanı + Belirgin Gölge)
     ctx.save();
     ctx.shadowColor = 'rgba(15, 23, 42, 0.55)';
-    ctx.shadowBlur = 20;
-    ctx.shadowOffsetY = 8;
+    ctx.shadowBlur = 18;
+    ctx.shadowOffsetY = 7;
 
     const bodyGrad = ctx.createLinearGradient(0, -carH / 2, 0, carH / 2);
     bodyGrad.addColorStop(0, '#FACC15');
     bodyGrad.addColorStop(0.55, '#F59E0B');
     bodyGrad.addColorStop(1, '#EA580C');
 
-    drawRoundedRect(ctx, -carW / 2, -carH / 2, carW, carH, 22);
+    drawRoundedRect(ctx, -carW / 2, -carH / 2, carW, carH, 20);
     ctx.fillStyle = bodyGrad;
     ctx.fill();
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 3.5;
     ctx.strokeStyle = '#FFFFFF';
     ctx.stroke();
     ctx.restore();
 
     // Ortadaki Beyaz Yarış Şeridi
     ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-    ctx.fillRect(-7, -carH / 2 + 8, 14, carH - 16);
+    ctx.fillRect(-6, -carH / 2 + 7, 12, carH - 14);
 
     // Ön Cam / Kokpit
-    drawRoundedRect(ctx, -carW / 2 + 12, -21, carW - 24, 44, 12);
+    drawRoundedRect(ctx, -carW / 2 + 10, -18, carW - 20, 38, 10);
     ctx.fillStyle = '#1E293B';
     ctx.fill();
     ctx.lineWidth = 2.5;
@@ -1725,11 +1761,11 @@
 
     // Ön Farlar
     ctx.fillStyle = '#FEF08A';
-    ctx.fillRect(-carW / 2 + 10, -carH / 2 + 3, 13, 6);
-    ctx.fillRect(carW / 2 - 23, -carH / 2 + 3, 13, 6);
+    ctx.fillRect(-carW / 2 + 9, -carH / 2 + 3, 11, 5);
+    ctx.fillRect(carW / 2 - 20, -carH / 2 + 3, 11, 5);
 
     // Arka Spoiler
-    drawRoundedRect(ctx, -carW / 2 + 6, carH / 2 - 13, carW - 12, 9, 4);
+    drawRoundedRect(ctx, -carW / 2 + 5, carH / 2 - 12, carW - 10, 8, 4);
     ctx.fillStyle = '#B91C1C';
     ctx.fill();
 
@@ -1743,11 +1779,11 @@
     const rect = canvas.getBoundingClientRect();
     const clickX = e.clientX - rect.left;
     const w = rect.width || 640;
-    const sideMargin = Math.max(46, Math.min(92, w * 0.13));
-    const roadW = w - sideMargin * 2;
+    const h = rect.height || 540;
+    const geom = getRoadGeometry(w, h);
 
-    const relX = clickX - sideMargin;
-    let pickedLane = Math.floor((relX / roadW) * 3);
+    const relX = clickX - geom.roadX;
+    let pickedLane = Math.floor((relX / geom.roadW) * 3);
     pickedLane = Math.max(0, Math.min(2, pickedLane));
     setCarLane(pickedLane);
   }
@@ -2277,28 +2313,206 @@
         cursor: pointer;
       }
 
-      /* Mobil Uyumluluk */
-      @media (max-width: 820px) {
+      /* 3 Şerit Tam Genişlikte Dokunmatik Alanlar (Parmakla Tek Dokunuşta Akıcı Şerit Değişimi) */
+      #${MODAL_ID} .mtr-lane-touch-zones {
+        position: absolute;
+        inset: 0;
+        z-index: 5;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        width: 100%;
+        height: 100%;
+        pointer-events: auto;
+      }
+      #${MODAL_ID} .mtr-lane-touch-zone {
+        background: transparent;
+        border: none;
+        padding: 0;
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        cursor: pointer;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      /* Mobil Uyumluluk (@media (max-width: 768px)) */
+      @media (max-width: 768px) {
+        #${MODAL_ID} {
+          top: 0;
+          left: 0;
+          transform: none;
+          width: 100vw;
+          height: 100dvh;
+          max-height: 100dvh;
+          overflow: hidden;
+          display: none;
+          flex-direction: column;
+          border-radius: 0;
+          border: none;
+        }
+        #${MODAL_ID}.is-open {
+          display: flex;
+        }
+        #${MODAL_ID} .mtr-topbar {
+          padding: 4px 10px;
+          gap: 6px;
+          border-bottom-width: 2px;
+        }
+        #${MODAL_ID} .mtr-brand-icon {
+          width: 28px;
+          height: 28px;
+          font-size: 1rem;
+          border-radius: 8px;
+        }
+        #${MODAL_ID} .mtr-brand-title {
+          font-size: 0.96rem;
+        }
         #${MODAL_ID} .mtr-brand-sub {
           display: none;
         }
+        #${MODAL_ID} .mtr-close-btn {
+          padding: 4px 10px;
+          font-size: 0.8rem;
+          border-radius: 9px;
+          border-bottom-width: 2px;
+        }
+
+        /* Konu Sekmeleri ve Harf Seçici: İnce Tek Satır */
+        #${MODAL_ID} .mtr-topics-bar {
+          justify-content: flex-start;
+          padding: 3px 8px;
+          gap: 5px;
+        }
+        #${MODAL_ID} .mtr-topic-tab {
+          padding: 4px 9px;
+          font-size: 0.74rem;
+          border-radius: 9px;
+          border-bottom-width: 2px;
+        }
+        #${MODAL_ID} .mtr-letter-groups-bar,
+        #${MODAL_ID} .mtr-single-letters-bar {
+          justify-content: flex-start;
+          padding: 2px 8px;
+          gap: 4px;
+        }
+        #${MODAL_ID} .mtr-letter-group-label {
+          font-size: 0.7rem;
+        }
+        #${MODAL_ID} .mtr-letter-group-btn {
+          padding: 2px 8px;
+          font-size: 0.7rem;
+        }
+        #${MODAL_ID} .mtr-single-letter-btn {
+          min-width: 28px;
+          height: 23px;
+          padding: 0 7px;
+          font-size: 0.78rem;
+          border-radius: 7px;
+        }
+
+        /* Skor / Can / Süre Barı: Çok İnce Satır */
+        #${MODAL_ID} .mtr-hud-bar {
+          margin: 3px auto 0;
+          padding: 0 8px;
+          gap: 6px;
+          flex-wrap: nowrap;
+        }
+        #${MODAL_ID} .mtr-hud-pill {
+          padding: 3px 9px;
+          border-radius: 10px;
+          border-width: 1.5px;
+          border-bottom-width: 3px;
+          font-size: 0.76rem;
+          white-space: nowrap;
+        }
+
+        /* Ana Sahne: Üstte Kompakt Soru Kutusu + Altta Maksimum Yüksekliğe Sahip 3 Şeritli Yol */
         #${MODAL_ID} .mtr-main-stage {
-          grid-template-columns: 1fr;
-          padding: 10px 12px 16px;
-          gap: 12px;
+          flex: 1;
+          min-height: 0;
+          display: flex;
+          flex-direction: column;
+          padding: 4px 6px 6px;
+          gap: 5px;
         }
         #${MODAL_ID} .mtr-left-panel {
-          padding: 12px;
-          gap: 8px;
+          flex-shrink: 0;
+          padding: 6px 10px;
+          border-radius: 14px;
+          border-width: 2.5px;
+          border-bottom-width: 4px;
+          display: flex;
+          flex-direction: row;
+          align-items: center;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: 6px;
         }
-        #${MODAL_ID} .mtr-moli-coach-row {
+        #${MODAL_ID} .mtr-topic-badge,
+        #${MODAL_ID} .mtr-moli-coach-row,
+        #${MODAL_ID} .mtr-target-label,
+        #${MODAL_ID} .mtr-lane-quick-btns {
           display: none;
         }
         #${MODAL_ID} .mtr-target-display {
-          padding: 10px 12px;
+          flex: 1;
+          min-width: 0;
+          padding: 4px 10px;
+          border-radius: 11px;
+          border-width: 2px;
+          flex-direction: row;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
         }
+        #${MODAL_ID} .mtr-target-value {
+          font-size: clamp(1.1rem, 4.4vw, 1.45rem) !important;
+          margin-top: 0 !important;
+        }
+        #${MODAL_ID} .mtr-target-display.is-listening-mode .mtr-target-value {
+          font-size: 0.96rem !important;
+        }
+        #${MODAL_ID} .moli-visual-clock-wrap svg {
+          width: 68px !important;
+          height: 68px !important;
+        }
+        #${MODAL_ID} .moli-visual-clock-wrap div {
+          display: none !important;
+        }
+        #${MODAL_ID} .moli-visual-fraction-wrap svg {
+          max-height: 54px !important;
+          width: auto !important;
+        }
+        #${MODAL_ID} .mtr-listen-btn {
+          width: auto;
+          padding: 7px 12px;
+          border-radius: 11px;
+          border-bottom-width: 3px;
+          font-size: 0.88rem;
+          flex-shrink: 0;
+        }
+
+        /* 3 Şeritli Yol Alanına Maksimum Yükseklik (flex: 1; min-height: 0;) */
         #${MODAL_ID} .mtr-highway-wrap {
-          min-height: 360px;
+          flex: 1;
+          min-height: 0;
+          width: 100%;
+          border-radius: 16px;
+          border-width: 3px;
+        }
+        #${MODAL_ID} .mtr-highway-hint {
+          top: 6px;
+          padding: 3px 10px;
+          font-size: 0.7rem;
+        }
+        #${MODAL_ID} .mtr-turbo-btn {
+          bottom: 16px;
+          right: 16px;
+          padding: 10px 14px;
+          font-size: 0.95rem;
+          border-radius: 15px;
+          z-index: 12;
         }
       }
     `;
@@ -2372,6 +2586,11 @@
         <section class="mtr-highway-wrap" aria-label="3 Şeritli Yarış Otobanı">
           <div class="mtr-highway-hint">👆 Gitmek İstediğin Şeride Doğrudan Dokun veya ⬅️ ➡️ Ok Tuşlarını Kullan</div>
           <canvas id="moliTurboCanvas" width="640" height="540"></canvas>
+          <div class="mtr-lane-touch-zones" aria-label="3 Şerit Dokunmatik Seçim Alanı">
+            <button type="button" class="mtr-lane-touch-zone" data-touch-lane="0" aria-label="1. Şeride Geç"></button>
+            <button type="button" class="mtr-lane-touch-zone" data-touch-lane="1" aria-label="2. Şeride Geç"></button>
+            <button type="button" class="mtr-lane-touch-zone" data-touch-lane="2" aria-label="3. Şeride Geç"></button>
+          </div>
           <button class="mtr-turbo-btn" id="moliTurboBoostBtn" type="button" title="Turbo Hızlanma!">
             <span aria-hidden="true">🔥</span>
             <span>TURBO</span>
@@ -2407,6 +2626,19 @@
         handleCanvasLanePointer(e);
       });
     }
+
+    modal.querySelectorAll('[data-touch-lane]').forEach((zoneBtn) => {
+      const pick = (e) => {
+        if (e.button && e.button !== 0) return;
+        e.preventDefault();
+        const lane = parseInt(zoneBtn.getAttribute('data-touch-lane'), 10);
+        if (!Number.isNaN(lane)) {
+          setCarLane(lane);
+        }
+      };
+      zoneBtn.addEventListener('pointerdown', pick);
+      zoneBtn.addEventListener('click', pick);
+    });
 
     const turboBtn = document.getElementById('moliTurboBoostBtn');
     if (turboBtn) {
