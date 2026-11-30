@@ -1,20 +1,24 @@
 /**
  * ==========================================================================
  * DERSE Bİ' MOLA - BAĞIMSIZ KART EŞLEŞTİRME & HAFIZA OYUNU (memory_game.js)
+ * (Görsel Yükseltme: Büyük, Profesyonel 3D Fluent İllüstrasyonlu & 3D Kartlar)
  * - Popüler Oyunlar vitrininde "🃏 Kart Eşleştirme" kartını görünür yapar ve
  *   tıklandığında tam ekran bağımsız pencere (#moli-memory-modal,
  *   position: fixed; inset: 0; z-index: 99999;) açar.
  * - 5 Konu Sekmesi:
- *   1) 📖 1. Sınıf Okuma (Kelime-Emoji) + MEB 29 Harf Grup Seçici
- *   2) ✖️ Çarpma (İşlem-Sonuç)
- *   3) 🕒 Saatler (Analog Saat-Dijital)
- *   4) 🍕 Kesirler (Şekil-Kesir)
- *   5) 🇬🇧 İngilizce (Kelime-Görsel)
- * - Oynanış: 12 kartlık (6 çift) veya 16 kartlık (8 çift) büyük, 3D çevirme
- *   (flip) animasyonlu dokunmatik kartlar; 1 Kişilik veya 2 Kişilik Düello;
- *   doğru eşleşmede yeşil parıltı + alkış sesi + window.MoliVoiceEngine.speak()
- *   ile sesli okuma; tüm çiftler bulununca süre ve hamle sayısıyla zafer ekranı.
- * - app.js ve BİLSEM kodlarına kesinlikle dokunmaz, tamamen bağımsız çalışır.
+ *   1) 📖 1. Sınıf Okuma (Kelime - 3D Görsel)
+ *   2) ✖️ Çarpma (İşlem - Sonuç)
+ *   3) 🕒 Saatler (3D Analog Saat - Dijital)
+ *   4) 🍕 Kesirler (3D Pasta Şekil - Kesir)
+ *   5) 🇬🇧 İngilizce (Kelime - 3D Görsel)
+ * - Profesyonel 3D Görseller:
+ *   * Yüksek çözünürlüklü 3D Fluent Emoji PNG (Animated-Fluent-Emojis CDN) +
+ *     yerel assets/icons/3d/ yedeği + onerror ile kırık resim göstermeden
+ *     anında büyük 3D gölgeli (drop-shadow) emojiye düşen çift katmanlı yapı.
+ * - Büyük Kartlar (max-width: 1150px; gap: 18px; min-height: 155px-175px),
+ *   perspective: 1200px gerçek 3D çevirme, parlak cam yansımalı kapalı yüz ve
+ *   altın/yeşil 3D parıltılı eşleşme animasyonu.
+ * - app.js ve diğer oyun dosyalarına kesinlikle dokunmaz.
  * ==========================================================================
  */
 (function () {
@@ -23,31 +27,186 @@
   const MODAL_ID = 'moli-memory-modal';
   const STYLE_ID = 'moli-memory-game-styles';
   const CONFETTI_CANVAS_ID = 'moli-memory-confetti-canvas';
+  const FLUENT_CDN_BASE = 'https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis';
 
-  // 1) 📖 1. SINIF OKUMA (KELİME - EMOJİ / GÖRSEL ÇİFTLERİ)
+  // 1) 📖 1. SINIF OKUMA (KELİME - 3D FLUENT GÖRSEL ÇİFTLERİ)
   const READING1_PAIRS = [
-    { id: 'r1', word: 'ELMA', emoji: '🍎', group: 'g2', spoken: 'Elma!' },
-    { id: 'r2', word: 'LALE', emoji: '🌷', group: 'g1', spoken: 'Lale!' },
-    { id: 'r3', word: 'AT', emoji: '🐴', group: 'g1', spoken: 'At!' },
-    { id: 'r4', word: 'EL', emoji: '✋', group: 'g1', spoken: 'El!' },
-    { id: 'r5', word: 'OKUL', emoji: '🏫', group: 'g2', spoken: 'Okul!' },
-    { id: 'r6', word: 'KALEM', emoji: '✏️', group: 'g2', spoken: 'Kalem!' },
-    { id: 'r7', word: 'LİMON', emoji: '🍋', group: 'g2', spoken: 'Limon!' },
-    { id: 'r8', word: 'ARI', emoji: '🐝', group: 'g2', spoken: 'Arı!' },
-    { id: 'r9', word: 'İNEK', emoji: '🐄', group: 'g2', spoken: 'İnek!' },
-    { id: 'r10', word: 'KEDİ', emoji: '🐱', group: 'g3', spoken: 'Kedi!' },
-    { id: 'r11', word: 'ÖRDEK', emoji: '🦆', group: 'g3', spoken: 'Ördek!' },
-    { id: 'r12', word: 'ÜZÜM', emoji: '🍇', group: 'g3', spoken: 'Üzüm!' },
-    { id: 'r13', word: 'YILDIZ', emoji: '⭐', group: 'g3', spoken: 'Yıldız!' },
-    { id: 'r14', word: 'BALIK', emoji: '🐟', group: 'g4', spoken: 'Balık!' },
-    { id: 'r15', word: 'ÇİLEK', emoji: '🍓', group: 'g4', spoken: 'Çilek!' },
-    { id: 'r16', word: 'GÜNEŞ', emoji: '☀️', group: 'g4', spoken: 'Güneş!' },
-    { id: 'r17', word: 'KELEBEK', emoji: '🦋', group: 'g4', spoken: 'Kelebek!' },
-    { id: 'r18', word: 'UÇAK', emoji: '✈️', group: 'g4', spoken: 'Uçak!' },
-    { id: 'r19', word: 'KİTAP', emoji: '📘', group: 'g5', spoken: 'Kitap!' },
-    { id: 'r20', word: 'TAVŞAN', emoji: '🐰', group: 'g5', spoken: 'Tavşan!' },
-    { id: 'r21', word: 'FİL', emoji: '🐘', group: 'g5', spoken: 'Fil!' },
-    { id: 'r22', word: 'AĞAÇ', emoji: '🌳', group: 'g5', spoken: 'Ağaç!' }
+    {
+      id: 'r1',
+      word: 'ELMA',
+      emoji: '🍎',
+      cdn: `${FLUENT_CDN_BASE}/Food/Red%20Apple.png`,
+      local: 'assets/icons/3d/apple.webp',
+      spoken: 'Elma!'
+    },
+    {
+      id: 'r2',
+      word: 'LALE',
+      emoji: '🌷',
+      cdn: `${FLUENT_CDN_BASE}/Animals/Tulip.png`,
+      local: 'assets/icons/3d/hibiscus.webp',
+      spoken: 'Lale!'
+    },
+    {
+      id: 'r3',
+      word: 'AT',
+      emoji: '🐴',
+      cdn: `${FLUENT_CDN_BASE}/Animals/Horse%20Face.png`,
+      local: 'assets/icons/3d/horse.webp',
+      spoken: 'At!'
+    },
+    {
+      id: 'r4',
+      word: 'ROKET',
+      emoji: '🚀',
+      cdn: `${FLUENT_CDN_BASE}/Travel%20and%20places/Rocket.png`,
+      local: 'assets/icons/3d/rocket.webp',
+      spoken: 'Roket!'
+    },
+    {
+      id: 'r5',
+      word: 'ARABA',
+      emoji: '🚗',
+      cdn: `${FLUENT_CDN_BASE}/Travel%20and%20places/Automobile.png`,
+      local: 'assets/icons/3d/car.webp',
+      spoken: 'Araba!'
+    },
+    {
+      id: 'r6',
+      word: 'KALEM',
+      emoji: '✏️',
+      cdn: `${FLUENT_CDN_BASE}/Objects/Pencil.png`,
+      local: 'assets/icons/3d/open_book.webp',
+      spoken: 'Kalem!'
+    },
+    {
+      id: 'r7',
+      word: 'BALON',
+      emoji: '🎈',
+      cdn: `${FLUENT_CDN_BASE}/Activities/Balloon.png`,
+      local: 'assets/icons/3d/balloon.webp',
+      spoken: 'Balon!'
+    },
+    {
+      id: 'r8',
+      word: 'ARI',
+      emoji: '🐝',
+      cdn: `${FLUENT_CDN_BASE}/Animals/Honeybee.png`,
+      local: 'assets/icons/3d/honeybee.webp',
+      spoken: 'Arı!'
+    },
+    {
+      id: 'r9',
+      word: 'İNEK',
+      emoji: '🐄',
+      cdn: `${FLUENT_CDN_BASE}/Animals/Cow%20Face.png`,
+      local: 'assets/icons/3d/cow.webp',
+      spoken: 'İnek!'
+    },
+    {
+      id: 'r10',
+      word: 'KEDİ',
+      emoji: '🐱',
+      cdn: `${FLUENT_CDN_BASE}/Animals/Cat%20Face.png`,
+      local: 'assets/icons/3d/cat.webp',
+      spoken: 'Kedi!'
+    },
+    {
+      id: 'r11',
+      word: 'ÖRDEK',
+      emoji: '🦆',
+      cdn: `${FLUENT_CDN_BASE}/Animals/Duck.png`,
+      local: 'assets/icons/3d/duck.webp',
+      spoken: 'Ördek!'
+    },
+    {
+      id: 'r12',
+      word: 'ÜZÜM',
+      emoji: '🍇',
+      cdn: `${FLUENT_CDN_BASE}/Food/Grapes.png`,
+      local: 'assets/icons/3d/grapes.webp',
+      spoken: 'Üzüm!'
+    },
+    {
+      id: 'r13',
+      word: 'YILDIZ',
+      emoji: '⭐',
+      cdn: `${FLUENT_CDN_BASE}/Travel%20and%20places/Star.png`,
+      local: 'assets/icons/3d/star.webp',
+      spoken: 'Yıldız!'
+    },
+    {
+      id: 'r14',
+      word: 'BALIK',
+      emoji: '🐟',
+      cdn: `${FLUENT_CDN_BASE}/Animals/Fish.png`,
+      local: 'assets/icons/3d/fish.webp',
+      spoken: 'Balık!'
+    },
+    {
+      id: 'r15',
+      word: 'ÇİLEK',
+      emoji: '🍓',
+      cdn: `${FLUENT_CDN_BASE}/Food/Strawberry.png`,
+      local: 'assets/icons/3d/strawberry.webp',
+      spoken: 'Çilek!'
+    },
+    {
+      id: 'r16',
+      word: 'GÜNEŞ',
+      emoji: '☀️',
+      cdn: `${FLUENT_CDN_BASE}/Travel%20and%20places/Sun.png`,
+      local: 'assets/icons/3d/sun.webp',
+      spoken: 'Güneş!'
+    },
+    {
+      id: 'r17',
+      word: 'KELEBEK',
+      emoji: '🦋',
+      cdn: `${FLUENT_CDN_BASE}/Animals/Butterfly.png`,
+      local: 'assets/icons/3d/butterfly.webp',
+      spoken: 'Kelebek!'
+    },
+    {
+      id: 'r18',
+      word: 'UÇAK',
+      emoji: '✈️',
+      cdn: `${FLUENT_CDN_BASE}/Travel%20and%20places/Airplane.png`,
+      local: 'assets/icons/3d/airplane.webp',
+      spoken: 'Uçak!'
+    },
+    {
+      id: 'r19',
+      word: 'KİTAP',
+      emoji: '📘',
+      cdn: `${FLUENT_CDN_BASE}/Objects/Books.png`,
+      local: 'assets/icons/3d/books.webp',
+      spoken: 'Kitap!'
+    },
+    {
+      id: 'r20',
+      word: 'TAVŞAN',
+      emoji: '🐰',
+      cdn: `${FLUENT_CDN_BASE}/Animals/Rabbit%20Face.png`,
+      local: 'assets/icons/3d/rabbit.webp',
+      spoken: 'Tavşan!'
+    },
+    {
+      id: 'r21',
+      word: 'FİL',
+      emoji: '🐘',
+      cdn: `${FLUENT_CDN_BASE}/Animals/Elephant.png`,
+      local: 'assets/icons/3d/elephant.webp',
+      spoken: 'Fil!'
+    },
+    {
+      id: 'r22',
+      word: 'ÇİÇEK',
+      emoji: '🌻',
+      cdn: `${FLUENT_CDN_BASE}/Animals/Sunflower.png`,
+      local: 'assets/icons/3d/sunflower.webp',
+      spoken: 'Çiçek!'
+    }
   ];
 
   // 2) ✖️ ÇARPMA (İŞLEM - SONUÇ ÇİFTLERİ)
@@ -102,29 +261,141 @@
     { id: 'f12', frac: '4/4', title: 'Bir Tam', spoken: 'Dörtte dört, yani bir tam!' }
   ];
 
-  // 5) 🇬🇧 İNGİLİZCE (KELİME - GÖRSEL & TÜRKÇE İPUCU)
+  // 5) 🇬🇧 İNGİLİZCE (KELİME - 3D FLUENT GÖRSEL & TÜRKÇE İPUCU)
   const ENGLISH_PAIRS = [
-    { id: 'e1', word: 'APPLE', tr: 'Elma', emoji: '🍎', spoken: 'Apple! Elma.' },
-    { id: 'e2', word: 'CAT', tr: 'Kedi', emoji: '🐱', spoken: 'Cat! Kedi.' },
-    { id: 'e3', word: 'DOG', tr: 'Köpek', emoji: '🐶', spoken: 'Dog! Köpek.' },
-    { id: 'e4', word: 'SUN', tr: 'Güneş', emoji: '☀️', spoken: 'Sun! Güneş.' },
-    { id: 'e5', word: 'BOOK', tr: 'Kitap', emoji: '📘', spoken: 'Book! Kitap.' },
-    { id: 'e6', word: 'CAR', tr: 'Araba', emoji: '🚗', spoken: 'Car! Araba.' },
-    { id: 'e7', word: 'FISH', tr: 'Balık', emoji: '🐟', spoken: 'Fish! Balık.' },
-    { id: 'e8', word: 'STAR', tr: 'Yıldız', emoji: '⭐', spoken: 'Star! Yıldız.' },
-    { id: 'e9', word: 'BANANA', tr: 'Muz', emoji: '🍌', spoken: 'Banana! Muz.' },
-    { id: 'e10', word: 'BIRD', tr: 'Kuş', emoji: '🐦', spoken: 'Bird! Kuş.' },
-    { id: 'e11', word: 'TREE', tr: 'Ağaç', emoji: '🌳', spoken: 'Tree! Ağaç.' },
-    { id: 'e12', word: 'HOUSE', tr: 'Ev', emoji: '🏠', spoken: 'House! Ev.' },
-    { id: 'e13', word: 'MILK', tr: 'Süt', emoji: '🥛', spoken: 'Milk! Süt.' },
-    { id: 'e14', word: 'BALL', tr: 'Top', emoji: '⚽', spoken: 'Ball! Top.' }
+    {
+      id: 'e1',
+      word: 'APPLE',
+      tr: 'Elma',
+      emoji: '🍎',
+      cdn: `${FLUENT_CDN_BASE}/Food/Red%20Apple.png`,
+      local: 'assets/icons/3d/apple.webp',
+      spoken: 'Apple! Elma.'
+    },
+    {
+      id: 'e2',
+      word: 'CAT',
+      tr: 'Kedi',
+      emoji: '🐱',
+      cdn: `${FLUENT_CDN_BASE}/Animals/Cat%20Face.png`,
+      local: 'assets/icons/3d/cat.webp',
+      spoken: 'Cat! Kedi.'
+    },
+    {
+      id: 'e3',
+      word: 'DOG',
+      tr: 'Köpek',
+      emoji: '🐶',
+      cdn: `${FLUENT_CDN_BASE}/Animals/Dog%20Face.png`,
+      local: 'assets/icons/3d/dog.webp',
+      spoken: 'Dog! Köpek.'
+    },
+    {
+      id: 'e4',
+      word: 'SUN',
+      tr: 'Güneş',
+      emoji: '☀️',
+      cdn: `${FLUENT_CDN_BASE}/Travel%20and%20places/Sun.png`,
+      local: 'assets/icons/3d/sun.webp',
+      spoken: 'Sun! Güneş.'
+    },
+    {
+      id: 'e5',
+      word: 'BOOK',
+      tr: 'Kitap',
+      emoji: '📘',
+      cdn: `${FLUENT_CDN_BASE}/Objects/Books.png`,
+      local: 'assets/icons/3d/books.webp',
+      spoken: 'Book! Kitap.'
+    },
+    {
+      id: 'e6',
+      word: 'CAR',
+      tr: 'Araba',
+      emoji: '🚗',
+      cdn: `${FLUENT_CDN_BASE}/Travel%20and%20places/Automobile.png`,
+      local: 'assets/icons/3d/car.webp',
+      spoken: 'Car! Araba.'
+    },
+    {
+      id: 'e7',
+      word: 'FISH',
+      tr: 'Balık',
+      emoji: '🐟',
+      cdn: `${FLUENT_CDN_BASE}/Animals/Fish.png`,
+      local: 'assets/icons/3d/fish.webp',
+      spoken: 'Fish! Balık.'
+    },
+    {
+      id: 'e8',
+      word: 'STAR',
+      tr: 'Yıldız',
+      emoji: '⭐',
+      cdn: `${FLUENT_CDN_BASE}/Travel%20and%20places/Star.png`,
+      local: 'assets/icons/3d/star.webp',
+      spoken: 'Star! Yıldız.'
+    },
+    {
+      id: 'e9',
+      word: 'BANANA',
+      tr: 'Muz',
+      emoji: '🍌',
+      cdn: `${FLUENT_CDN_BASE}/Food/Banana.png`,
+      local: 'assets/icons/3d/banana.webp',
+      spoken: 'Banana! Muz.'
+    },
+    {
+      id: 'e10',
+      word: 'BIRD',
+      tr: 'Kuş',
+      emoji: '🐦',
+      cdn: `${FLUENT_CDN_BASE}/Animals/Bird.png`,
+      local: 'assets/icons/3d/bird.webp',
+      spoken: 'Bird! Kuş.'
+    },
+    {
+      id: 'e11',
+      word: 'ROCKET',
+      tr: 'Roket',
+      emoji: '🚀',
+      cdn: `${FLUENT_CDN_BASE}/Travel%20and%20places/Rocket.png`,
+      local: 'assets/icons/3d/rocket.webp',
+      spoken: 'Rocket! Roket.'
+    },
+    {
+      id: 'e12',
+      word: 'LION',
+      tr: 'Aslan',
+      emoji: '🦁',
+      cdn: `${FLUENT_CDN_BASE}/Animals/Lion.png`,
+      local: 'assets/icons/3d/lion.webp',
+      spoken: 'Lion! Aslan.'
+    },
+    {
+      id: 'e13',
+      word: 'BALL',
+      tr: 'Top',
+      emoji: '⚽',
+      cdn: `${FLUENT_CDN_BASE}/Activities/Soccer%20Ball.png`,
+      local: 'assets/icons/3d/soccer.webp',
+      spoken: 'Ball! Top.'
+    },
+    {
+      id: 'e14',
+      word: 'TURTLE',
+      tr: 'Kaplumbağa',
+      emoji: '🐢',
+      cdn: `${FLUENT_CDN_BASE}/Animals/Turtle.png`,
+      local: 'assets/icons/3d/turtle.webp',
+      spoken: 'Turtle! Kaplumbağa.'
+    }
   ];
 
   const MEMORY_TOPICS = {
     reading1: {
       id: 'reading1',
-      tabLabel: '📖 1. Sınıf Okuma (Kelime-Emoji)',
-      subtitle: 'Kelime kartı ile doğru resmi eşleştir!'
+      tabLabel: '📖 1. Sınıf Okuma (Kelime-Görsel)',
+      subtitle: 'Kelime kartı ile 3D görselini eşleştir!'
     },
     mult: {
       id: 'mult',
@@ -144,7 +415,7 @@
     english: {
       id: 'english',
       tabLabel: '🇬🇧 İngilizce (Kelime-Görsel)',
-      subtitle: 'İngilizce kelime ile görselini eşleştir!'
+      subtitle: 'İngilizce kelime ile 3D görselini eşleştir!'
     }
   };
 
@@ -191,6 +462,32 @@
     const m = Math.floor(sec / 60);
     const s = sec % 60;
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+
+  // PROFESYONEL 3D FLUENT GÖRSEL + YEREL 3D YEDEK + ONERROR 3D GÖLGELİ EMOJİ YEDEĞİ
+  // Kırık resim ikonu ASLA görünmez!
+  function build3DIllustrationHtml(item, subtitleText) {
+    const cdnUrl = escapeHtml(item.cdn || item.local || '');
+    const localUrl = escapeHtml(item.local || '');
+    const altText = escapeHtml(item.word || item.tr || 'Görsel');
+    const emojiChar = item.emoji || '⭐';
+
+    const onerrorAttr = localUrl
+      ? `if(!this.dataset.triedLocal){this.dataset.triedLocal='1';this.src='${localUrl}';}else{this.style.display='none';if(this.nextElementSibling){this.nextElementSibling.style.display='inline-flex';}}`
+      : `this.style.display='none';if(this.nextElementSibling){this.nextElementSibling.style.display='inline-flex';}`;
+
+    return `
+      <div class="mmg-3d-art-wrap">
+        <img class="mmg-3d-art-img"
+             src="${cdnUrl}"
+             alt="${altText}"
+             loading="eager"
+             decoding="async"
+             onerror="${onerrorAttr}">
+        <span class="mmg-3d-emoji-fallback" style="display:none;" role="img" aria-label="${altText}">${emojiChar}</span>
+      </div>
+      ${subtitleText ? `<span class="mmg-card-sub">${escapeHtml(subtitleText)}</span>` : ''}
+    `;
   }
 
   function getAudioContext() {
@@ -394,7 +691,7 @@
     requestAnimationFrame(tick);
   }
 
-  // KART İÇERİĞİ İÇİN CANLI ANALOG SAAT SVG
+  // KART İÇERİĞİ İÇİN BÜYÜK 3D ANALOG SAAT SVG
   function buildCardAnalogClockSvg(timeStr) {
     const parts = String(timeStr || '12:00').split(':');
     const hours = parseInt(parts[0], 10) || 0;
@@ -406,43 +703,45 @@
     const minRad = ((minAngleDeg - 90) * Math.PI) / 180;
     const hourRad = ((hourAngleDeg - 90) * Math.PI) / 180;
 
-    const cx = 60;
-    const cy = 60;
-    const r = 50;
+    const cx = 65;
+    const cy = 65;
+    const r = 54;
 
     let nums = '';
-    [12, 3, 6, 9].forEach((n) => {
+    for (let n = 1; n <= 12; n++) {
       const ang = ((n * 30 - 90) * Math.PI) / 180;
-      const nx = cx + Math.cos(ang) * (r - 12);
-      const ny = cy + Math.sin(ang) * (r - 12) + 1;
-      nums += `<text x="${nx.toFixed(1)}" y="${ny.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" fill="#0F172A" font-family="'Fredoka','Nunito',sans-serif" font-size="13" font-weight="800">${n}</text>`;
-    });
+      const nx = cx + Math.cos(ang) * (r - 13);
+      const ny = cy + Math.sin(ang) * (r - 13) + 1;
+      nums += `<text x="${nx.toFixed(1)}" y="${ny.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" fill="#0F172A" font-family="'Fredoka','Nunito',sans-serif" font-size="${n % 3 === 0 ? '13.5' : '10.5'}" font-weight="800">${n}</text>`;
+    }
 
-    const hx = cx + Math.cos(hourRad) * 26;
-    const hy = cy + Math.sin(hourRad) * 26;
-    const mx = cx + Math.cos(minRad) * 37;
-    const my = cy + Math.sin(minRad) * 37;
+    const hx = cx + Math.cos(hourRad) * 28;
+    const hy = cy + Math.sin(hourRad) * 28;
+    const mx = cx + Math.cos(minRad) * 40;
+    const my = cy + Math.sin(minRad) * 40;
 
     return `
-      <svg class="mmg-clock-svg" viewBox="0 0 120 120" role="img" aria-label="Saat ${escapeHtml(timeStr)}">
-        <circle cx="${cx}" cy="${cy}" r="${r + 4}" fill="#F59E0B"/>
-        <circle cx="${cx}" cy="${cy}" r="${r}" fill="#FFFFFF" stroke="#1E293B" stroke-width="3.5"/>
-        ${nums}
-        <line x1="${cx}" y1="${cy}" x2="${mx.toFixed(1)}" y2="${my.toFixed(1)}" stroke="#DC2626" stroke-width="4" stroke-linecap="round"/>
-        <line x1="${cx}" y1="${cy}" x2="${hx.toFixed(1)}" y2="${hy.toFixed(1)}" stroke="#2563EB" stroke-width="6" stroke-linecap="round"/>
-        <circle cx="${cx}" cy="${cy}" r="4.5" fill="#0F172A"/>
-      </svg>
+      <div class="mmg-3d-art-wrap">
+        <svg class="mmg-clock-svg" viewBox="0 0 130 130" role="img" aria-label="Saat ${escapeHtml(timeStr)}">
+          <circle cx="${cx}" cy="${cy}" r="${r + 6}" fill="#F59E0B"/>
+          <circle cx="${cx}" cy="${cy}" r="${r}" fill="#FFFFFF" stroke="#1E293B" stroke-width="4"/>
+          ${nums}
+          <line x1="${cx}" y1="${cy}" x2="${mx.toFixed(1)}" y2="${my.toFixed(1)}" stroke="#DC2626" stroke-width="4.5" stroke-linecap="round"/>
+          <line x1="${cx}" y1="${cy}" x2="${hx.toFixed(1)}" y2="${hy.toFixed(1)}" stroke="#2563EB" stroke-width="6.5" stroke-linecap="round"/>
+          <circle cx="${cx}" cy="${cy}" r="5.5" fill="#0F172A" stroke="#FFFFFF" stroke-width="1.5"/>
+        </svg>
+      </div>
     `;
   }
 
-  // KART İÇERİĞİ İÇİN RENKLİ KESİR PASTASI SVG
+  // KART İÇERİĞİ İÇİN BÜYÜK 3D RENKLİ KESİR PASTASI SVG
   function buildCardFractionPieSvg(fracStr) {
     const parts = String(fracStr || '1/2').split('/');
     const num = Math.max(1, parseInt(parts[0], 10) || 1);
     const den = Math.max(1, parseInt(parts[1], 10) || 2);
-    const cx = 55;
-    const cy = 55;
-    const r = 46;
+    const cx = 60;
+    const cy = 60;
+    const r = 51;
     const palette = ['#F97316', '#10B981', '#8B5CF6', '#0EA5E9'];
     const fillCol = palette[(num + den) % palette.length];
 
@@ -457,13 +756,15 @@
       const largeArc = 360 / den > 180 ? 1 : 0;
       const isFilled = i < num;
       const d = `M ${cx} ${cy} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 ${largeArc} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z`;
-      paths += `<path d="${d}" fill="${isFilled ? fillCol : '#F1F5F9'}" stroke="#1E293B" stroke-width="2.5" stroke-linejoin="round"/>`;
+      paths += `<path d="${d}" fill="${isFilled ? fillCol : '#F1F5F9'}" stroke="#1E293B" stroke-width="3" stroke-linejoin="round"/>`;
     }
 
     return `
-      <svg class="mmg-pie-svg" viewBox="0 0 110 110" role="img" aria-label="Kesir ${escapeHtml(fracStr)}">
-        ${paths}
-      </svg>
+      <div class="mmg-3d-art-wrap">
+        <svg class="mmg-pie-svg" viewBox="0 0 120 120" role="img" aria-label="Kesir ${escapeHtml(fracStr)}">
+          ${paths}
+        </svg>
+      </div>
     `;
   }
 
@@ -483,8 +784,8 @@
         });
         deck.push({
           pairId: item.id,
-          kind: 'emoji',
-          html: `<span class="mmg-card-emoji" role="img" aria-label="${escapeHtml(item.word)}">${item.emoji}</span>`,
+          kind: 'art3d',
+          html: build3DIllustrationHtml(item, ''),
           spoken: item.spoken
         });
       });
@@ -548,16 +849,16 @@
         deck.push({
           pairId: item.id,
           kind: 'en-word',
-          html: `<span class="mmg-card-en-word">🇬🇧 ${escapeHtml(item.word)}</span>`,
+          html: `
+            <span class="mmg-en-flag-pill">🇬🇧 ENGLISH</span>
+            <span class="mmg-card-en-word">${escapeHtml(item.word)}</span>
+          `,
           spoken: item.spoken
         });
         deck.push({
           pairId: item.id,
           kind: 'en-pic',
-          html: `
-            <span class="mmg-card-emoji">${item.emoji}</span>
-            <span class="mmg-card-sub">${escapeHtml(item.tr)}</span>
-          `,
+          html: build3DIllustrationHtml(item, item.tr),
           spoken: item.spoken
         });
       });
@@ -662,6 +963,7 @@
     const grid = document.getElementById('moliMemCardsGrid');
     if (!grid) return;
 
+    const star3dCdn = `${FLUENT_CDN_BASE}/Travel%20and%20places/Glowing%20Star.png`;
     grid.className = `mmg-cards-grid is-grid-${state.cardCount}`;
     grid.innerHTML = state.cards.map((card, idx) => {
       const classes = [
@@ -678,13 +980,25 @@
                 ${card.flipped || card.matched ? 'aria-pressed="true"' : 'aria-pressed="false"'}
                 aria-label="${idx + 1}. Hafıza Kartı">
           <div class="mmg-card-inner">
+            <!-- KARTIN KAPALI YÜZÜ: Parlak Cam Yansıması + Kalın 3D Alt Kenar Gölgesi + Kabartmalı Moli/Yıldız Amblemi -->
             <div class="mmg-card-face mmg-card-back">
+              <div class="mmg-back-glass-shine" aria-hidden="true"></div>
               <div class="mmg-back-pattern">
                 <span class="mmg-back-num">${idx + 1}</span>
-                <span class="mmg-back-icon" aria-hidden="true">🃏</span>
-                <span class="mmg-back-brand">MOLİ</span>
+                <div class="mmg-back-emblem" aria-hidden="true">
+                  <img class="mmg-back-emblem-img"
+                       src="${star3dCdn}"
+                       alt=""
+                       loading="eager"
+                       decoding="async"
+                       onerror="if(!this.dataset.triedLocal){this.dataset.triedLocal='1';this.src='assets/icons/3d/star.webp';}else{this.style.display='none';if(this.nextElementSibling){this.nextElementSibling.style.display='inline-flex';}}">
+                  <span class="mmg-back-emblem-fallback" style="display:none;">⭐</span>
+                </div>
+                <span class="mmg-back-brand">MOLİ 3D</span>
               </div>
             </div>
+
+            <!-- KARTIN AÇIK YÜZÜ: Beyaz-Krem Parlak Yüzey + %70 Kaplayan 3D Görsel / Yüksek Kontrastlı Metin -->
             <div class="mmg-card-face mmg-card-front is-kind-${escapeHtml(card.kind)}">
               <div class="mmg-front-body">
                 ${card.html}
@@ -801,7 +1115,7 @@
           updateSingleCardDOM(i1);
           updateSingleCardDOM(i2);
           updateMemoryHud();
-        }, 820);
+        }, 840);
       }
     }
   }
@@ -874,10 +1188,11 @@
         width: 100vw;
         height: 100dvh;
         max-height: 100dvh;
-        background: linear-gradient(140deg, #0F172A 0%, #1E1B4B 52%, #064E3B 100%);
+        background: radial-gradient(circle at 50% 25%, #1E293B 0%, #0F172A 55%, #064E3B 100%);
         color: #0F172A;
         font-family: 'Nunito', 'Fredoka', sans-serif;
-        overflow: hidden;
+        overflow-y: auto;
+        overflow-x: hidden;
         box-sizing: border-box;
         user-select: none;
         -webkit-user-select: none;
@@ -895,7 +1210,7 @@
         align-items: center;
         justify-content: space-between;
         gap: 12px;
-        padding: 10px 22px;
+        padding: 9px 22px;
         background: rgba(255, 255, 255, 0.97);
         border-bottom: 3px solid #CBD5E1;
         box-shadow: 0 6px 20px rgba(15, 23, 42, 0.28);
@@ -920,13 +1235,13 @@
       #${MODAL_ID} .mmg-brand-title {
         margin: 0;
         font-family: 'Fredoka', 'Nunito', sans-serif;
-        font-size: clamp(1.1rem, 1.9vw, 1.45rem);
+        font-size: clamp(1.1rem, 1.85vw, 1.42rem);
         font-weight: 700;
         color: #0F172A;
       }
       #${MODAL_ID} .mmg-brand-sub {
         margin: 0;
-        font-size: 0.82rem;
+        font-size: 0.8rem;
         font-weight: 800;
         color: #64748B;
       }
@@ -952,20 +1267,20 @@
         flex-wrap: nowrap;
         overflow-x: auto;
         gap: 8px;
-        padding: 8px 16px;
-        background: rgba(15, 23, 42, 0.62);
+        padding: 7px 16px;
+        background: rgba(15, 23, 42, 0.65);
         border-bottom: 1px solid rgba(255, 255, 255, 0.16);
         flex-shrink: 0;
       }
       #${MODAL_ID} .mmg-topic-tab {
-        padding: 8px 15px;
+        padding: 7px 14px;
         border-radius: 13px;
         border: 2px solid rgba(255, 255, 255, 0.25);
         border-bottom: 3.5px solid rgba(15, 23, 42, 0.45);
-        background: rgba(255, 255, 255, 0.94);
+        background: rgba(255, 255, 255, 0.95);
         color: #1E293B;
         font-family: 'Fredoka', 'Nunito', sans-serif;
-        font-size: clamp(0.84rem, 1.15vw, 0.98rem);
+        font-size: clamp(0.84rem, 1.12vw, 0.96rem);
         font-weight: 700;
         white-space: nowrap;
         cursor: pointer;
@@ -981,17 +1296,17 @@
         transform: translateY(-1px);
       }
 
-      /* Kontrol ve HUD Çubuğu (12/16 Kart, 1/2 Kişi, Eşleşme, Hamle, Süre) */
+      /* Kontrol ve HUD Çubuğu */
       #${MODAL_ID} .mmg-controls-row {
         display: flex;
         align-items: center;
         justify-content: space-between;
         flex-wrap: wrap;
         gap: 10px;
-        max-width: 1260px;
+        max-width: 1150px;
         width: 100%;
         margin: 8px auto 0;
-        padding: 0 20px;
+        padding: 0 18px;
         flex-shrink: 0;
       }
       #${MODAL_ID} .mmg-mode-group,
@@ -1027,7 +1342,7 @@
       #${MODAL_ID} .mmg-hud-pill {
         padding: 7px 15px;
         border-radius: 14px;
-        background: rgba(255, 255, 255, 0.95);
+        background: rgba(255, 255, 255, 0.96);
         border: 2px solid #E2E8F0;
         border-bottom: 4px solid #CBD5E1;
         font-family: 'Fredoka', 'Nunito', sans-serif;
@@ -1042,10 +1357,10 @@
         align-items: center;
         justify-content: center;
         gap: 14px;
-        max-width: 920px;
+        max-width: 960px;
         width: 100%;
         margin: 6px auto 0;
-        padding: 0 20px;
+        padding: 0 18px;
         flex-shrink: 0;
       }
       #${MODAL_ID} .mmg-player-pill {
@@ -1082,54 +1397,58 @@
         font-weight: 800;
       }
 
-      /* 3D KART IZGARASI SAHNESİ */
+      /* 2) DAHA BÜYÜK KARTLAR VE TAM EKRAN DOLULUĞU (max-width: 1150px; gap: 18px) */
       #${MODAL_ID} .mmg-stage-wrap {
         flex: 1;
         min-height: 0;
         width: 100%;
-        max-width: 1220px;
+        max-width: 1150px;
         margin: 0 auto;
-        padding: 12px 20px 18px;
+        padding: 12px 18px 22px;
         display: flex;
         align-items: stretch;
         justify-content: center;
       }
       #${MODAL_ID} .mmg-cards-grid {
         width: 100%;
+        max-width: 1150px;
         height: 100%;
         display: grid;
-        gap: 14px;
+        gap: 18px;
         align-content: stretch;
       }
       #${MODAL_ID} .mmg-cards-grid.is-grid-12 {
         grid-template-columns: repeat(4, 1fr);
-        grid-template-rows: repeat(3, 1fr);
+        grid-template-rows: repeat(3, minmax(168px, 1fr));
       }
       #${MODAL_ID} .mmg-cards-grid.is-grid-16 {
         grid-template-columns: repeat(4, 1fr);
-        grid-template-rows: repeat(4, 1fr);
+        grid-template-rows: repeat(4, minmax(150px, 1fr));
       }
 
-      /* 3D Çevirme (Flip) Animasyonlu Kartlar */
+      /* 3) GERÇEK 3D KART HİSSİ VE PARLAK TASARIM */
       #${MODAL_ID} .mmg-flip-card {
         position: relative;
         width: 100%;
         height: 100%;
-        min-height: 92px;
+        min-height: 155px;
         background: transparent;
         border: none;
         padding: 0;
         cursor: pointer;
-        perspective: 1000px;
+        perspective: 1200px;
         touch-action: manipulation;
         -webkit-tap-highlight-color: transparent;
+      }
+      #${MODAL_ID} .mmg-cards-grid.is-grid-12 .mmg-flip-card {
+        min-height: 172px;
       }
       #${MODAL_ID} .mmg-card-inner {
         position: relative;
         width: 100%;
         height: 100%;
         transform-style: preserve-3d;
-        transition: transform 0.46s cubic-bezier(0.34, 1.56, 0.64, 1);
+        transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
       }
       #${MODAL_ID} .mmg-flip-card.is-flipped .mmg-card-inner {
         transform: rotateY(180deg);
@@ -1137,7 +1456,7 @@
       #${MODAL_ID} .mmg-card-face {
         position: absolute;
         inset: 0;
-        border-radius: 22px;
+        border-radius: 24px;
         backface-visibility: hidden;
         -webkit-backface-visibility: hidden;
         display: flex;
@@ -1146,75 +1465,102 @@
         overflow: hidden;
       }
 
-      /* Kart Arka Yüzü */
+      /* KARTIN KAPALI YÜZÜ: Canlı Gradyan + Parlak Cam Yansıması + Kalın 3D Alt Kenar Gölgesi */
       #${MODAL_ID} .mmg-card-back {
-        background: linear-gradient(145deg, #2563EB 0%, #1D4ED8 55%, #4F46E5 100%);
-        border: 4px solid #93C5FD;
-        border-bottom: 8px solid #1E3A8A;
-        box-shadow: 0 12px 26px rgba(0, 0, 0, 0.35);
+        background: linear-gradient(145deg, #3B82F6 0%, #2563EB 48%, #1D4ED8 100%);
+        border: 3.5px solid #93C5FD;
+        box-shadow: 0 8px 0 #1e3a8a, 0 14px 20px rgba(0, 0, 0, 0.25);
+        transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
       }
       #${MODAL_ID} .mmg-flip-card:hover:not(.is-flipped) .mmg-card-back {
         border-color: #FDE047;
-        transform: translateY(-2px);
+        transform: translateY(-3px);
+        box-shadow: 0 11px 0 #1e3a8a, 0 18px 26px rgba(0, 0, 0, 0.32);
+      }
+      #${MODAL_ID} .mmg-back-glass-shine {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.08) 38%, rgba(255, 255, 255, 0) 60%);
+        pointer-events: none;
       }
       #${MODAL_ID} .mmg-back-pattern {
-        width: calc(100% - 16px);
-        height: calc(100% - 16px);
-        border-radius: 15px;
-        border: 2px dashed rgba(255, 255, 255, 0.38);
+        width: calc(100% - 18px);
+        height: calc(100% - 18px);
+        border-radius: 18px;
+        border: 2px dashed rgba(255, 255, 255, 0.42);
+        background: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.14) 0%, rgba(15, 23, 42, 0.12) 100%);
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 4px;
+        gap: 6px;
         position: relative;
       }
       #${MODAL_ID} .mmg-back-num {
         position: absolute;
-        top: 6px;
-        left: 10px;
+        top: 8px;
+        left: 12px;
+        padding: 2px 9px;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.32);
         font-family: 'Fredoka', 'Nunito', sans-serif;
-        font-size: 0.85rem;
+        font-size: 0.88rem;
         font-weight: 700;
-        color: rgba(255, 255, 255, 0.78);
+        color: #FFFFFF;
       }
-      #${MODAL_ID} .mmg-back-icon {
-        font-size: clamp(1.8rem, 3.4vw, 2.7rem);
-        filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.25));
+      #${MODAL_ID} .mmg-back-emblem {
+        width: 68px;
+        height: 68px;
+        border-radius: 999px;
+        background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.32), rgba(30, 58, 138, 0.45));
+        border: 2.5px solid rgba(254, 240, 138, 0.75);
+        box-shadow: inset 0 2px 6px rgba(255, 255, 255, 0.45), 0 6px 14px rgba(15, 23, 42, 0.35);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      #${MODAL_ID} .mmg-back-emblem-img {
+        width: 48px;
+        height: 48px;
+        object-fit: contain;
+        filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.32));
+      }
+      #${MODAL_ID} .mmg-back-emblem-fallback {
+        font-size: 2.3rem;
+        filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.3));
       }
       #${MODAL_ID} .mmg-back-brand {
         font-family: 'Fredoka', 'Nunito', sans-serif;
-        font-size: 0.78rem;
+        font-size: 0.84rem;
         font-weight: 700;
-        letter-spacing: 0.08em;
+        letter-spacing: 0.1em;
         color: #FEF08A;
+        text-shadow: 0 2px 4px rgba(15, 23, 42, 0.45);
       }
 
-      /* Kart Ön Yüzü */
+      /* KARTIN AÇIK YÜZÜ: Beyaz-Krem Parlak Yüzey, Belirgin 3D Kenarlık & Altın/Yeşil Eşleşme Parıltısı */
       #${MODAL_ID} .mmg-card-front {
         transform: rotateY(180deg);
-        background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%);
+        background: linear-gradient(180deg, #FFFFFF 0%, #FFFBEB 100%);
         border: 4px solid #F59E0B;
-        border-bottom: 8px solid #D97706;
-        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
-        padding: 10px;
+        box-shadow: 0 8px 0 #B45309, 0 14px 24px rgba(0, 0, 0, 0.28);
+        padding: 10px 12px;
       }
       #${MODAL_ID} .mmg-flip-card.is-matched .mmg-card-front {
-        background: linear-gradient(135deg, #ECFDF5 0%, #BBF7D0 100%);
+        background: linear-gradient(145deg, #FEFCE8 0%, #DCFCE7 52%, #BBF7D0 100%);
         border-color: #22C55E;
-        border-bottom-color: #15803D;
-        box-shadow: 0 0 0 4px rgba(74, 222, 128, 0.55), 0 12px 28px rgba(22, 163, 74, 0.35);
-        animation: mmgMatchPulse 0.48s ease;
+        box-shadow: 0 8px 0 #15803D, 0 0 0 4px rgba(250, 204, 21, 0.65), 0 16px 32px rgba(22, 163, 74, 0.42);
+        animation: mmgMatch3DBounce 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
       }
       #${MODAL_ID} .mmg-flip-card.is-mismatch .mmg-card-front {
         background: linear-gradient(135deg, #FEF2F2 0%, #FECACA 100%);
         border-color: #EF4444;
-        border-bottom-color: #B91C1C;
+        box-shadow: 0 8px 0 #B91C1C, 0 14px 24px rgba(185, 28, 28, 0.32);
       }
-      @keyframes mmgMatchPulse {
+      @keyframes mmgMatch3DBounce {
         0% { transform: rotateY(180deg) scale(1); }
-        45% { transform: rotateY(180deg) scale(1.07); }
-        100% { transform: rotateY(180deg) scale(1); }
+        45% { transform: rotateY(180deg) scale(1.08); }
+        100% { transform: rotateY(180deg) scale(1.02); }
       }
 
       #${MODAL_ID} .mmg-front-body {
@@ -1223,10 +1569,41 @@
         align-items: center;
         justify-content: center;
         text-align: center;
-        gap: 4px;
+        gap: 6px;
         width: 100%;
         height: 100%;
       }
+
+      /* 3D GÖRSEL ALANI: Kart Alanının En Az %70'ini Kaplayacak Kadar Büyük ve Net */
+      #${MODAL_ID} .mmg-3d-art-wrap {
+        width: 100%;
+        height: 76%;
+        min-height: 88px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      #${MODAL_ID} .mmg-3d-art-img {
+        width: 78%;
+        height: 92%;
+        max-width: 128px;
+        max-height: 128px;
+        object-fit: contain;
+        filter: drop-shadow(0 10px 14px rgba(15, 23, 42, 0.26));
+        transition: transform 0.2s ease;
+      }
+      #${MODAL_ID} .mmg-flip-card.is-matched .mmg-3d-art-img {
+        transform: scale(1.06);
+      }
+      #${MODAL_ID} .mmg-3d-emoji-fallback {
+        font-size: clamp(3.4rem, 6vw, 5.2rem);
+        line-height: 1;
+        filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.3));
+        align-items: center;
+        justify-content: center;
+      }
+
+      /* KALIN, YÜKSEK KONTRASTLI VE HAFİF GÖLGELİ METİNLER */
       #${MODAL_ID} .mmg-card-word,
       #${MODAL_ID} .mmg-card-math-op,
       #${MODAL_ID} .mmg-card-math-res,
@@ -1234,46 +1611,63 @@
       #${MODAL_ID} .mmg-card-frac,
       #${MODAL_ID} .mmg-card-en-word {
         font-family: 'Fredoka', 'Nunito', sans-serif;
-        font-size: clamp(1.3rem, 2.7vw, 2.25rem);
-        font-weight: 700;
+        font-size: clamp(1.65rem, 3.1vw, 2.65rem);
+        font-weight: 800;
         color: #0F172A;
-        line-height: 1.15;
+        line-height: 1.12;
+        letter-spacing: 0.02em;
+        text-shadow: 0 2px 0 rgba(255, 255, 255, 0.9), 0 4px 10px rgba(15, 23, 42, 0.14);
       }
       #${MODAL_ID} .mmg-card-math-res {
         color: #15803D;
+        font-size: clamp(1.85rem, 3.4vw, 2.85rem);
+      }
+      #${MODAL_ID} .mmg-en-flag-pill {
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: #DBEAFE;
+        border: 1.5px solid #93C5FD;
+        color: #1E40AF;
+        font-size: 0.74rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
       }
       #${MODAL_ID} .mmg-card-en-word {
         color: #1D4ED8;
-        font-size: clamp(1.15rem, 2.3vw, 1.9rem);
-      }
-      #${MODAL_ID} .mmg-card-emoji {
-        font-size: clamp(2.2rem, 4.4vw, 3.6rem);
-        line-height: 1;
+        font-size: clamp(1.55rem, 2.8vw, 2.35rem);
       }
       #${MODAL_ID} .mmg-card-sub {
-        font-size: clamp(0.74rem, 1.15vw, 0.94rem);
+        font-size: clamp(0.84rem, 1.25vw, 1.04rem);
         font-weight: 800;
-        color: #475569;
+        color: #334155;
+        background: rgba(241, 245, 249, 0.9);
+        padding: 2px 10px;
+        border-radius: 999px;
       }
       #${MODAL_ID} .mmg-clock-svg,
       #${MODAL_ID} .mmg-pie-svg {
-        width: clamp(64px, 10vh, 102px);
-        height: clamp(64px, 10vh, 102px);
+        width: 88%;
+        height: 92%;
+        max-width: 122px;
+        max-height: 122px;
+        filter: drop-shadow(0 8px 12px rgba(15, 23, 42, 0.22));
       }
       #${MODAL_ID} .mmg-match-badge {
         position: absolute;
-        top: 8px;
-        right: 10px;
-        width: 24px;
-        height: 24px;
+        top: 10px;
+        right: 12px;
+        width: 28px;
+        height: 28px;
         border-radius: 999px;
-        background: #16A34A;
+        background: linear-gradient(135deg, #22C55E 0%, #15803D 100%);
+        border: 2px solid #FEF08A;
         color: #FFFFFF;
-        font-size: 0.85rem;
+        font-size: 0.95rem;
         font-weight: 900;
         display: flex;
         align-items: center;
         justify-content: center;
+        box-shadow: 0 4px 10px rgba(22, 163, 74, 0.4);
       }
 
       /* Zafer / Bitiş Ekranı */
@@ -1363,6 +1757,9 @@
 
       /* Mobil Uyumluluk (@media (max-width: 768px)) */
       @media (max-width: 768px) {
+        #${MODAL_ID} {
+          overflow: hidden;
+        }
         #${MODAL_ID} .mmg-topbar {
           padding: 6px 12px;
         }
@@ -1409,25 +1806,43 @@
           font-size: 0.76rem;
         }
         #${MODAL_ID} .mmg-stage-wrap {
-          padding: 8px 10px 12px;
+          padding: 8px 10px 14px;
         }
         #${MODAL_ID} .mmg-cards-grid {
-          gap: 8px;
+          gap: 10px;
         }
         #${MODAL_ID} .mmg-cards-grid.is-grid-12 {
           grid-template-columns: repeat(3, 1fr);
-          grid-template-rows: repeat(4, 1fr);
+          grid-template-rows: repeat(4, minmax(92px, 1fr));
         }
-        #${MODAL_ID} .mmg-flip-card {
-          min-height: 64px;
+        #${MODAL_ID} .mmg-cards-grid.is-grid-16 {
+          grid-template-columns: repeat(4, 1fr);
+          grid-template-rows: repeat(4, minmax(84px, 1fr));
+        }
+        #${MODAL_ID} .mmg-flip-card,
+        #${MODAL_ID} .mmg-cards-grid.is-grid-12 .mmg-flip-card {
+          min-height: 84px;
         }
         #${MODAL_ID} .mmg-card-face {
-          border-radius: 15px;
+          border-radius: 16px;
         }
-        #${MODAL_ID} .mmg-card-back,
+        #${MODAL_ID} .mmg-card-back {
+          box-shadow: 0 5px 0 #1e3a8a, 0 8px 14px rgba(0, 0, 0, 0.25);
+        }
         #${MODAL_ID} .mmg-card-front {
-          border-width: 3px;
-          border-bottom-width: 5px;
+          box-shadow: 0 5px 0 #B45309, 0 8px 14px rgba(0, 0, 0, 0.25);
+          padding: 6px;
+        }
+        #${MODAL_ID} .mmg-back-emblem {
+          width: 44px;
+          height: 44px;
+        }
+        #${MODAL_ID} .mmg-back-emblem-img {
+          width: 32px;
+          height: 32px;
+        }
+        #${MODAL_ID} .mmg-3d-art-wrap {
+          min-height: 54px;
         }
       }
     `;
@@ -1459,8 +1874,8 @@
         <div class="mmg-brand">
           <div class="mmg-brand-icon" aria-hidden="true">🃏</div>
           <div>
-            <h2 class="mmg-brand-title">🃏 Kart Eşleştirme: Hafıza &amp; Eşini Bul</h2>
-            <p class="mmg-brand-sub">3D Kartları Çevir, Kelime-Görsel, Çarpma, Saat, Kesir ve İngilizce Çiftlerini Eşleştir!</p>
+            <h2 class="mmg-brand-title">🃏 Kart Eşleştirme: 3D Hafıza &amp; Eşini Bul</h2>
+            <p class="mmg-brand-sub">3D Kartları Çevir; Kelime-Görsel, Çarpma, Saat, Kesir ve İngilizce Çiftlerini Eşleştir!</p>
           </div>
         </div>
         <button type="button" class="mmg-close-btn" id="moliMemCloseBtn" aria-label="Kart Eşleştirme Oyununu Kapat">✕ Kapat</button>
@@ -1562,8 +1977,6 @@
     injectStyles();
     const arcadeGrid = document.querySelector('#arcadeHubSection .arcade-games-grid');
 
-    // Mevcut index.html içindeki "Hafıza Kartları: Eşini Bul" (data-arcade-game="memory") kartını
-    // "🃏 Kart Eşleştirme" başlığıyla güncelle ve vitrinde üst sıraya taşı
     let existingCard = arcadeGrid
       ? arcadeGrid.querySelector('.arcade-game-card[data-arcade-game="memory"], #arcadeCardMemoryGame')
       : null;
@@ -1592,23 +2005,22 @@
                 <img src="assets/icons/3d/star.webp" alt="Yıldız" width="28" height="28">
               </div>
             </div>
-            <span class="badge-blinking-new">🃏 5 KONU</span>
+            <span class="badge-blinking-new">🃏 3D KART</span>
           </div>
         </div>
         <div class="arcade-card-top">
           <span class="arcade-card-tag">🃏 1 veya 2 Kişilik</span>
-          <span class="arcade-card-chip chip-sky">✨ 12 / 16 Kart</span>
+          <span class="arcade-card-chip chip-sky">✨ 3D Görseller</span>
         </div>
         <h3 class="arcade-card-title">🃏 Kart Eşleştirme: Eşini Bul</h3>
-        <p class="arcade-card-desc">1. Sınıf Okuma, Çarpma, Saatler, Kesirler ve İngilizce! 3D kartları çevir, sesli dinle ve eşlerini bul!</p>
+        <p class="arcade-card-desc">1. Sınıf Okuma, Çarpma, Saatler, Kesirler ve İngilizce! Büyük 3D kartları çevir, sesli dinle ve eşlerini bul!</p>
         <div class="arcade-card-badges">
-          <span>🃏 3D Dönen Kartlar</span>
+          <span>🃏 3D Fluent İllüstrasyon</span>
           <span>🔊 Sesli Okuma &amp; Düello</span>
         </div>
         <button class="arcade-card-play-btn" type="button">Kartları Çevir ›</button>
       `;
 
-      // Vitrin içinde Neşeli Patika veya Turbo Otoban kartının hemen yanına yerleştir
       const pathCard = document.getElementById('arcadeCardPathGame');
       const turboCard = document.getElementById('arcadeCardTurboRacer');
       const anchor = pathCard || turboCard;
