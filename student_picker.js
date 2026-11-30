@@ -1,15 +1,16 @@
 /**
  * ==========================================================================
  * DERSE Bİ' MOLA - BAĞIMSIZ FOTOĞRAFTAN ÖĞRENCİ LİSTESİ, KURA & SINIF LİGİ
- * (student_picker.js - 5. Aşama & Sınıf Ligi Güncellemesi)
+ * (student_picker.js - Galeri, Türkçe OCR, Düzenleme ve Cihazlar Arası Aktarım)
  * - Her oyunun üstünde çalışan Yüzen "🎲 Kura / Lig" Butonu ve
  *   Üst Yüzen Yarışmacı Çubuğu (z-index: 100000; açık oyunu kapatmaz!)
- * - "🎲 1 Kişi Çek", "⚔️ 2 Kişi (Düello)", "+5" ve "+10" hızlı puan butonları,
- *   "🏆 Lig" tam ekran yönetim butonu
- * - #moli-picker-modal içinde 2 Sekme:
- *   1) 📋 Liste & Kura (Tesseract.js Türkçe OCR + 2.5sn Heyecanlı Kura)
- *   2) 🏆 Sınıf Ligi (1-2-3. Madalya Kürsüsü, 👤 Bireysel / 🚩 3 Takım Ligi,
- *      🔄 Puanları Sıfırla)
+ * - "📷 Fotoğraf Çek" (capture="environment") ve "🖼️ Galeriden Seç" (capture yok)
+ * - Türkçe Karakter OCR İyileştirmesi: Gizli Canvas'ta büyütme + gri tonlama +
+ *   yüksek kontrast (binarization) + Tesseract 'tur' paketi + Türkçe harf koruyucu filtre
+ * - Sınıf Listesi Yönetimi: Üstte hızlı "➕ Yeni Öğrenci Ekle", satır bazlı
+ *   "✏️ Düzenle" ve "🗑️ Sil" butonları + toplu metin kutusu senkronizasyonu
+ * - Telefondan Akıllı Tahtaya Aktarım: "📤 Tahtaya Aktar / İçe Aktar"
+ *   ("📋 Listeyi Kopyala / Paylaş" & "📥 Listeyi İçe Aktar")
  * app.js ve mevcut oyun dosyalarından tamamen bağımsız çalışır.
  * ==========================================================================
  */
@@ -68,7 +69,9 @@
     drawTimer: null,
     ocrLoading: false,
     tesseractPromise: null,
-    audioCtx: null
+    audioCtx: null,
+    editingIndex: -1,
+    syncSectionOpen: false
   };
 
   function escapeHtml(str) {
@@ -318,30 +321,45 @@
     speakWithMoli(`Şanslı öğrencimiz: ${studentName}!`);
   }
 
-  // OCR veya elle girilen satırları temizle (okul numaralarını, sıra rakamlarını, sembolleri ayıkla)
+  // OCR veya elle girilen satırları temizle (okul numaralarını, sıra rakamlarını, sembolleri ayıkla, Türkçe karakterleri koru)
   function cleanStudentLine(rawLine) {
-    let line = String(rawLine || '').trim();
+    let line = String(rawLine || '')
+      .normalize('NFC')
+      .replace(/i\u0307/g, 'i')
+      .replace(/I\u0307/g, 'İ')
+      .trim();
     if (!line) return '';
 
+    // Satır başındaki sıra no / okul numaralarını ve ayırıcı sembolleri temizle (örn: "12 - 1453 Ahmet Yılmaz")
     line = line.replace(/^[\d\s.\-–—_()[\]:/|#*•+]+/, '').trim();
+    // Satır sonundaki puan veya numaraları temizle
     line = line.replace(/[\d\s.\-–—_()[\]:/|#*•+]+$/, '').trim();
-    line = line.replace(/[^a-zA-ZçğıöşüÇĞİÖŞÜ\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    // Sadece Latin ve Türkçe harfleri (Ç, Ğ, İ, Ö, Ş, Ü, ç, ğ, ı, i, ö, ş, ü) ve boşlukları koru
+    line = line.replace(/[^a-zA-ZÇĞİÖŞÜçğıöşü\s]/g, ' ').replace(/\s+/g, ' ').trim();
 
     if (line.length < 2) return '';
 
     const upper = line.toLocaleUpperCase('tr-TR');
     const ignoreKeywords = [
       'ÖĞRENCİ NO',
+      'OGRENCI NO',
       'ADI SOYADI',
+      'AD SOYAD',
       'SINIF LİSTESİ',
+      'SINIF LISTESI',
       'SIRA NO',
       'OKUL NO',
       'CİNSİYETİ',
+      'CINSIYETI',
       'TC KİMLİK',
       'DEVAMSIZLIK',
       'İMZA',
       'AÇIKLAMA',
-      'TOPLAM'
+      'TOPLAM',
+      'KIZ',
+      'ERKEK',
+      'MİLLİ EĞİTİM',
+      'E OKUL'
     ];
     for (let i = 0; i < ignoreKeywords.length; i++) {
       if (upper === ignoreKeywords[i] || upper.includes(ignoreKeywords[i])) {
@@ -349,9 +367,15 @@
       }
     }
 
-    return line
+    // Tek harfli OCR gürültülerini filtrele (ancak "H. İbrahim" gibi iki kelimeli isimlerde gerçek kelimeleri koru)
+    const words = line
       .split(' ')
-      .filter(Boolean)
+      .map((w) => w.trim())
+      .filter((w) => w.length >= 2);
+
+    if (words.length === 0) return '';
+
+    return words
       .map((word) => {
         const first = word.charAt(0).toLocaleUpperCase('tr-TR');
         const rest = word.slice(1).toLocaleLowerCase('tr-TR');
@@ -450,6 +474,7 @@
     }
 
     renderFloatingContestantsArea();
+    renderInteractiveStudentRows();
     if (state.isOpen && state.activeModalTab === 'league') {
       renderLeagueTab();
     }
@@ -461,15 +486,14 @@
     state.scores = {};
     saveScoresToStorage();
     renderFloatingContestantsArea();
+    renderInteractiveStudentRows();
     renderLeagueTab();
   }
 
-  function saveStudentsToStorage(showBadgeFeedback) {
+  function persistStudentsAndRefreshUI(feedbackMessage) {
     const textarea = document.getElementById('moliPickerTextarea');
     if (textarea) {
-      const parsed = parseStudentTextarea(textarea.value);
-      state.students = parsed;
-      textarea.value = parsed.join('\n');
+      textarea.value = state.students.join('\n');
     }
 
     const validSet = new Set(state.students);
@@ -484,19 +508,344 @@
     } catch (e) {}
 
     updatePickerStatusUI();
+    renderInteractiveStudentRows();
     renderFloatingContestantsArea();
     if (state.isOpen && state.activeModalTab === 'league') {
       renderLeagueTab();
     }
 
-    if (showBadgeFeedback) {
-      const saveMsg = document.getElementById('moliPickerSaveFeedback');
-      if (saveMsg) {
-        saveMsg.textContent = `✅ ${state.students.length} kişilik sınıf listesi kaydedildi!`;
-        saveMsg.classList.add('is-visible');
-        setTimeout(() => saveMsg.classList.remove('is-visible'), 2800);
+    if (feedbackMessage) {
+      showSaveFeedback(feedbackMessage);
+    }
+  }
+
+  function showSaveFeedback(msg, isWarning) {
+    const saveMsg = document.getElementById('moliPickerSaveFeedback');
+    if (!saveMsg) return;
+    saveMsg.textContent = msg;
+    saveMsg.classList.toggle('is-warning', !!isWarning);
+    saveMsg.classList.add('is-visible');
+    clearTimeout(saveMsg._hideTimer);
+    saveMsg._hideTimer = setTimeout(() => {
+      saveMsg.classList.remove('is-visible');
+    }, 3200);
+  }
+
+  function saveStudentsToStorage(showBadgeFeedback) {
+    const textarea = document.getElementById('moliPickerTextarea');
+    if (textarea) {
+      const parsed = parseStudentTextarea(textarea.value);
+      state.students = parsed;
+    }
+    state.editingIndex = -1;
+    persistStudentsAndRefreshUI(
+      showBadgeFeedback ? `✅ ${state.students.length} kişilik sınıf listesi kaydedildi!` : ''
+    );
+  }
+
+  // =========================================================================
+  // HIZLI ÖĞRENCİ EKLEME & SATIR BAZLI DÜZENLE / SİL YÖNETİMİ
+  // =========================================================================
+  function handleQuickAddStudent() {
+    const input = document.getElementById('moliPickerQuickAddInput');
+    if (!input) return;
+    const cleaned = cleanStudentLine(input.value);
+    if (!cleaned) {
+      showSaveFeedback('⚠️ Lütfen geçerli bir öğrenci adı yazın.', true);
+      input.focus();
+      return;
+    }
+
+    const exists = state.students.some(
+      (s) => s.toLocaleUpperCase('tr-TR') === cleaned.toLocaleUpperCase('tr-TR')
+    );
+    if (exists) {
+      showSaveFeedback(`⚠️ "${cleaned}" zaten listede kayıtlı!`, true);
+      input.select();
+      return;
+    }
+
+    state.students.push(cleaned);
+    input.value = '';
+    state.editingIndex = -1;
+    persistStudentsAndRefreshUI(`✅ "${cleaned}" sınıf listesine eklendi!`);
+    input.focus();
+  }
+
+  function handleDeleteStudentAt(index) {
+    if (index < 0 || index >= state.students.length) return;
+    const removedName = state.students[index];
+    state.students.splice(index, 1);
+    state.drawnSet.delete(removedName);
+    state.activeContestants = state.activeContestants.filter((n) => n !== removedName);
+    if (state.selectedStudent === removedName) {
+      state.selectedStudent = null;
+    }
+    state.editingIndex = -1;
+    persistStudentsAndRefreshUI(`🗑️ "${removedName}" listeden silindi.`);
+  }
+
+  function handleSaveEditedStudentAt(index, rawNewValue) {
+    if (index < 0 || index >= state.students.length) return;
+    const oldName = state.students[index];
+    const cleaned = cleanStudentLine(rawNewValue);
+    if (!cleaned) {
+      showSaveFeedback('⚠️ Öğrenci adı boş bırakılamaz.', true);
+      return;
+    }
+
+    const duplicate = state.students.some(
+      (s, idx) => idx !== index && s.toLocaleUpperCase('tr-TR') === cleaned.toLocaleUpperCase('tr-TR')
+    );
+    if (duplicate) {
+      showSaveFeedback(`⚠️ "${cleaned}" ismi listede zaten var!`, true);
+      return;
+    }
+
+    state.students[index] = cleaned;
+
+    // Puan ve kura geçmişini yeni isme aktar
+    if (oldName !== cleaned) {
+      if (Object.prototype.hasOwnProperty.call(state.scores, oldName)) {
+        state.scores[cleaned] = (state.scores[cleaned] || 0) + state.scores[oldName];
+        delete state.scores[oldName];
+        saveScoresToStorage();
+      }
+      if (state.drawnSet.has(oldName)) {
+        state.drawnSet.delete(oldName);
+        state.drawnSet.add(cleaned);
+      }
+      state.activeContestants = state.activeContestants.map((n) => (n === oldName ? cleaned : n));
+      if (state.selectedStudent === oldName) {
+        state.selectedStudent = cleaned;
       }
     }
+
+    state.editingIndex = -1;
+    persistStudentsAndRefreshUI(`✏️ "${cleaned}" olarak güncellendi!`);
+  }
+
+  function renderInteractiveStudentRows() {
+    const container = document.getElementById('moliPickerInteractiveList');
+    if (!container) return;
+
+    if (!state.students || state.students.length === 0) {
+      container.innerHTML = `<div class="msp-rows-empty">Sınıf listesi boş. Yukarıdan yeni öğrenci ekleyebilir veya fotoğraf yükleyebilirsiniz.</div>`;
+      return;
+    }
+
+    const rowsHtml = state.students.map((name, idx) => {
+      const score = getStudentScore(name);
+      const isEditing = state.editingIndex === idx;
+
+      if (isEditing) {
+        return `
+          <div class="msp-student-row is-editing" data-row-index="${idx}">
+            <span class="msp-student-idx">${idx + 1}.</span>
+            <input type="text" class="msp-student-edit-input" id="moliStudentEditInput_${idx}" value="${escapeHtml(name)}" aria-label="Öğrenci adını düzenle">
+            <div class="msp-student-row-actions">
+              <button type="button" class="msp-row-btn is-save" data-action="save-edit" data-index="${idx}" title="Kaydet">✅ Kaydet</button>
+              <button type="button" class="msp-row-btn is-cancel" data-action="cancel-edit" data-index="${idx}" title="İptal">✕</button>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="msp-student-row" data-row-index="${idx}">
+          <div class="msp-student-row-info">
+            <span class="msp-student-idx">${idx + 1}.</span>
+            <span class="msp-student-name">${escapeHtml(name)}</span>
+            ${score > 0 ? `<span class="msp-student-pts">${score}p</span>` : ''}
+          </div>
+          <div class="msp-student-row-actions">
+            <button type="button" class="msp-row-btn is-edit" data-action="start-edit" data-index="${idx}" title="${escapeHtml(name)} ismini düzenle">✏️ Düzenle</button>
+            <button type="button" class="msp-row-btn is-delete" data-action="delete-student" data-index="${idx}" title="${escapeHtml(name)} listeden sil">🗑️ Sil</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    container.innerHTML = rowsHtml;
+
+    if (state.editingIndex >= 0) {
+      const editInput = document.getElementById(`moliStudentEditInput_${state.editingIndex}`);
+      if (editInput) {
+        editInput.focus();
+        editInput.select();
+        editInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            handleSaveEditedStudentAt(state.editingIndex, editInput.value);
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            state.editingIndex = -1;
+            renderInteractiveStudentRows();
+          }
+        });
+      }
+    }
+  }
+
+  // =========================================================================
+  // TELEFONDAN AKILLI TAHTAYA AKTARIM (SENKRONİZASYON)
+  // =========================================================================
+  function buildShareableClassText() {
+    const lines = ['📋 DERSE Bİ\' MOLA - SINIF LİSTESİ & PUANLAR'];
+    state.students.forEach((name) => {
+      const sc = getStudentScore(name);
+      lines.push(`${name} | ${sc}`);
+    });
+    return lines.join('\n');
+  }
+
+  async function handleCopyOrShareClassList() {
+    // Önce textarea'da kaydedilmemiş değişiklik varsa senkronize et
+    const textarea = document.getElementById('moliPickerTextarea');
+    if (textarea) {
+      const parsed = parseStudentTextarea(textarea.value);
+      if (parsed.length > 0) {
+        state.students = parsed;
+      }
+    }
+
+    if (!state.students || state.students.length === 0) {
+      showSyncFeedback('⚠️ Kopyalanacak öğrenci listesi boş!', true);
+      return;
+    }
+
+    const shareText = buildShareableClassText();
+    const syncTextarea = document.getElementById('moliPickerSyncTextarea');
+    if (syncTextarea) {
+      syncTextarea.value = shareText;
+    }
+
+    let copied = false;
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(shareText);
+        copied = true;
+      }
+    } catch (e) {}
+
+    if (!copied && syncTextarea) {
+      try {
+        syncTextarea.focus();
+        syncTextarea.select();
+        copied = document.execCommand('copy');
+      } catch (e) {}
+    }
+
+    showSyncFeedback(
+      copied
+        ? `✅ ${state.students.length} öğrenci ve puanları panoya kopyalandı! WhatsApp'tan kendinize gönderip Akıllı Tahta'da yapıştırabilirsiniz.`
+        : `📋 Liste aşağıdaki kutuya hazırlandı. Kopyalayıp Akıllı Tahta'ya yapıştırabilirsiniz.`,
+      false
+    );
+  }
+
+  function handleImportClassListFromText() {
+    const syncTextarea = document.getElementById('moliPickerSyncTextarea');
+    if (!syncTextarea) return;
+    const raw = String(syncTextarea.value || '').trim();
+    if (!raw) {
+      showSyncFeedback('⚠️ Lütfen önce telefondan kopyaladığınız listeyi veya kodu kutuya yapıştırın.', true);
+      syncTextarea.focus();
+      return;
+    }
+
+    const importedStudents = [];
+    const importedScores = {};
+    const seen = new Set();
+
+    // JSON veya MOLI_SYNC formatı mı yoksa satır bazlı "Ad Soyad | Puan" formatı mı kontrol et
+    let handledStructured = false;
+    try {
+      const cleanJsonCandidate = raw.replace(/^MOLI_SYNC:/i, '').trim();
+      if (cleanJsonCandidate.startsWith('{') || cleanJsonCandidate.startsWith('[')) {
+        const parsedObj = JSON.parse(cleanJsonCandidate);
+        const listArr = Array.isArray(parsedObj) ? parsedObj : (parsedObj.students || parsedObj.s || []);
+        const scoresMap = (!Array.isArray(parsedObj) && (parsedObj.scores || parsedObj.p)) || {};
+        listArr.forEach((item) => {
+          const cleaned = cleanStudentLine(item);
+          if (!cleaned) return;
+          const key = cleaned.toLocaleUpperCase('tr-TR');
+          if (!seen.has(key)) {
+            seen.add(key);
+            importedStudents.push(cleaned);
+            const pt = Number(scoresMap[item] ?? scoresMap[cleaned] ?? 0);
+            if (!Number.isNaN(pt) && pt > 0) {
+              importedScores[cleaned] = Math.round(pt);
+            }
+          }
+        });
+        if (importedStudents.length > 0) {
+          handledStructured = true;
+        }
+      }
+    } catch (e) {}
+
+    if (!handledStructured) {
+      const lines = raw.split(/\r?\n/);
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (!line) continue;
+        if (/DERSE\s+B[İI']?\s*MOLA/i.test(line) || /^📋/.test(line)) continue;
+
+        let namePart = line;
+        let scoreVal = null;
+
+        if (line.includes('|')) {
+          const parts = line.split('|');
+          namePart = parts[0].trim();
+          const pMatch = parts[1].match(/(\d+)/);
+          if (pMatch) scoreVal = parseInt(pMatch[1], 10);
+        } else {
+          // Satır sonunda ": 25" veya "- 25p" varsa ayıkla
+          const endScoreMatch = line.match(/^(.*?)\s*[:\-–]\s*(\d+)\s*(?:p|puan)?$/i);
+          if (endScoreMatch && /[a-zA-ZÇĞİÖŞÜçğıöşü]/.test(endScoreMatch[1])) {
+            namePart = endScoreMatch[1].trim();
+            scoreVal = parseInt(endScoreMatch[2], 10);
+          }
+        }
+
+        const cleaned = cleanStudentLine(namePart);
+        if (!cleaned) continue;
+        const key = cleaned.toLocaleUpperCase('tr-TR');
+        if (!seen.has(key)) {
+          seen.add(key);
+          importedStudents.push(cleaned);
+          if (typeof scoreVal === 'number' && !Number.isNaN(scoreVal) && scoreVal >= 0) {
+            importedScores[cleaned] = scoreVal;
+          }
+        }
+      }
+    }
+
+    if (importedStudents.length === 0) {
+      showSyncFeedback('⚠️ Yapıştırılan metinde geçerli öğrenci ismi bulunamadı.', true);
+      return;
+    }
+
+    state.students = importedStudents;
+    state.scores = { ...state.scores, ...importedScores };
+    state.drawnSet.clear();
+    state.editingIndex = -1;
+    saveScoresToStorage();
+    persistStudentsAndRefreshUI(`✅ ${importedStudents.length} öğrenci ve puanları Akıllı Tahta'ya yüklendi!`);
+    showSyncFeedback(`🎉 ${importedStudents.length} öğrenci ve Sınıf Ligi puanları başarıyla içe aktarıldı!`, false);
+  }
+
+  function showSyncFeedback(msg, isError) {
+    const el = document.getElementById('moliPickerSyncFeedback');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.toggle('is-error', !!isError);
+    el.classList.add('is-visible');
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => {
+      el.classList.remove('is-visible');
+    }, 4500);
   }
 
   function persistDrawnState() {
@@ -931,11 +1280,6 @@
   // =========================================================================
   // 3) 🏆 SINIF LİGİ PUAN TABLOSU (BİREYSEL KÜRSÜ & 3 TAKIM LİGİ)
   // =========================================================================
-  function getStudentTeamMeta(studentName) {
-    const idx = Math.max(0, state.students.indexOf(studentName));
-    return TEAMS_META[idx % TEAMS_META.length];
-  }
-
   function renderLeagueTab() {
     const container = document.getElementById('moliPickerLeagueContainer');
     if (!container) return;
@@ -1125,7 +1469,9 @@
     }
   }
 
-  // Dinamik Tesseract.js v5 CDN Yükleyici
+  // =========================================================================
+  // 4) TÜRKÇE KARAKTER OCR İYİLEŞTİRMESİ (GİZLİ CANVAS BÜYÜTME + BİNARİZATİON)
+  // =========================================================================
   function ensureTesseractLoaded() {
     if (window.Tesseract && typeof window.Tesseract.recognize === 'function') {
       return Promise.resolve(window.Tesseract);
@@ -1156,6 +1502,124 @@
     return state.tesseractPromise;
   }
 
+  // Fotoğrafı gizli Canvas'ta büyütüp gri tonlama + yüksek kontrast (adaptive/Otsu binarization) uygular
+  function preprocessImageForTurkishOcr(file) {
+    return new Promise((resolve) => {
+      const objectUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const origW = img.naturalWidth || img.width || 800;
+          const origH = img.naturalHeight || img.height || 600;
+
+          // Küçük/orta fotoğrafları 2x büyüt ki Türkçe noktalı harfler (Ç, Ğ, İ, Ö, Ş, Ü) keskinleşsin
+          let scale = 1.85;
+          if (Math.max(origW, origH) < 1200) scale = 2.25;
+          if (Math.max(origW, origH) > 2400) scale = 1.25;
+
+          const targetW = Math.min(3200, Math.round(origW * scale));
+          const targetH = Math.min(3200, Math.round(origH * scale));
+
+          const canvas = document.createElement('canvas');
+          canvas.width = targetW;
+          canvas.height = targetH;
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          if (!ctx) {
+            URL.revokeObjectURL(objectUrl);
+            resolve(file);
+            return;
+          }
+
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, targetW, targetH);
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(img, 0, 0, targetW, targetH);
+
+          const imgData = ctx.getImageData(0, 0, targetW, targetH);
+          const data = imgData.data;
+          const hist = new Array(256).fill(0);
+          const totalPixels = targetW * targetH;
+
+          // 1. Aşama: Gri tonlama ve histogram çıkarma
+          for (let i = 0; i < data.length; i += 4) {
+            const r = data[i];
+            const g = data[i + 1];
+            const b = data[i + 2];
+            const lum = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
+            data[i] = lum;
+            data[i + 1] = lum;
+            data[i + 2] = lum;
+            hist[lum] += 1;
+          }
+
+          // 2. Aşama: Otsu eşik değeri (threshold) hesaplama
+          let sum = 0;
+          for (let t = 0; t < 256; t++) sum += t * hist[t];
+
+          let sumB = 0;
+          let wB = 0;
+          let wF = 0;
+          let varMax = 0;
+          let threshold = 148;
+
+          for (let t = 0; t < 256; t++) {
+            wB += hist[t];
+            if (wB === 0) continue;
+            wF = totalPixels - wB;
+            if (wF === 0) break;
+
+            sumB += t * hist[t];
+            const mB = sumB / wB;
+            const mF = (sum - sumB) / wF;
+            const varBetween = wB * wF * (mB - mF) * (mB - mF);
+            if (varBetween > varMax) {
+              varMax = varBetween;
+              threshold = t;
+            }
+          }
+
+          // Eşik değerini aşırı uçlardan koru ve yumuşak yüksek kontrastlı binarization uygula
+          const safeThreshold = Math.max(105, Math.min(195, threshold));
+          const contrastFactor = 2.35;
+
+          for (let i = 0; i < data.length; i += 4) {
+            const lum = data[i];
+            // Yüksek kontrast + keskin eşikleme
+            let stretched = (lum - safeThreshold) * contrastFactor + 128;
+            let finalVal;
+            if (stretched < 92) {
+              finalVal = 0; // Koyu siyah harf
+            } else if (stretched > 164) {
+              finalVal = 255; // Temiz beyaz arka plan
+            } else {
+              finalVal = Math.max(0, Math.min(255, Math.round(stretched)));
+            }
+            data[i] = finalVal;
+            data[i + 1] = finalVal;
+            data[i + 2] = finalVal;
+            data[i + 3] = 255;
+          }
+
+          ctx.putImageData(imgData, 0, 0);
+          URL.revokeObjectURL(objectUrl);
+
+          canvas.toBlob((blob) => {
+            resolve(blob || canvas.toDataURL('image/png'));
+          }, 'image/png', 1);
+        } catch (err) {
+          URL.revokeObjectURL(objectUrl);
+          resolve(file);
+        }
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        resolve(file);
+      };
+      img.src = objectUrl;
+    });
+  }
+
   function setOcrProgressUI(visible, statusText, percent) {
     const wrap = document.getElementById('moliPickerOcrProgressWrap');
     const label = document.getElementById('moliPickerOcrStatusText');
@@ -1173,19 +1637,22 @@
   async function handlePhotoFileSelected(file) {
     if (!file || state.ocrLoading) return;
     state.ocrLoading = true;
-    setOcrProgressUI(true, '🔍 Liste okunuyor... (Türkçe OCR motoru hazırlanıyor)', 12);
+    setOcrProgressUI(true, '🔍 Fotoğraf netleştiriliyor (Türkçe harf kontrastı artırılıyor)...', 10);
 
     try {
-      const Tesseract = await ensureTesseractLoaded();
-      setOcrProgressUI(true, '🔍 Fotoğraftaki öğrenci isimleri taranıyor...', 25);
+      const [Tesseract, processedImage] = await Promise.all([
+        ensureTesseractLoaded(),
+        preprocessImageForTurkishOcr(file)
+      ]);
+      setOcrProgressUI(true, '🔍 Fotoğraftaki Türkçe öğrenci isimleri taranıyor...', 25);
 
-      const result = await Tesseract.recognize(file, 'tur', {
+      const result = await Tesseract.recognize(processedImage, 'tur', {
         logger: (m) => {
           if (m && typeof m.progress === 'number') {
-            const pct = 20 + Math.round(m.progress * 78);
+            const pct = 22 + Math.round(m.progress * 76);
             const msg = m.status === 'recognizing text'
-              ? `🔍 Liste okunuyor... (%${Math.round(m.progress * 100)})`
-              : '🔍 Türkçe dil modeli hazırlanıyor...';
+              ? `🔍 Türkçe liste okunuyor... (%${Math.round(m.progress * 100)})`
+              : '🔍 Türkçe dil paketi (tur) hazırlanıyor...';
             setOcrProgressUI(true, msg, pct);
           }
         }
@@ -1199,17 +1666,19 @@
         if (textarea) {
           textarea.value = extractedNames.join('\n');
         }
+        state.students = extractedNames;
         state.drawnSet.clear();
-        saveStudentsToStorage(true);
-        setOcrProgressUI(true, `✅ Fotoğraftan ${extractedNames.length} öğrenci ismi başarıyla aktarıldı!`, 100);
-        setTimeout(() => setOcrProgressUI(false, '', 0), 3200);
+        state.editingIndex = -1;
+        persistStudentsAndRefreshUI(`✅ Fotoğraftan ${extractedNames.length} öğrenci ismi başarıyla aktarıldı!`);
+        setOcrProgressUI(true, `✅ Fotoğraftan ${extractedNames.length} öğrenci ismi Türkçe karakterleriyle aktarıldı!`, 100);
+        setTimeout(() => setOcrProgressUI(false, '', 0), 3400);
       } else {
-        setOcrProgressUI(true, '⚠️ Fotoğrafta okunaklı isim bulunamadı. Daha net bir fotoğraf deneyin veya elle yazın.', 100);
-        setTimeout(() => setOcrProgressUI(false, '', 0), 4000);
+        setOcrProgressUI(true, '⚠️ Fotoğrafta okunaklı isim bulunamadı. Daha net bir fotoğraf deneyin veya elle ekleyin.', 100);
+        setTimeout(() => setOcrProgressUI(false, '', 0), 4200);
       }
     } catch (err) {
       setOcrProgressUI(true, '⚠️ Fotoğraf okunurken bağlantı hatası oluştu. İsimleri kutuya yapıştırabilirsiniz.', 100);
-      setTimeout(() => setOcrProgressUI(false, '', 0), 4000);
+      setTimeout(() => setOcrProgressUI(false, '', 0), 4200);
     } finally {
       state.ocrLoading = false;
     }
@@ -1538,12 +2007,12 @@
       #${MODAL_ID} .msp-main-grid {
         flex: 1;
         display: grid;
-        grid-template-columns: minmax(320px, 410px) 1fr;
-        gap: 24px;
-        max-width: 1380px;
+        grid-template-columns: minmax(340px, 460px) 1fr;
+        gap: 22px;
+        max-width: 1420px;
         width: 100%;
         margin: 0 auto;
-        padding: 18px 24px 24px;
+        padding: 16px 22px 24px;
         align-items: stretch;
       }
 
@@ -1551,12 +2020,12 @@
         background: rgba(255, 255, 255, 0.97);
         border: 4px solid #E2E8F0;
         border-bottom: 8px solid #CBD5E1;
-        border-radius: 28px;
-        padding: 20px;
+        border-radius: 26px;
+        padding: 16px;
         box-shadow: 0 22px 50px rgba(0, 0, 0, 0.38);
         display: flex;
         flex-direction: column;
-        gap: 12px;
+        gap: 10px;
       }
       #${MODAL_ID} .msp-panel-head {
         display: flex;
@@ -1567,11 +2036,11 @@
       #${MODAL_ID} .msp-panel-title {
         margin: 0;
         font-family: 'Fredoka', 'Nunito', sans-serif;
-        font-size: 1.2rem;
+        font-size: 1.18rem;
         color: #1E293B;
       }
       #${MODAL_ID} .msp-list-count-badge {
-        padding: 5px 12px;
+        padding: 4px 12px;
         border-radius: 999px;
         background: #EDE9FE;
         color: #6D28D9;
@@ -1579,22 +2048,37 @@
         font-weight: 800;
       }
 
+      /* 1) KAMERA VE GALERİ AYRI BUTONLAR */
+      #${MODAL_ID} .msp-photo-buttons-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
       #${MODAL_ID} .msp-upload-label {
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 10px;
+        gap: 7px;
         width: 100%;
-        padding: 13px 16px;
-        border-radius: 18px;
+        padding: 11px 10px;
+        border-radius: 15px;
         border: 2.5px dashed #0284C7;
         background: linear-gradient(180deg, #F0F9FF 0%, #E0F2FE 100%);
         color: #0369A1;
         font-family: 'Fredoka', 'Nunito', sans-serif;
-        font-size: 1.02rem;
+        font-size: 0.92rem;
         font-weight: 700;
         cursor: pointer;
         text-align: center;
+        transition: transform 0.12s ease, background 0.15s ease;
+      }
+      #${MODAL_ID} .msp-upload-label:hover {
+        transform: translateY(-1px);
+      }
+      #${MODAL_ID} .msp-upload-label.is-gallery {
+        border-color: #7C3AED;
+        background: linear-gradient(180deg, #F5F3FF 0%, #EDE9FE 100%);
+        color: #6D28D9;
       }
       #${MODAL_ID} .msp-upload-input {
         display: none;
@@ -1610,7 +2094,7 @@
         border: 2px solid #FDE68A;
       }
       #${MODAL_ID} .msp-ocr-status-text {
-        font-size: 0.84rem;
+        font-size: 0.82rem;
         font-weight: 800;
         color: #92400E;
       }
@@ -1629,40 +2113,201 @@
         transition: width 0.2s ease;
       }
 
-      #${MODAL_ID} .msp-textarea-hint {
-        margin: 0;
-        font-size: 0.82rem;
-        font-weight: 700;
-        color: #64748B;
+      /* 3) HIZLI YENİ ÖĞRENCİ EKLE KUTUSU VE SATIR BAZLI DÜZENLEME LİSTESİ */
+      #${MODAL_ID} .msp-quick-add-box {
+        display: flex;
+        align-items: center;
+        gap: 8px;
       }
-      #${MODAL_ID} .msp-textarea {
+      #${MODAL_ID} .msp-quick-add-input {
         flex: 1;
-        width: 100%;
-        min-height: 220px;
-        resize: vertical;
-        padding: 12px 14px;
-        border-radius: 18px;
-        border: 2.5px solid #CBD5E1;
+        padding: 9px 12px;
+        border-radius: 13px;
+        border: 2px solid #CBD5E1;
         background: #F8FAFC;
         color: #0F172A;
         font-family: 'Nunito', sans-serif;
-        font-size: 0.98rem;
+        font-size: 0.92rem;
         font-weight: 800;
-        line-height: 1.55;
+        user-select: text;
+        -webkit-user-select: text;
+      }
+      #${MODAL_ID} .msp-quick-add-input:focus {
+        outline: none;
+        border-color: #8B5CF6;
+        background: #FFFFFF;
+      }
+      #${MODAL_ID} .msp-quick-add-btn {
+        padding: 9px 13px;
+        border-radius: 13px;
+        border: 2px solid #7C3AED;
+        border-bottom: 4px solid #5B21B6;
+        background: linear-gradient(180deg, #8B5CF6 0%, #6D28D9 100%);
+        color: #FFFFFF;
+        font-family: 'Fredoka', 'Nunito', sans-serif;
+        font-size: 0.88rem;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      #${MODAL_ID} .msp-interactive-list-wrap {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        max-height: 215px;
+        overflow-y: auto;
+        padding: 6px;
+        border-radius: 16px;
+        border: 2px solid #E2E8F0;
+        background: #F8FAFC;
+      }
+      #${MODAL_ID} .msp-rows-empty {
+        padding: 12px;
+        text-align: center;
+        font-size: 0.84rem;
+        font-weight: 700;
+        color: #64748B;
+      }
+      #${MODAL_ID} .msp-student-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 6px 10px;
+        border-radius: 11px;
+        background: #FFFFFF;
+        border: 1.5px solid #E2E8F0;
+      }
+      #${MODAL_ID} .msp-student-row.is-editing {
+        border-color: #8B5CF6;
+        background: #F5F3FF;
+      }
+      #${MODAL_ID} .msp-student-row-info {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        flex: 1;
+      }
+      #${MODAL_ID} .msp-student-idx {
+        font-size: 0.8rem;
+        font-weight: 800;
+        color: #64748B;
+        min-width: 22px;
+      }
+      #${MODAL_ID} .msp-student-name {
+        font-size: 0.92rem;
+        font-weight: 800;
+        color: #0F172A;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #${MODAL_ID} .msp-student-pts {
+        padding: 1px 7px;
+        border-radius: 999px;
+        background: #DCFCE7;
+        color: #15803D;
+        font-size: 0.74rem;
+        font-weight: 800;
+        flex-shrink: 0;
+      }
+      #${MODAL_ID} .msp-student-edit-input {
+        flex: 1;
+        min-width: 0;
+        padding: 5px 8px;
+        border-radius: 8px;
+        border: 2px solid #8B5CF6;
+        background: #FFFFFF;
+        font-family: 'Nunito', sans-serif;
+        font-size: 0.9rem;
+        font-weight: 800;
+        color: #0F172A;
+        user-select: text;
+        -webkit-user-select: text;
+      }
+      #${MODAL_ID} .msp-student-row-actions {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        flex-shrink: 0;
+      }
+      #${MODAL_ID} .msp-row-btn {
+        padding: 4px 8px;
+        border-radius: 8px;
+        font-family: 'Fredoka', 'Nunito', sans-serif;
+        font-size: 0.75rem;
+        font-weight: 700;
+        cursor: pointer;
+        border: 1.5px solid transparent;
+        transition: transform 0.1s ease;
+      }
+      #${MODAL_ID} .msp-row-btn:hover {
+        transform: translateY(-1px);
+      }
+      #${MODAL_ID} .msp-row-btn.is-edit {
+        background: #EFF6FF;
+        border-color: #93C5FD;
+        color: #1D4ED8;
+      }
+      #${MODAL_ID} .msp-row-btn.is-delete {
+        background: #FEF2F2;
+        border-color: #FCA5A5;
+        color: #B91C1C;
+      }
+      #${MODAL_ID} .msp-row-btn.is-save {
+        background: #DCFCE7;
+        border-color: #4ADE80;
+        color: #15803D;
+      }
+      #${MODAL_ID} .msp-row-btn.is-cancel {
+        background: #F1F5F9;
+        border-color: #CBD5E1;
+        color: #475569;
+      }
+
+      /* Toplu Metin Kutusu (Açılır/Her Zaman Rahat Düzenlenir) */
+      #${MODAL_ID} .msp-bulk-box {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      #${MODAL_ID} .msp-textarea-hint {
+        margin: 0;
+        font-size: 0.78rem;
+        font-weight: 800;
+        color: #64748B;
+      }
+      #${MODAL_ID} .msp-textarea {
+        width: 100%;
+        min-height: 110px;
+        max-height: 170px;
+        resize: vertical;
+        padding: 9px 12px;
+        border-radius: 14px;
+        border: 2px solid #CBD5E1;
+        background: #F8FAFC;
+        color: #0F172A;
+        font-family: 'Nunito', sans-serif;
+        font-size: 0.9rem;
+        font-weight: 800;
+        line-height: 1.45;
         user-select: text;
         -webkit-user-select: text;
       }
 
       #${MODAL_ID} .msp-save-btn {
         width: 100%;
-        padding: 14px 18px;
-        border-radius: 18px;
+        padding: 11px 16px;
+        border-radius: 16px;
         border: 2px solid #059669;
-        border-bottom: 5px solid #047857;
+        border-bottom: 4px solid #047857;
         background: linear-gradient(180deg, #10B981 0%, #059669 100%);
         color: #FFFFFF;
         font-family: 'Fredoka', 'Nunito', sans-serif;
-        font-size: 1.08rem;
+        font-size: 1rem;
         font-weight: 700;
         cursor: pointer;
         display: inline-flex;
@@ -1672,15 +2317,113 @@
       }
       #${MODAL_ID} .msp-save-feedback {
         display: none;
-        padding: 8px 12px;
-        border-radius: 12px;
+        padding: 7px 10px;
+        border-radius: 11px;
         background: #DCFCE7;
         color: #166534;
-        font-size: 0.86rem;
+        font-size: 0.82rem;
         font-weight: 800;
         text-align: center;
       }
+      #${MODAL_ID} .msp-save-feedback.is-warning {
+        background: #FEF3C7;
+        color: #92400E;
+      }
       #${MODAL_ID} .msp-save-feedback.is-visible {
+        display: block;
+      }
+
+      /* 4) TELEFONDAN AKILLI TAHTAYA AKTARIM (SENKRONİZASYON) */
+      #${MODAL_ID} .msp-sync-box {
+        margin-top: 2px;
+        padding: 11px 12px;
+        border-radius: 16px;
+        background: linear-gradient(180deg, #FFFBEB 0%, #FEF3C7 100%);
+        border: 2px solid #FCD34D;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      #${MODAL_ID} .msp-sync-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+      }
+      #${MODAL_ID} .msp-sync-title {
+        margin: 0;
+        font-family: 'Fredoka', 'Nunito', sans-serif;
+        font-size: 0.94rem;
+        color: #92400E;
+      }
+      #${MODAL_ID} .msp-sync-sub {
+        margin: 0;
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: #78350F;
+        line-height: 1.35;
+      }
+      #${MODAL_ID} .msp-sync-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 7px;
+      }
+      #${MODAL_ID} .msp-sync-btn {
+        padding: 8px 10px;
+        border-radius: 11px;
+        font-family: 'Fredoka', 'Nunito', sans-serif;
+        font-size: 0.82rem;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        text-align: center;
+      }
+      #${MODAL_ID} .msp-sync-btn.is-copy {
+        background: linear-gradient(180deg, #0EA5E9 0%, #0284C7 100%);
+        border: 1.5px solid #38BDF8;
+        border-bottom: 3.5px solid #0369A1;
+        color: #FFFFFF;
+      }
+      #${MODAL_ID} .msp-sync-btn.is-import {
+        background: linear-gradient(180deg, #F59E0B 0%, #D97706 100%);
+        border: 1.5px solid #FDE047;
+        border-bottom: 3.5px solid #B45309;
+        color: #FFFFFF;
+      }
+      #${MODAL_ID} .msp-sync-textarea {
+        width: 100%;
+        min-height: 58px;
+        max-height: 120px;
+        resize: vertical;
+        padding: 7px 10px;
+        border-radius: 10px;
+        border: 1.5px solid #F59E0B;
+        background: #FFFFFF;
+        color: #0F172A;
+        font-family: 'Nunito', sans-serif;
+        font-size: 0.8rem;
+        font-weight: 700;
+        user-select: text;
+        -webkit-user-select: text;
+      }
+      #${MODAL_ID} .msp-sync-feedback {
+        display: none;
+        padding: 6px 9px;
+        border-radius: 9px;
+        background: #DCFCE7;
+        color: #166534;
+        font-size: 0.78rem;
+        font-weight: 800;
+        line-height: 1.35;
+      }
+      #${MODAL_ID} .msp-sync-feedback.is-error {
+        background: #FEE2E2;
+        color: #991B1B;
+      }
+      #${MODAL_ID} .msp-sync-feedback.is-visible {
         display: block;
       }
 
@@ -2173,7 +2916,7 @@
           <div class="msp-brand-icon" aria-hidden="true">🎲</div>
           <div>
             <h2 class="msp-brand-title">🎲 Öğrenci Kura &amp; 🏆 Sınıf Ligi</h2>
-            <p class="msp-brand-sub">Fotoğraftan Sınıf Listesi (OCR) • Heyecanlı Kura • Sınıf Ligi Puan Tablosu</p>
+            <p class="msp-brand-sub">Fotoğraftan Sınıf Listesi (Türkçe OCR) • Heyecanlı Kura • Tahtaya Aktar</p>
           </div>
         </div>
 
@@ -2197,11 +2940,20 @@
             <span class="msp-list-count-badge" id="moliPickerListCountBadge">${state.students.length} Öğrenci</span>
           </div>
 
-          <label class="msp-upload-label" for="moliPickerPhotoInput">
-            <span aria-hidden="true">📷</span>
-            <span>Liste Fotoğrafı Yükle / Çek</span>
-            <input class="msp-upload-input" id="moliPickerPhotoInput" type="file" accept="image/*" capture="environment">
-          </label>
+          <!-- 1) KAMERA VE GALERİ AYRI BUTONLAR -->
+          <div class="msp-photo-buttons-grid">
+            <label class="msp-upload-label is-camera" for="moliPickerCameraInput" title="Kamerayı açıp sınıf listesi fotoğrafı çekin">
+              <span aria-hidden="true">📷</span>
+              <span>Fotoğraf Çek</span>
+              <input class="msp-upload-input" id="moliPickerCameraInput" type="file" accept="image/*" capture="environment">
+            </label>
+
+            <label class="msp-upload-label is-gallery" for="moliPickerGalleryInput" title="Telefon veya bilgisayar galerisinden fotoğraf seçin">
+              <span aria-hidden="true">🖼️</span>
+              <span>Galeriden Seç</span>
+              <input class="msp-upload-input" id="moliPickerGalleryInput" type="file" accept="image/*">
+            </label>
+          </div>
 
           <div class="msp-ocr-progress-wrap" id="moliPickerOcrProgressWrap" aria-live="polite">
             <div class="msp-ocr-status-text" id="moliPickerOcrStatusText">🔍 Liste okunuyor...</div>
@@ -2210,11 +2962,22 @@
             </div>
           </div>
 
-          <p class="msp-textarea-hint">
-            Her satıra bir öğrenci adı yazın veya E-Okul / yoklama listesini yapıştırın (numaralar otomatik temizlenir):
-          </p>
+          <!-- 3) ÜSTTE HIZLI ➕ YENİ ÖĞRENCİ EKLE KUTUSU -->
+          <div class="msp-quick-add-box">
+            <input type="text" class="msp-quick-add-input" id="moliPickerQuickAddInput" placeholder="Yeni öğrenci adı yazın..." aria-label="Yeni Öğrenci Adı">
+            <button type="button" class="msp-quick-add-btn" id="moliPickerQuickAddBtn">➕ Yeni Öğrenci Ekle</button>
+          </div>
 
-          <textarea class="msp-textarea" id="moliPickerTextarea" spellcheck="false" placeholder="Her satıra bir öğrenci adı...">${escapeHtml(state.students.join('\n'))}</textarea>
+          <!-- 3) SATIR BAZLI ✏️ DÜZENLE VE 🗑️ SİL LİSTESİ -->
+          <div class="msp-interactive-list-wrap" id="moliPickerInteractiveList" aria-label="Öğrenci Satır Listesi"></div>
+
+          <!-- TOPLU METİN KUTUSU -->
+          <div class="msp-bulk-box">
+            <p class="msp-textarea-hint">
+              Toplu Liste Düzenleme (Her satıra bir öğrenci adı veya E-Okul listesi yapıştırın — numaralar otomatik temizlenir):
+            </p>
+            <textarea class="msp-textarea" id="moliPickerTextarea" spellcheck="false" placeholder="Her satıra bir öğrenci adı...">${escapeHtml(state.students.join('\n'))}</textarea>
+          </div>
 
           <button class="msp-save-btn" id="moliPickerSaveBtn" type="button">
             <span aria-hidden="true">💾</span>
@@ -2222,6 +2985,26 @@
           </button>
 
           <div class="msp-save-feedback" id="moliPickerSaveFeedback" aria-live="polite"></div>
+
+          <!-- 4) TELEFONDAN AKILLI TAHTAYA AKTARIM (SENKRONİZASYON) -->
+          <div class="msp-sync-box" aria-label="Telefondan Akıllı Tahtaya Aktarım">
+            <div class="msp-sync-head">
+              <h4 class="msp-sync-title">📤 Tahtaya Aktar / İçe Aktar</h4>
+            </div>
+            <p class="msp-sync-sub">
+              Telefondan okuttuğunuz sınıf listesini ve puanları tek tıkla kopyalayıp WhatsApp ile kendinize atın; Akıllı Tahta'da buraya yapıştırıp <strong>📥 Listeyi İçe Aktar</strong>'a basın:
+            </p>
+            <div class="msp-sync-actions">
+              <button type="button" class="msp-sync-btn is-copy" id="moliPickerCopySyncBtn">
+                📋 Listeyi Kopyala / Paylaş
+              </button>
+              <button type="button" class="msp-sync-btn is-import" id="moliPickerImportSyncBtn">
+                📥 Listeyi İçe Aktar (Yükle)
+              </button>
+            </div>
+            <textarea class="msp-sync-textarea" id="moliPickerSyncTextarea" spellcheck="false" placeholder="Akıllı tahtada yüklemek için kopyaladığınız listeyi/kodu buraya yapıştırıp '📥 Listeyi İçe Aktar'a basın..."></textarea>
+            <div class="msp-sync-feedback" id="moliPickerSyncFeedback" aria-live="polite"></div>
+          </div>
         </aside>
 
         <section class="msp-stage-panel" aria-label="Akıllı Tahta Kura Ekranı">
@@ -2291,20 +3074,82 @@
       });
     });
 
-    const photoInput = document.getElementById('moliPickerPhotoInput');
-    if (photoInput) {
-      photoInput.addEventListener('change', (e) => {
+    // 1) Kamera ve Galeri input olayları
+    const cameraInput = document.getElementById('moliPickerCameraInput');
+    if (cameraInput) {
+      cameraInput.addEventListener('change', (e) => {
         const file = e.target.files && e.target.files[0];
         if (file) {
           handlePhotoFileSelected(file);
         }
-        photoInput.value = '';
+        cameraInput.value = '';
+      });
+    }
+
+    const galleryInput = document.getElementById('moliPickerGalleryInput');
+    if (galleryInput) {
+      galleryInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) {
+          handlePhotoFileSelected(file);
+        }
+        galleryInput.value = '';
+      });
+    }
+
+    // 3) Hızlı Yeni Öğrenci Ekle
+    const quickAddBtn = document.getElementById('moliPickerQuickAddBtn');
+    const quickAddInput = document.getElementById('moliPickerQuickAddInput');
+    if (quickAddBtn) {
+      quickAddBtn.addEventListener('click', handleQuickAddStudent);
+    }
+    if (quickAddInput) {
+      quickAddInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          handleQuickAddStudent();
+        }
+      });
+    }
+
+    // 3) Satır bazlı Düzenle ve Sil delegasyonu
+    const interactiveList = document.getElementById('moliPickerInteractiveList');
+    if (interactiveList) {
+      interactiveList.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const action = btn.getAttribute('data-action');
+        const idx = parseInt(btn.getAttribute('data-index'), 10);
+        if (Number.isNaN(idx)) return;
+
+        if (action === 'start-edit') {
+          state.editingIndex = idx;
+          renderInteractiveStudentRows();
+        } else if (action === 'cancel-edit') {
+          state.editingIndex = -1;
+          renderInteractiveStudentRows();
+        } else if (action === 'save-edit') {
+          const editInput = document.getElementById(`moliStudentEditInput_${idx}`);
+          handleSaveEditedStudentAt(idx, editInput ? editInput.value : '');
+        } else if (action === 'delete-student') {
+          handleDeleteStudentAt(idx);
+        }
       });
     }
 
     const saveBtn = document.getElementById('moliPickerSaveBtn');
     if (saveBtn) {
       saveBtn.addEventListener('click', () => saveStudentsToStorage(true));
+    }
+
+    // 4) Tahtaya Aktar / İçe Aktar butonları
+    const copySyncBtn = document.getElementById('moliPickerCopySyncBtn');
+    if (copySyncBtn) {
+      copySyncBtn.addEventListener('click', handleCopyOrShareClassList);
+    }
+    const importSyncBtn = document.getElementById('moliPickerImportSyncBtn');
+    if (importSyncBtn) {
+      importSyncBtn.addEventListener('click', handleImportClassListFromText);
     }
 
     const noRepeatChk = document.getElementById('moliPickerNoRepeatChk');
@@ -2347,6 +3192,7 @@
       });
     }
 
+    renderInteractiveStudentRows();
     updatePickerStatusUI();
   }
 
@@ -2363,6 +3209,7 @@
     if (modal) modal.classList.add('is-open');
 
     switchModalTab(initialTab === 'league' ? 'league' : 'picker');
+    renderInteractiveStudentRows();
     updatePickerStatusUI();
   }
 
