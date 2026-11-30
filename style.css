@@ -34414,7 +34414,6 @@ body.is-game-active .universal-game-bgm-fab {
 .arcade-games-grid .arcade-game-card[data-arcade-game="sync"],
 .arcade-games-grid .arcade-game-card[data-arcade-game="bomb"],
 .arcade-games-grid .arcade-game-card[data-arcade-game="mole"],
-.arcade-games-grid .arcade-game-card[data-arcade-game="memory"],
 .arcade-games-grid .arcade-game-card[data-arcade-game="flower"],
 .arcade-games-grid .arcade-game-card[data-arcade-game="buzzer"] {
   display: none !important;
