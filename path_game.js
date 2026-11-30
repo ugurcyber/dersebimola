@@ -996,23 +996,27 @@
     const victoryOverlay = document.getElementById('moliPathVictoryOverlay');
 
     if (stonesWrap) {
+      const goalStarCdn = 'https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Glowing%20Star.png';
       const stonesHtml = [];
       for (let i = 0; i <= TOTAL_STEPS; i++) {
         const isCurrent = i === state.currentStep;
         const isPassed = i < state.currentStep;
         const isGoal = i === TOTAL_STEPS;
+        const padContent = isGoal
+          ? `<img src="${goalStarCdn}" alt="Ödül Yıldızı" class="mpg-goal-star-3d" loading="eager" decoding="async" onerror="if(!this.dataset.triedLocal){this.dataset.triedLocal='1';this.src='assets/icons/3d/star.webp';}else{this.style.display='none';if(this.nextElementSibling){this.nextElementSibling.style.display='inline';}}"><span class="mpg-goal-star-fallback" style="display:none;">⭐</span>`
+          : (isPassed ? '⭐' : i + 1);
         stonesHtml.push(`
           <div class="mpg-stone ${isCurrent ? 'is-current' : ''} ${isPassed ? 'is-passed' : ''} ${isGoal ? 'is-goal' : ''}">
             ${isCurrent
               ? `
                 <div class="mpg-moli-jumper" id="moliPathJumperAvatar">
-                  <img src="assets/mascot/moli.webp" class="mpg-moli-img" alt="Zıplayan Moli" width="110" height="110">
+                  <img src="assets/mascot/moli.webp" class="mpg-moli-img" alt="Zıplayan Moli" width="126" height="126">
                 </div>
               `
               : ''
             }
             <div class="mpg-stone-pad">
-              ${isGoal ? '🏰🏆' : (isPassed ? '⭐' : i + 1)}
+              ${padContent}
             </div>
           </div>
         `);
@@ -1377,63 +1381,74 @@
       }
       #${MODAL_ID} .mpg-moli-jumper {
         position: absolute;
-        bottom: 64px;
+        bottom: 68px;
         z-index: 8;
-        filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.45));
-        animation: mpgIdleBounce 1.4s ease-in-out infinite;
+        filter: drop-shadow(0 14px 20px rgba(0, 0, 0, 0.5));
+        animation: mpgIdleBounce 1.45s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
       }
       #${MODAL_ID} .mpg-moli-jumper.is-leaping {
-        animation: mpgLeapForward 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        animation: mpgLeapForward 0.62s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
       }
       #${MODAL_ID} .mpg-moli-img {
-        width: 112px;
-        height: 112px;
+        width: 126px;
+        height: 126px;
         object-fit: contain;
       }
       @keyframes mpgIdleBounce {
-        0%, 100% { transform: translateY(0); }
-        50% { transform: translateY(-10px); }
+        0%, 100% { transform: translateY(0) scale(1); }
+        50% { transform: translateY(-12px) scale(1.04); }
       }
       @keyframes mpgLeapForward {
         0% { transform: translate(0, 0) scale(1); }
-        45% { transform: translate(45px, -55px) scale(1.18) rotate(8deg); }
+        45% { transform: translate(45px, -62px) scale(1.22) rotate(8deg); }
         100% { transform: translate(90px, 0) scale(1); }
       }
+      /* 3D Kalın Taş / Platform Blokları */
       #${MODAL_ID} .mpg-stone-pad {
+        position: relative;
         width: 100%;
-        max-width: 112px;
-        height: 62px;
-        border-radius: 999px;
-        background: linear-gradient(180deg, #E2E8F0 0%, #94A3B8 100%);
+        max-width: 118px;
+        height: 66px;
+        border-radius: 22px;
+        background: linear-gradient(180deg, #F8FAFC 0%, #CBD5E1 62%, #94A3B8 100%);
         border: 4px solid #FFFFFF;
-        border-bottom: 8px solid #475569;
         display: flex;
         align-items: center;
         justify-content: center;
         font-family: 'Fredoka', 'Nunito', sans-serif;
-        font-size: 1.45rem;
-        font-weight: 700;
+        font-size: 1.5rem;
+        font-weight: 800;
         color: #1E293B;
-        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.35);
+        box-shadow: 0 9px 0 #475569, 0 16px 24px rgba(0, 0, 0, 0.36);
+        transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
       }
       #${MODAL_ID} .mpg-stone.is-passed .mpg-stone-pad {
-        background: linear-gradient(180deg, #DCFCE7 0%, #4ADE80 100%);
+        background: linear-gradient(180deg, #ECFDF5 0%, #86EFAC 55%, #22C55E 100%);
         border-color: #FFFFFF;
-        border-bottom-color: #15803D;
         color: #14532D;
+        box-shadow: 0 9px 0 #15803D, 0 16px 24px rgba(22, 163, 74, 0.35);
       }
       #${MODAL_ID} .mpg-stone.is-current .mpg-stone-pad {
-        background: linear-gradient(180deg, #FEF08A 0%, #F59E0B 100%);
+        background: linear-gradient(180deg, #FEFCE8 0%, #FDE047 55%, #F59E0B 100%);
         border-color: #FFFFFF;
-        border-bottom-color: #B45309;
         color: #78350F;
-        transform: scale(1.08);
-        box-shadow: 0 0 0 5px rgba(250, 204, 21, 0.45), 0 14px 28px rgba(0, 0, 0, 0.45);
+        transform: scale(1.09) translateY(-2px);
+        box-shadow: 0 9px 0 #B45309, 0 0 0 5px rgba(250, 204, 21, 0.5), 0 18px 30px rgba(0, 0, 0, 0.45);
       }
       #${MODAL_ID} .mpg-stone.is-goal .mpg-stone-pad {
-        background: linear-gradient(180deg, #FDE047 0%, #EA580C 100%);
-        border-bottom-color: #9A3412;
-        font-size: 1.65rem;
+        background: linear-gradient(180deg, #FEF08A 0%, #F97316 100%);
+        box-shadow: 0 9px 0 #9A3412, 0 0 22px rgba(250, 204, 21, 0.65), 0 16px 28px rgba(0, 0, 0, 0.42);
+      }
+      #${MODAL_ID} .mpg-goal-star-3d {
+        width: 52px;
+        height: 52px;
+        object-fit: contain;
+        filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
+        animation: mpgIdleBounce 1.6s ease-in-out infinite;
+      }
+      #${MODAL_ID} .mpg-goal-star-fallback {
+        font-size: 2.2rem;
+        filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.3));
       }
 
       /* Alt Bölüm: %30 Büyütülmüş Soru Kutusu ve 3 Büyük Cevap Kartı */
@@ -1515,36 +1530,43 @@
         align-items: stretch;
       }
       #${MODAL_ID} .mpg-answer-card {
+        position: relative;
+        overflow: hidden;
         border-radius: 28px;
         border: 5px solid #FACC15;
-        border-bottom: 10px solid #CA8A04;
-        background: linear-gradient(180deg, #FFFFFF 0%, #FEF9C3 100%);
+        background: linear-gradient(180deg, #FFFFFF 0%, #FEF9C3 60%, #FEF08A 100%);
         color: #713F12;
-        padding: 24px 16px;
+        padding: 26px 18px;
         font-family: 'Fredoka', 'Nunito', sans-serif;
-        font-size: clamp(2.1rem, 3.8vw, 3.4rem);
-        font-weight: 700;
+        font-size: clamp(2.2rem, 3.9vw, 3.55rem);
+        font-weight: 800;
         cursor: pointer;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
         gap: 12px;
-        box-shadow: 0 20px 44px rgba(0, 0, 0, 0.38);
-        transition: transform 0.14s ease, box-shadow 0.14s ease;
+        text-shadow: 0 2px 0 rgba(255, 255, 255, 0.85), 0 4px 10px rgba(15, 23, 42, 0.14);
+        box-shadow: 0 8px 0 #CA8A04, 0 14px 22px rgba(0, 0, 0, 0.28);
+        transition: transform 0.13s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.13s ease;
       }
       #${MODAL_ID} .mpg-answer-card:hover:not(:disabled) {
         transform: translateY(-4px) scale(1.02);
       }
+      #${MODAL_ID} .mpg-answer-card:active:not(:disabled) {
+        transform: translateY(4px) !important;
+        box-shadow: 0 3px 0 #CA8A04, 0 6px 12px rgba(0, 0, 0, 0.22) !important;
+      }
       #${MODAL_ID} .mpg-card-leaf {
-        font-size: 2.2rem;
+        font-size: 2.3rem;
+        filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.25));
       }
       #${MODAL_ID} .mpg-answer-card.is-correct {
-        background: linear-gradient(180deg, #DCFCE7 0%, #4ADE80 100%) !important;
+        background: linear-gradient(145deg, #FEFCE8 0%, #DCFCE7 48%, #4ADE80 100%) !important;
         border-color: #22C55E !important;
-        border-bottom-color: #15803D !important;
         color: #14532D !important;
-        transform: scale(1.05);
+        transform: scale(1.06);
+        box-shadow: 0 8px 0 #15803D, 0 0 0 5px rgba(250, 204, 21, 0.65), 0 18px 36px rgba(22, 163, 74, 0.45) !important;
       }
       #${MODAL_ID} .mpg-answer-card.is-wrong {
         background: linear-gradient(180deg, #FEE2E2 0%, #FCA5A5 100%) !important;

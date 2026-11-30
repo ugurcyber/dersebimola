@@ -1532,54 +1532,70 @@
   function drawSideScenery(ctx, cssW, cssH, leftWidth, rightStart) {
     for (let i = 0; i < state.sceneryItems.length; i++) {
       const item = state.sceneryItems[i];
-      const y = item.yRatio * (cssH + 90) - 45;
+      const y = item.yRatio * (cssH + 100) - 50;
       const cx = item.side === 'left' ? leftWidth * 0.46 : rightStart + (cssW - rightStart) * 0.54;
 
       ctx.save();
       ctx.translate(cx, y);
+      ctx.shadowColor = 'rgba(15, 23, 42, 0.38)';
+      ctx.shadowBlur = 12;
+      ctx.shadowOffsetY = 6;
 
       if (item.type === 'house') {
-        // Şirin Ev
+        // 3D Şirin Ev
         ctx.fillStyle = '#FEF3C7';
-        ctx.fillRect(-16, -8, 32, 24);
+        drawRoundedRect(ctx, -20, -10, 40, 30, 5);
+        ctx.fill();
         ctx.strokeStyle = '#D97706';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(-16, -8, 32, 24);
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
         // Çatı
         ctx.beginPath();
-        ctx.moveTo(-20, -8);
-        ctx.lineTo(0, -24);
-        ctx.lineTo(20, -8);
+        ctx.moveTo(-25, -9);
+        ctx.lineTo(0, -30);
+        ctx.lineTo(25, -9);
         ctx.closePath();
         ctx.fillStyle = item.roofColor || '#EF4444';
         ctx.fill();
-        // Kapı & Pencere
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        // Kapı & Pencereler
+        ctx.shadowColor = 'transparent';
         ctx.fillStyle = '#78350F';
-        ctx.fillRect(-4, 4, 8, 12);
+        ctx.fillRect(-5, 6, 10, 14);
         ctx.fillStyle = '#38BDF8';
-        ctx.fillRect(-12, -3, 6, 6);
-        ctx.fillRect(6, -3, 6, 6);
+        ctx.fillRect(-15, -3, 8, 8);
+        ctx.fillRect(7, -3, 8, 8);
       } else if (item.type === 'pine') {
-        // Çam Ağacı
+        // 3D Çam Ağacı
         ctx.fillStyle = '#78350F';
-        ctx.fillRect(-4, 8, 8, 12);
-        ctx.fillStyle = '#22C55E';
+        ctx.fillRect(-5, 10, 10, 14);
+        ctx.fillStyle = '#16A34A';
         ctx.beginPath();
-        ctx.moveTo(0, -22);
-        ctx.lineTo(-17, 10);
-        ctx.lineTo(17, 10);
+        ctx.moveTo(0, -28);
+        ctx.lineTo(-22, 12);
+        ctx.lineTo(22, 12);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#4ADE80';
+        ctx.beginPath();
+        ctx.moveTo(0, -28);
+        ctx.lineTo(-14, -2);
+        ctx.lineTo(14, -2);
         ctx.closePath();
         ctx.fill();
       } else {
-        // Yuvarlak Yeşil Ağaç
+        // 3D Yuvarlak Yeşil Ağaç
         ctx.fillStyle = '#78350F';
-        ctx.fillRect(-4, 6, 8, 13);
+        ctx.fillRect(-5, 8, 10, 15);
         ctx.beginPath();
-        ctx.arc(0, -4, 16, 0, Math.PI * 2);
-        ctx.fillStyle = '#4ADE80';
+        ctx.arc(0, -5, 20, 0, Math.PI * 2);
+        ctx.fillStyle = '#22C55E';
         ctx.fill();
+        ctx.shadowColor = 'transparent';
         ctx.beginPath();
-        ctx.arc(-5, -8, 6, 0, Math.PI * 2);
+        ctx.arc(-6, -10, 8, 0, Math.PI * 2);
         ctx.fillStyle = '#86EFAC';
         ctx.fill();
       }
@@ -1600,7 +1616,7 @@
   }
 
   function drawAnswerGates(ctx, roadX, laneW, gateY, isMobile) {
-    const gateH = isMobile ? 76 : 96;
+    const gateH = isMobile ? 80 : 104;
     for (let lane = 0; lane < 3; lane++) {
       const pad = isMobile ? 6 : 10;
       const gx = roadX + lane * laneW + pad;
@@ -1609,58 +1625,79 @@
       const text = String(state.gateOptions[lane] || '');
 
       let bgGradTop = '#FFFFFF';
-      let bgGradBot = '#FEF9C3';
+      let bgGradBot = '#FEF08A';
       let borderCol = '#F59E0B';
+      let depthCol = '#B45309';
       let textCol = '#0F172A';
 
       if (state.gateEvaluated && lane === state.gateHitLane) {
         if (state.gateResultType === 'correct') {
-          bgGradTop = '#DCFCE7';
-          bgGradBot = '#86EFAC';
-          borderCol = '#16A34A';
+          bgGradTop = '#FEFCE8';
+          bgGradBot = '#4ADE80';
+          borderCol = '#22C55E';
+          depthCol = '#15803D';
           textCol = '#14532D';
         } else if (state.gateResultType === 'wrong') {
           bgGradTop = '#FEE2E2';
           bgGradBot = '#FCA5A5';
-          borderCol = '#DC2626';
+          borderCol = '#EF4444';
+          depthCol = '#B91C1C';
           textCol = '#7F1D1D';
         }
       }
 
-      ctx.save();
-      // Kapı Gölgesi
-      ctx.shadowColor = 'rgba(15, 23, 42, 0.45)';
-      ctx.shadowBlur = 16;
-      ctx.shadowOffsetY = 7;
+      const radius = isMobile ? 16 : 22;
 
+      ctx.save();
+      // 3D Otoyol Tabelası Kalın Alt Derinlik Bloğu
+      ctx.shadowColor = 'rgba(15, 23, 42, 0.5)';
+      ctx.shadowBlur = 18;
+      ctx.shadowOffsetY = 9;
+      drawRoundedRect(ctx, gx, gy + 7, gw, gateH, radius);
+      ctx.fillStyle = depthCol;
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      // Tabela Ön Yüzü
       const grad = ctx.createLinearGradient(gx, gy, gx, gy + gateH);
       grad.addColorStop(0, bgGradTop);
       grad.addColorStop(1, bgGradBot);
 
-      drawRoundedRect(ctx, gx, gy, gw, gateH, isMobile ? 16 : 20);
+      drawRoundedRect(ctx, gx, gy, gw, gateH, radius);
       ctx.fillStyle = grad;
       ctx.fill();
+
+      // Üst Parlak Cam Yansıması
+      ctx.save();
+      ctx.clip();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.fillRect(gx, gy, gw, gateH * 0.38);
+      ctx.restore();
+
       ctx.lineWidth = isMobile ? 4 : 5;
       ctx.strokeStyle = borderCol;
       ctx.stroke();
       ctx.restore();
 
-      // Kapı Üst Şerit Numarası Küçük Etiket
+      // Tabela Üst Şerit Numarası Küçük Etiket
       ctx.save();
       ctx.font = isMobile ? '800 11px "Nunito", sans-serif' : '800 14px "Nunito", sans-serif';
-      ctx.fillStyle = '#64748B';
+      ctx.fillStyle = '#475569';
       ctx.textAlign = 'center';
-      ctx.fillText(`${lane + 1}. Şerit`, gx + gw / 2, gy + (isMobile ? 15 : 20));
+      ctx.fillText(`${lane + 1}. ŞERİT`, gx + gw / 2, gy + (isMobile ? 16 : 21));
 
-      // Okunaklı Cevap Metni
-      let fontSize = isMobile ? 25 : 35;
-      if (text.length >= 6) fontSize = isMobile ? 20 : 28;
-      if (text.length >= 8) fontSize = isMobile ? 17 : 24;
+      // Okunaklı Cevap Metni (Hafif 3D gölgeli)
+      let fontSize = isMobile ? 26 : 38;
+      if (text.length >= 6) fontSize = isMobile ? 21 : 30;
+      if (text.length >= 8) fontSize = isMobile ? 18 : 25;
       ctx.font = `900 ${fontSize}px "Fredoka", "Nunito", sans-serif`;
       ctx.fillStyle = textCol;
+      ctx.shadowColor = 'rgba(255, 255, 255, 0.75)';
+      ctx.shadowOffsetY = 2;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(text, gx + gw / 2, gy + gateH / 2 + (isMobile ? 6 : 8));
+      ctx.fillText(text, gx + gw / 2, gy + gateH / 2 + (isMobile ? 7 : 9));
       ctx.restore();
     }
   }
@@ -2194,33 +2231,38 @@
         white-space: nowrap;
       }
 
-      /* Sağ Alt 🔥 TURBO Butonu */
+      /* Sağ Alt Parlayan 3D Ateşleme 🔥 TURBO Butonu */
       #${MODAL_ID} .mtr-turbo-btn {
         position: absolute;
         right: 16px;
         bottom: 18px;
         z-index: 8;
-        padding: 14px 20px;
-        border-radius: 20px;
-        border: 3px solid #FDE047;
-        border-bottom: 6px solid #B91C1C;
-        background: linear-gradient(180deg, #F97316 0%, #DC2626 100%);
+        padding: 15px 22px;
+        border-radius: 22px;
+        border: 3.5px solid #FEF08A;
+        background: linear-gradient(180deg, #FB923C 0%, #F97316 42%, #DC2626 100%);
         color: #FFFFFF;
         font-family: 'Fredoka', 'Nunito', sans-serif;
-        font-size: 1.15rem;
-        font-weight: 700;
+        font-size: 1.2rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
         cursor: pointer;
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        box-shadow: 0 10px 26px rgba(220, 38, 38, 0.55);
+        box-shadow: 0 8px 0 #991B1B, 0 0 22px rgba(249, 115, 22, 0.72), 0 14px 26px rgba(0, 0, 0, 0.4);
         touch-action: manipulation;
-        transition: transform 0.12s ease;
+        animation: mtrTurboGlow 1.9s ease-in-out infinite;
+        transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease;
+      }
+      @keyframes mtrTurboGlow {
+        0%, 100% { box-shadow: 0 8px 0 #991B1B, 0 0 18px rgba(249, 115, 22, 0.65), 0 14px 24px rgba(0, 0, 0, 0.4); }
+        50% { box-shadow: 0 8px 0 #991B1B, 0 0 32px rgba(250, 204, 21, 0.92), 0 16px 30px rgba(220, 38, 38, 0.6); }
       }
       #${MODAL_ID} .mtr-turbo-btn:active,
       #${MODAL_ID} .mtr-turbo-btn.is-boosting {
-        transform: scale(1.08) translateY(-3px);
-        box-shadow: 0 0 0 5px rgba(250, 204, 21, 0.55), 0 14px 32px rgba(239, 68, 68, 0.75);
+        transform: translateY(4px) scale(1.04) !important;
+        box-shadow: 0 3px 0 #991B1B, 0 0 0 5px rgba(250, 204, 21, 0.6), 0 10px 24px rgba(239, 68, 68, 0.8) !important;
       }
 
       /* Bitiş / Zafer Overlay */

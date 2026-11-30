@@ -1663,53 +1663,65 @@
         gap: 16px;
       }
       #${MODAL_ID} .mmg-answer-card {
+        position: relative;
+        overflow: hidden;
         flex: 1;
-        min-height: 120px;
-        padding: 20px 18px;
-        border-radius: 26px;
+        min-height: 132px;
+        padding: 22px 20px;
+        border-radius: 28px;
         border: 5px solid;
-        border-bottom-width: 10px;
         background: #FFFFFF;
         font-family: 'Fredoka', 'Nunito', sans-serif;
-        font-size: clamp(2.1rem, 3.6vw, 3.3rem);
-        font-weight: 700;
+        font-size: clamp(2.25rem, 3.85vw, 3.5rem);
+        font-weight: 800;
         cursor: pointer;
         display: flex;
         align-items: center;
         justify-content: center;
         text-align: center;
-        box-shadow: 0 14px 32px rgba(15, 23, 42, 0.34);
+        text-shadow: 0 2px 0 rgba(255, 255, 255, 0.85), 0 4px 10px rgba(15, 23, 42, 0.14);
+        box-shadow: 0 8px 0 rgba(0, 0, 0, 0.22), 0 14px 20px rgba(0, 0, 0, 0.2);
         touch-action: manipulation;
-        transition: transform 0.1s ease, background 0.14s ease, border-color 0.14s ease;
+        transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease, background 0.14s ease, border-color 0.14s ease;
+      }
+      #${MODAL_ID} .mmg-answer-card::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(145deg, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.12) 38%, rgba(255, 255, 255, 0) 62%);
+        pointer-events: none;
       }
       #${MODAL_ID} .mmg-answer-card.mmg-team-yellow {
         border-color: #FACC15;
-        border-bottom-color: #CA8A04;
         color: #713F12;
-        background: linear-gradient(180deg, #FFFFFF 0%, #FEF9C3 100%);
+        background: linear-gradient(180deg, #FFFFFF 0%, #FEF9C3 55%, #FEF08A 100%);
+        box-shadow: 0 8px 0 #CA8A04, 0 14px 22px rgba(0, 0, 0, 0.24);
       }
       #${MODAL_ID} .mmg-answer-card.mmg-team-orange {
         border-color: #FB923C;
-        border-bottom-color: #C2410C;
         color: #7C2D12;
-        background: linear-gradient(180deg, #FFFFFF 0%, #FFEDD5 100%);
+        background: linear-gradient(180deg, #FFFFFF 0%, #FFEDD5 55%, #FED7AA 100%);
+        box-shadow: 0 8px 0 #C2410C, 0 14px 22px rgba(0, 0, 0, 0.24);
+      }
+      #${MODAL_ID} .mmg-answer-card:hover:not(:disabled) {
+        transform: translateY(-2px);
       }
       #${MODAL_ID} .mmg-answer-card:active:not(:disabled) {
-        transform: scale(0.97) translateY(2px);
+        transform: translateY(4px) !important;
+        box-shadow: 0 3px 0 rgba(0, 0, 0, 0.24), 0 6px 12px rgba(0, 0, 0, 0.18) !important;
       }
       #${MODAL_ID} .mmg-answer-card.is-correct {
-        background: linear-gradient(180deg, #DCFCE7 0%, #86EFAC 100%) !important;
+        background: linear-gradient(145deg, #FEFCE8 0%, #DCFCE7 48%, #4ADE80 100%) !important;
         border-color: #22C55E !important;
-        border-bottom-color: #15803D !important;
         color: #14532D !important;
-        transform: scale(1.05);
-        box-shadow: 0 0 0 5px rgba(34, 197, 94, 0.5), 0 18px 36px rgba(22, 163, 74, 0.5);
+        transform: scale(1.06);
+        box-shadow: 0 8px 0 #15803D, 0 0 0 5px rgba(250, 204, 21, 0.65), 0 18px 36px rgba(22, 163, 74, 0.5) !important;
       }
       #${MODAL_ID} .mmg-answer-card.is-wrong {
         background: linear-gradient(180deg, #FEE2E2 0%, #FECACA 100%) !important;
         border-color: #EF4444 !important;
-        border-bottom-color: #B91C1C !important;
         color: #7F1D1D !important;
+        box-shadow: 0 8px 0 #B91C1C, 0 14px 22px rgba(185, 28, 28, 0.28) !important;
         animation: mmgShake 0.32s ease;
       }
       #${MODAL_ID} .mmg-answer-card:disabled {
@@ -1750,29 +1762,34 @@
       }
       #${MODAL_ID} .mmg-moli-avatar-wrap {
         position: relative;
-        width: 158px;
-        height: 148px;
+        width: 178px;
+        height: 166px;
         display: flex;
         align-items: center;
         justify-content: center;
-        border-radius: 36px;
-        background: radial-gradient(circle, #FFFFFF 0%, #A7F3D0 100%);
+        border-radius: 38px;
+        background: radial-gradient(circle at 35% 30%, #FFFFFF 0%, #D1FAE5 55%, #6EE7B7 100%);
         border: 5px solid #34D399;
-        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.42);
+        box-shadow: 0 9px 0 #047857, 0 20px 44px rgba(0, 0, 0, 0.45);
+        animation: mmgMoliBounce3D 2.1s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+      }
+      @keyframes mmgMoliBounce3D {
+        0%, 100% { transform: translateY(0) scale(1); }
+        50% { transform: translateY(-8px) scale(1.03); }
       }
       #${MODAL_ID} .mmg-moli-img {
-        width: 118px;
-        height: 118px;
+        width: 132px;
+        height: 132px;
         object-fit: contain;
-        filter: drop-shadow(0 6px 12px rgba(15, 23, 42, 0.25));
+        filter: drop-shadow(0 10px 16px rgba(15, 23, 42, 0.35));
       }
       #${MODAL_ID} .mmg-handkerchief-wrap {
         position: absolute;
-        right: -30px;
-        bottom: -10px;
+        right: -34px;
+        bottom: -12px;
         z-index: 6;
-        filter: drop-shadow(0 8px 14px rgba(15, 23, 42, 0.45));
-        animation: mmgMendilWave 1.8s ease-in-out infinite;
+        filter: drop-shadow(0 10px 16px rgba(15, 23, 42, 0.5));
+        animation: mmgMendilWave 1.6s ease-in-out infinite;
         transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
       }
       @keyframes mmgMendilWave {
