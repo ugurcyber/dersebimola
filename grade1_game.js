@@ -28,11 +28,11 @@
   const MEB_ORDER = ['A','N','E','T','İ','L','O','K','U','R','I','M','Ü','S','Ö','Y','D','Z','Ç','B','G','C','Ş','P','H','V','Ğ','F','J'];
 
   const MEB_GROUPS = [
-    { id: 'g1', label: '1. Grup (ANETİL)', lastLetter: 'L' },
-    { id: 'g2', label: '2. Grup (OKURIM)', lastLetter: 'M' },
-    { id: 'g3', label: '3. Grup (ÜSÖYDZ)', lastLetter: 'Z' },
-    { id: 'g4', label: '4. Grup (ÇBGCŞ)', lastLetter: 'Ş' },
-    { id: 'g5', label: '5. Grup (PHVĞFJ)', lastLetter: 'J' }
+    { id: 'g1', label: '1. Grup (ANETİL)', letters: ['A', 'N', 'E', 'T', 'İ', 'L'], lastLetter: 'L' },
+    { id: 'g2', label: '2. Grup (OKURIM)', letters: ['O', 'K', 'U', 'R', 'I', 'M'], lastLetter: 'M' },
+    { id: 'g3', label: '3. Grup (ÜSÖYDZ)', letters: ['Ü', 'S', 'Ö', 'Y', 'D', 'Z'], lastLetter: 'Z' },
+    { id: 'g4', label: '4. Grup (ÇBGCŞ)', letters: ['Ç', 'B', 'G', 'C', 'Ş'], lastLetter: 'Ş' },
+    { id: 'g5', label: '5. Grup (PHVĞFJ)', letters: ['P', 'H', 'V', 'Ğ', 'F', 'J'], lastLetter: 'J' }
   ];
 
   const ACTIVITIES = [
@@ -138,42 +138,59 @@
     }
   ];
 
-  // 1) 🧩 HECE KUR KELİME HAVUZU (MEB 5 GRUBA KÜMÜLATİF UYUMLU + 3D GÖRSEL)
+  // 1) 🧩 HECE KUR KELİME HAVUZU (MEB 5 GRUBA KÜMÜLATİF UYUMLU + BİREBİR 3D GÖRSEL)
   const HECE_WORDS = [
     // Grup 1 (ANETİL)
+    { word: 'AT', syllables: ['AT'], emoji: '🐴', cdn: `${FLUENT}/Animals/Horse%20Face.png`, local: 'assets/icons/3d/horse.webp' },
+    { word: 'EL', syllables: ['EL'], emoji: '✋', cdn: `${FLUENT}/Hand%20gestures/Raised%20Hand.png`, local: '' },
     { word: 'LALE', syllables: ['LA', 'LE'], emoji: '🌷', cdn: `${FLUENT}/Animals/Tulip.png`, local: 'assets/icons/3d/hibiscus.webp' },
     { word: 'ANNE', syllables: ['AN', 'NE'], emoji: '👩', cdn: `${FLUENT}/People/Woman.png`, local: 'assets/icons/3d/heart.webp' },
     { word: 'NANE', syllables: ['NA', 'NE'], emoji: '🌿', cdn: `${FLUENT}/Animals/Herb.png`, local: 'assets/icons/3d/seedling.webp' },
     { word: 'NİNE', syllables: ['Nİ', 'NE'], emoji: '👵', cdn: `${FLUENT}/People/Old%20Woman.png`, local: 'assets/icons/3d/heart.webp' },
     { word: 'ALET', syllables: ['A', 'LET'], emoji: '🛠️', cdn: `${FLUENT}/Objects/Hammer%20and%20Wrench.png`, local: 'assets/icons/3d/key.webp' },
-    { word: 'TANE', syllables: ['TA', 'NE'], emoji: '⭐', cdn: `${FLUENT}/Travel%20and%20places/Star.png`, local: 'assets/icons/3d/star.webp' },
     // Grup 2 (+ OKURIM)
     { word: 'ELMA', syllables: ['EL', 'MA'], emoji: '🍎', cdn: `${FLUENT}/Food/Red%20Apple.png`, local: 'assets/icons/3d/apple.webp' },
     { word: 'OKUL', syllables: ['O', 'KUL'], emoji: '🏫', cdn: `${FLUENT}/Travel%20and%20places/School.png`, local: 'assets/icons/3d/books.webp' },
+    { word: 'KULE', syllables: ['KU', 'LE'], emoji: '🗼', cdn: `${FLUENT}/Travel%20and%20places/Tokyo%20Tower.png`, local: '' },
     { word: 'KALEM', syllables: ['KA', 'LEM'], emoji: '✏️', cdn: `${FLUENT}/Objects/Pencil.png`, local: 'assets/icons/3d/open_book.webp' },
     { word: 'LİMON', syllables: ['Lİ', 'MON'], emoji: '🍋', cdn: `${FLUENT}/Food/Lemon.png`, local: 'assets/icons/3d/orange.webp' },
     { word: 'ARI', syllables: ['A', 'RI'], emoji: '🐝', cdn: `${FLUENT}/Animals/Honeybee.png`, local: 'assets/icons/3d/honeybee.webp' },
     { word: 'İNEK', syllables: ['İ', 'NEK'], emoji: '🐄', cdn: `${FLUENT}/Animals/Cow%20Face.png`, local: 'assets/icons/3d/cow.webp' },
     { word: 'KUTU', syllables: ['KU', 'TU'], emoji: '🎁', cdn: `${FLUENT}/Activities/Wrapped%20Gift.png`, local: 'assets/icons/3d/gift.webp' },
+    { word: 'MARUL', syllables: ['MA', 'RUL'], emoji: '🥬', cdn: `${FLUENT}/Food/Leafy%20Green.png`, local: '' },
+    { word: 'TREN', syllables: ['TREN'], emoji: '🚂', cdn: `${FLUENT}/Travel%20and%20places/Locomotive.png`, local: '' },
+    { word: 'MUM', syllables: ['MUM'], emoji: '🕯️', cdn: `${FLUENT}/Objects/Candle.png`, local: '' },
     // Grup 3 (+ ÜSÖYDZ)
-    { word: 'KEDİ', syllables: ['KE', 'Dİ'], emoji: '🐱', cdn: `${FLUENT}/Animals/Cat%20Face.png`, local: 'assets/icons/3d/cat.webp' },
-    { word: 'ÖRDEK', syllables: ['ÖR', 'DEK'], emoji: '🦆', cdn: `${FLUENT}/Animals/Duck.png`, local: 'assets/icons/3d/duck.webp' },
+    { word: 'SÜT', syllables: ['SÜT'], emoji: '🥛', cdn: `${FLUENT}/Food/Glass%20of%20Milk.png`, local: '' },
     { word: 'ÜZÜM', syllables: ['Ü', 'ZÜM'], emoji: '🍇', cdn: `${FLUENT}/Food/Grapes.png`, local: 'assets/icons/3d/grapes.webp' },
-    { word: 'YILDIZ', syllables: ['YIL', 'DIZ'], emoji: '⭐', cdn: `${FLUENT}/Travel%20and%20places/Star.png`, local: 'assets/icons/3d/star.webp' },
     { word: 'SAAT', syllables: ['SA', 'AT'], emoji: '⏰', cdn: `${FLUENT}/Travel%20and%20places/Alarm%20Clock.png`, local: 'assets/icons/3d/alarm_clock.webp' },
+    { word: 'MASA', syllables: ['MA', 'SA'], emoji: '🪑', cdn: `${FLUENT}/Objects/Chair.png`, local: '' },
+    { word: 'ÖRDEK', syllables: ['ÖR', 'DEK'], emoji: '🦆', cdn: `${FLUENT}/Animals/Duck.png`, local: 'assets/icons/3d/duck.webp' },
+    { word: 'KEDİ', syllables: ['KE', 'Dİ'], emoji: '🐱', cdn: `${FLUENT}/Animals/Cat%20Face.png`, local: 'assets/icons/3d/cat.webp' },
+    { word: 'YILDIZ', syllables: ['YIL', 'DIZ'], emoji: '⭐', cdn: `${FLUENT}/Travel%20and%20places/Star.png`, local: 'assets/icons/3d/star.webp' },
+    { word: 'DENİZ', syllables: ['DE', 'NİZ'], emoji: '🌊', cdn: `${FLUENT}/Travel%20and%20places/Water%20Wave.png`, local: '' },
+    { word: 'ZİL', syllables: ['ZİL'], emoji: '🔔', cdn: `${FLUENT}/Objects/Bell.png`, local: 'assets/icons/3d/bell.webp' },
+    { word: 'YILAN', syllables: ['YI', 'LAN'], emoji: '🐍', cdn: `${FLUENT}/Animals/Snake.png`, local: '' },
     // Grup 4 (+ ÇBGCŞ)
-    { word: 'BALIK', syllables: ['BA', 'LIK'], emoji: '🐟', cdn: `${FLUENT}/Animals/Fish.png`, local: 'assets/icons/3d/fish.webp' },
+    { word: 'ÇİÇEK', syllables: ['Çİ', 'ÇEK'], emoji: '🌸', cdn: `${FLUENT}/Animals/Cherry%20Blossom.png`, local: 'assets/icons/3d/cherry_blossom.webp' },
     { word: 'ÇİLEK', syllables: ['Çİ', 'LEK'], emoji: '🍓', cdn: `${FLUENT}/Food/Strawberry.png`, local: 'assets/icons/3d/strawberry.webp' },
+    { word: 'BALIK', syllables: ['BA', 'LIK'], emoji: '🐟', cdn: `${FLUENT}/Animals/Fish.png`, local: 'assets/icons/3d/fish.webp' },
     { word: 'GÜNEŞ', syllables: ['GÜ', 'NEŞ'], emoji: '☀️', cdn: `${FLUENT}/Travel%20and%20places/Sun.png`, local: 'assets/icons/3d/sun.webp' },
     { word: 'BALON', syllables: ['BA', 'LON'], emoji: '🎈', cdn: `${FLUENT}/Activities/Balloon.png`, local: 'assets/icons/3d/balloon.webp' },
     { word: 'UÇAK', syllables: ['U', 'ÇAK'], emoji: '✈️', cdn: `${FLUENT}/Travel%20and%20places/Airplane.png`, local: 'assets/icons/3d/airplane.webp' },
     { word: 'KELEBEK', syllables: ['KE', 'LE', 'BEK'], emoji: '🦋', cdn: `${FLUENT}/Animals/Butterfly.png`, local: 'assets/icons/3d/butterfly.webp' },
+    { word: 'GEMİ', syllables: ['GE', 'Mİ'], emoji: '🚢', cdn: `${FLUENT}/Travel%20and%20places/Ship.png`, local: 'assets/icons/3d/sailboat.webp' },
+    { word: 'CEVİZ', syllables: ['CE', 'VİZ'], emoji: '🌰', cdn: `${FLUENT}/Food/Chestnut.png`, local: '' },
+    { word: 'ŞEKER', syllables: ['ŞE', 'KER'], emoji: '🍬', cdn: `${FLUENT}/Food/Candy.png`, local: '' },
     // Grup 5 (+ PHVĞFJ)
     { word: 'KİTAP', syllables: ['Kİ', 'TAP'], emoji: '📘', cdn: `${FLUENT}/Objects/Books.png`, local: 'assets/icons/3d/books.webp' },
     { word: 'TAVŞAN', syllables: ['TAV', 'ŞAN'], emoji: '🐰', cdn: `${FLUENT}/Animals/Rabbit%20Face.png`, local: 'assets/icons/3d/rabbit.webp' },
     { word: 'HAVUÇ', syllables: ['HA', 'VUÇ'], emoji: '🥕', cdn: `${FLUENT}/Food/Carrot.png`, local: 'assets/icons/3d/carrot.webp' },
+    { word: 'VAZO', syllables: ['VA', 'ZO'], emoji: '🏺', cdn: `${FLUENT}/Objects/Amphora.png`, local: '' },
     { word: 'AĞAÇ', syllables: ['A', 'ĞAÇ'], emoji: '🌳', cdn: `${FLUENT}/Animals/Deciduous%20Tree.png`, local: 'assets/icons/3d/seedling.webp' },
-    { word: 'FENER', syllables: ['FE', 'NER'], emoji: '🔦', cdn: `${FLUENT}/Objects/Flashlight.png`, local: 'assets/icons/3d/light_bulb.webp' }
+    { word: 'FİL', syllables: ['FİL'], emoji: '🐘', cdn: `${FLUENT}/Animals/Elephant.png`, local: 'assets/icons/3d/elephant.webp' },
+    { word: 'FENER', syllables: ['FE', 'NER'], emoji: '🔦', cdn: `${FLUENT}/Objects/Flashlight.png`, local: 'assets/icons/3d/light_bulb.webp' },
+    { word: 'JET', syllables: ['JET'], emoji: '✈️', cdn: `${FLUENT}/Travel%20and%20places/Airplane.png`, local: 'assets/icons/3d/airplane.webp' }
   ];
 
   // 2) 📖 MİNİ CÜMLE HAVUZU (Kısa 1. Sınıf Cümlesi + 3 Dev 3D Görsel)
@@ -311,6 +328,7 @@
     mode: 'solo', // 'solo' | 'duel'
     activeTab: 'reading_legacy', // 'reading_legacy' | 'hece' | 'sentence' | 'math' | 'tens' | 'life'
     activeMebGroup: 'g2', // Varsayılan ilk 2 grup (ANETİL + OKURIM)
+    activeMebLetter: 'ALL', // 'ALL' veya tekil harf ('A', 'S', 'Ü' vb.)
     stars: 0,
     duelScores: { 1: 0, 2: 0 },
     duelLockedUntil: { 1: 0, 2: 0 },
@@ -411,22 +429,57 @@
     `;
   }
 
-  function getAllowedSetForMebGroup(groupId) {
-    const grp = MEB_GROUPS.find((g) => g.id === groupId) || MEB_GROUPS[1];
-    const cutoffIdx = MEB_ORDER.indexOf(grp.lastLetter);
-    return new Set(MEB_ORDER.slice(0, cutoffIdx >= 0 ? cutoffIdx + 1 : MEB_ORDER.length));
+  function toTurkishUpper(str) {
+    return String(str || '').toLocaleUpperCase('tr-TR');
+  }
+
+  function isWordStrictlyAllowed(word, allowedSet) {
+    const upper = toTurkishUpper(word);
+    if (!upper) return false;
+    for (let i = 0; i < upper.length; i++) {
+      if (!allowedSet.has(upper[i])) return false;
+    }
+    return true;
+  }
+
+  function getCumulativeAllowedSet(groupId, letterFilter) {
+    const grp = MEB_GROUPS.find((g) => g.id === groupId) || MEB_GROUPS[0];
+    const cutoffLetter =
+      letterFilter && letterFilter !== 'ALL'
+        ? toTurkishUpper(letterFilter)
+        : toTurkishUpper(grp.lastLetter || 'L');
+    const cutoffIdx = MEB_ORDER.indexOf(cutoffLetter);
+    const maxIdx = cutoffIdx >= 0 ? cutoffIdx : MEB_ORDER.length - 1;
+    return new Set(MEB_ORDER.slice(0, maxIdx + 1));
   }
 
   function getFilteredHeceWords() {
-    const allowed = getAllowedSetForMebGroup(state.activeMebGroup);
-    const filtered = HECE_WORDS.filter((item) => {
-      const upper = item.word.toLocaleUpperCase('tr-TR');
-      for (let i = 0; i < upper.length; i++) {
-        if (!allowed.has(upper[i])) return false;
-      }
-      return true;
-    });
-    return filtered.length >= 3 ? filtered : HECE_WORDS.slice(0, 6);
+    const grp = MEB_GROUPS.find((g) => g.id === state.activeMebGroup) || MEB_GROUPS[0];
+    const letter = state.activeMebLetter || 'ALL';
+    const allowedSet = getCumulativeAllowedSet(grp.id, letter);
+
+    // 1) Kelimedeki tüm harfler MEB_ORDER içinde ilgili sınıra kadar olan harflerden oluşmalı
+    const cumulativeWords = HECE_WORDS.filter((item) => isWordStrictlyAllowed(item.word, allowedSet));
+
+    let matched = [];
+    if (letter !== 'ALL') {
+      // Tekil harf seçildiğinde: Kelime MUTLAKA seçilen harfi içermeli
+      const targetUpper = toTurkishUpper(letter);
+      matched = cumulativeWords.filter((item) => toTurkishUpper(item.word).includes(targetUpper));
+    } else {
+      // Grup için "Tümü" seçildiğinde: Kelime MUTLAKA o grubun harflerinden en az birini içermeli
+      const grpSet = new Set(grp.letters.map((l) => toTurkishUpper(l)));
+      matched = cumulativeWords.filter((item) => {
+        const w = toTurkishUpper(item.word);
+        for (let i = 0; i < w.length; i++) {
+          if (grpSet.has(w[i])) return true;
+        }
+        return false;
+      });
+    }
+
+    if (matched.length > 0) return matched;
+    return cumulativeWords.length > 0 ? cumulativeWords : HECE_WORDS.slice(0, 6);
   }
 
   // SVG ONLUK ÇUBUK + BİRLİK KÜP MODELİ (11-20 ARASI)
@@ -497,14 +550,40 @@
     if (p2) p2.textContent = `⭐ ${state.duelScores[2]} / ${DUEL_TARGET_STARS}`;
   }
 
+  function renderSingleLetterBar() {
+    const row = document.getElementById('moliGrade1SingleLetterBar');
+    if (!row) return;
+    const grp = MEB_GROUPS.find((g) => g.id === state.activeMebGroup) || MEB_GROUPS[0];
+    const isAll = state.activeMebLetter === 'ALL';
+
+    const buttonsHtml = [
+      `<button type="button" class="mg1-letter-btn ${isAll ? 'is-active' : ''}" data-meb-letter="ALL">🌟 Tümü</button>`
+    ].concat(
+      grp.letters.map((l) => {
+        const active = state.activeMebLetter === l;
+        return `<button type="button" class="mg1-letter-btn ${active ? 'is-active' : ''}" data-meb-letter="${escapeHtml(l)}">${escapeHtml(l)}</button>`;
+      })
+    );
+
+    row.innerHTML = `<span class="mg1-letter-label">🎯 Harf Seç:</span>${buttonsHtml.join('')}`;
+    row.querySelectorAll('.mg1-letter-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.activeMebLetter = btn.getAttribute('data-meb-letter') || 'ALL';
+        window.MoliFX?.playClick();
+        loadQuestionForActiveTab();
+      });
+    });
+  }
+
   function syncMebGroupBarVisibility() {
-    const bar = document.getElementById('moliGrade1MebBar');
-    if (!bar) return;
-    bar.style.display = state.activeTab === 'hece' ? 'flex' : 'none';
-    bar.querySelectorAll('.mg1-meb-btn').forEach((btn) => {
+    const wrap = document.getElementById('moliGrade1MebWrap');
+    if (!wrap) return;
+    wrap.style.display = state.activeTab === 'hece' ? 'flex' : 'none';
+    wrap.querySelectorAll('.mg1-meb-btn').forEach((btn) => {
       const active = btn.getAttribute('data-meb-group') === state.activeMebGroup;
       btn.classList.toggle('is-active', active);
     });
+    renderSingleLetterBar();
   }
 
   // =========================================================================
@@ -1380,16 +1459,28 @@
         box-shadow: 0 6px 0 #BE185D;
       }
 
-      /* MEB 5 Harf Grubu Barı (Sadece Hece Kur sekmesinde görünür) */
-      #${MODAL_ID} .mg1-meb-bar {
+      /* MEB 2 Satırlı Harf Grubu + Tekil Harf Seçici (Sadece Hece Kur sekmesinde görünür) */
+      #${MODAL_ID} .mg1-meb-wrap {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        padding: 4px 14px 6px;
+        flex-shrink: 0;
+      }
+      #${MODAL_ID} .mg1-meb-bar,
+      #${MODAL_ID} .mg1-single-letter-bar {
         display: flex;
         align-items: center;
         justify-content: center;
         flex-wrap: nowrap;
         overflow-x: auto;
         gap: 6px;
-        padding: 4px 14px 6px;
-        flex-shrink: 0;
+      }
+      #${MODAL_ID} .mg1-letter-label {
+        font-size: 0.82rem;
+        font-weight: 800;
+        color: #475569;
+        white-space: nowrap;
       }
       #${MODAL_ID} .mg1-meb-btn {
         padding: 5px 12px;
@@ -1407,6 +1498,28 @@
         background: linear-gradient(135deg, #0EA5E9 0%, #0284C7 100%);
         border-color: #BAE6FD;
         color: #FFFFFF;
+      }
+      #${MODAL_ID} .mg1-letter-btn {
+        min-width: 38px;
+        height: 32px;
+        padding: 0 11px;
+        border-radius: 10px;
+        border: 2px solid #CBD5E1;
+        border-bottom: 3.5px solid #94A3B8;
+        background: #FFFFFF;
+        color: #1E293B;
+        font-family: 'Fredoka', 'Nunito', sans-serif;
+        font-size: 0.92rem;
+        font-weight: 800;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+      #${MODAL_ID} .mg1-letter-btn.is-active {
+        background: linear-gradient(135deg, #F97316 0%, #EA580C 100%);
+        border-color: #FEF08A;
+        border-bottom-color: #9A3412;
+        color: #FFFFFF;
+        box-shadow: 0 4px 10px rgba(234, 88, 12, 0.35);
       }
 
       /* Sesli Dinle & Yönerge */
@@ -2107,8 +2220,11 @@
         ${tabsHtml}
       </nav>
 
-      <div class="mg1-meb-bar" id="moliGrade1MebBar" role="toolbar" aria-label="MEB Harf Grubu Seçici">
-        ${mebBtnsHtml}
+      <div class="mg1-meb-wrap" id="moliGrade1MebWrap">
+        <div class="mg1-meb-bar" id="moliGrade1MebBar" role="toolbar" aria-label="MEB Harf Grubu Seçici">
+          ${mebBtnsHtml}
+        </div>
+        <div class="mg1-single-letter-bar" id="moliGrade1SingleLetterBar" role="toolbar" aria-label="Tekil Harf Seçici"></div>
       </div>
 
       <div class="mg1-audio-header" id="moliGrade1AudioHeader">
@@ -2143,6 +2259,7 @@
     modal.querySelectorAll('.mg1-meb-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.activeMebGroup = btn.getAttribute('data-meb-group') || 'g2';
+        state.activeMebLetter = 'ALL';
         window.MoliFX?.playClick();
         loadQuestionForActiveTab();
       });
