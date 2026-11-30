@@ -1232,6 +1232,7 @@
 
       const reachedTarget = state.correctCount >= TARGET_CORRECT;
       playCorrectGateSound(reachedTarget);
+      window.MoliFX?.playCorrect(reachedTarget ? '🏁 Son Viraj!' : '🔥 Süper!');
 
       if (reachedTarget) {
         // 8 doğruya ulaşıldı -> Damalı Bitiş Çizgisi gelsin!
@@ -1244,6 +1245,7 @@
       state.flashRedAlpha = 0.5;
       state.shakeFrames = 18;
       playWrongCrashSound();
+      window.MoliFX?.playWrong();
       updateHudBar();
 
       if (state.lives <= 0) {
@@ -1261,6 +1263,7 @@
     state.gameOverType = 'win';
     playCorrectGateSound(true);
     launchTurboConfetti();
+    window.MoliFX?.confetti();
     renderOverlayModal();
     speakText('Şampiyon! Sekiz soruyu da doğru bildin ve yarışı kazandın!');
   }

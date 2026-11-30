@@ -764,6 +764,7 @@
           const totalPairs = state.cardCount / 2;
           const allDone = state.matchedPairs >= totalPairs;
           playMatchApplauseSound(allDone);
+          window.MoliFX?.playCorrect(allDone ? '🏆 Tüm Çiftler Bulundu!' : '+10 ⭐ Harika!');
 
           if (c1.spoken) {
             speakWithMoli(c1.spoken);
@@ -772,6 +773,7 @@
           if (allDone) {
             state.isFinished = true;
             launchMemoryConfetti();
+            window.MoliFX?.confetti();
             setTimeout(() => {
               renderVictoryOverlay();
               speakWithMoli(`Tebrikler! Tüm kart çiftlerini ${state.moves} hamlede buldun!`);
@@ -784,6 +786,7 @@
         updateSingleCardDOM(i1);
         updateSingleCardDOM(i2);
         playMismatchSound();
+        window.MoliFX?.playWrong();
 
         setTimeout(() => {
           c1.flipped = false;

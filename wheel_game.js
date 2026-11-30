@@ -1446,6 +1446,8 @@
         if (!wasRevealed) {
           playWheelApplauseAndFanfare();
           launchWheelConfetti();
+          window.MoliFX?.playCorrect('+10 ⭐ Harika!');
+          window.MoliFX?.confetti({ playWinSound: false });
         }
       });
     }

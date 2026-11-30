@@ -1115,6 +1115,10 @@
 
       playJumpBoingSound(reachedGoal);
       launchPathConfetti(reachedGoal);
+      window.MoliFX?.playCorrect(reachedGoal ? '🏰 Kaleye Ulaştın!' : '+10 ⭐ Harika!');
+      if (reachedGoal) {
+        window.MoliFX?.confetti();
+      }
 
       state.nextTimer = setTimeout(() => {
         if (!state.isOpen) return;
@@ -1128,6 +1132,7 @@
       }, 650);
     } else {
       playWrongWobbleSound();
+      window.MoliFX?.playWrong();
       if (btnEl) {
         btnEl.classList.add('is-wrong');
         btnEl.disabled = true;

@@ -1270,10 +1270,12 @@
 
       const hasWonMatch = state.scores[teamNum] >= TARGET_SCORE;
       playApplauseAndPointSound(hasWonMatch);
+      window.MoliFX?.playCorrect(hasWonMatch ? '🏆 Şampiyon!' : '+10 ⭐ Harika!');
 
       if (hasWonMatch) {
         state.matchWinner = teamNum;
         launchMendilConfetti(true);
+        window.MoliFX?.confetti();
         state.nextRoundTimer = setTimeout(() => {
           renderArena();
           const winSpeech = solo
@@ -1294,6 +1296,7 @@
 
     // Yanlış karta basıldı -> 1.5 saniye takım kilidi
     playWrongBuzzSound();
+    window.MoliFX?.playWrong();
     state.lockedUntil[teamNum] = Date.now() + PENALTY_LOCK_MS;
 
     const colEl = document.getElementById(teamNum === 1 ? 'moliMendilColLeft' : 'moliMendilColRight');
