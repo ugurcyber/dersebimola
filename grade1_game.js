@@ -36,11 +36,106 @@
   ];
 
   const ACTIVITIES = [
+    { id: 'reading_legacy', icon: '✏️', label: 'Okuma-Yazma' },
     { id: 'hece', icon: '🧩', label: 'Hece Kur' },
     { id: 'sentence', icon: '📖', label: 'Mini Cümle' },
     { id: 'math', icon: '🍎', label: 'Toplama-Çıkarma' },
     { id: 'tens', icon: '🧱', label: 'Onluk & Ritmik' },
     { id: 'life', icon: '🚦', label: 'Hayat Bilgisi' }
+  ];
+
+  // ESKİ 1. SINIF OKUMA-YAZMA OYUNLARI (app.js içindeki orijinal oyunlar)
+  const LEGACY_READING_GAMES = [
+    {
+      id: 'maarif_sound_find',
+      title: 'Sesi Hisset (Görsel Seç)',
+      desc: 'Sesi dinle, adında o ses olan görseli bul!',
+      badge: '👂 Ses Tanıma',
+      emoji: '👂',
+      cdn: `${FLUENT}/People/Ear.png`,
+      local: 'assets/icons/3d/bell.webp',
+      needsLetterN: false
+    },
+    {
+      id: 'maarif_letter_basket',
+      title: 'Akıllı Harf Sepeti',
+      desc: 'Sözcükleri ve görselleri doğru harf sepetine bırak!',
+      badge: '🧺 Sürükle & Bırak',
+      emoji: '🧺',
+      cdn: `${FLUENT}/Objects/Basket.png`,
+      local: 'assets/icons/3d/gift.webp',
+      needsLetterN: false
+    },
+    {
+      id: 'maarif_balloon_pop',
+      title: 'Uçan Balon Avcısı',
+      desc: 'Harf, hece ve kelime balonlarını okuyup patlat!',
+      badge: '🎈 Balon Patlatma',
+      emoji: '🎈',
+      cdn: `${FLUENT}/Activities/Balloon.png`,
+      local: 'assets/icons/3d/balloon.webp',
+      needsLetterN: false
+    },
+    {
+      id: 'maarif_case_match',
+      title: 'Büyük - Küçük Harf Eşleştir',
+      desc: 'Büyük harf yuvaları ile küçük harf taşlarını eşleştir!',
+      badge: '🔤 Harf Eşleştir',
+      emoji: '🔤',
+      cdn: `${FLUENT}/Symbols/Input%20Latin%20Letters.png`,
+      local: 'assets/icons/3d/abc_blocks.webp',
+      needsLetterN: false
+    },
+    {
+      id: 'maarif_missing_letter',
+      title: 'Eksik Harfi Tamamla',
+      desc: 'Kelimeyi dinle, eksik bırakılan harfi yerine koy!',
+      badge: '🧩 Eksik Harf',
+      emoji: '🧩',
+      cdn: `${FLUENT}/Activities/Puzzle%20Piece.png`,
+      local: 'assets/icons/3d/puzzle_piece.webp',
+      needsLetterN: false
+    },
+    {
+      id: 'maarif_flash_word',
+      title: 'Şimşek Kelime (Hızlı Okuma)',
+      desc: 'Renkli heceli kelimeyi bir bakışta oku, resmini seç!',
+      badge: '⚡ Hızlı Okuma',
+      emoji: '⚡',
+      cdn: `${FLUENT}/Travel%20and%20places/High%20Voltage.png`,
+      local: 'assets/icons/3d/lightning.webp',
+      needsLetterN: false
+    },
+    {
+      id: 'maarif_word_train',
+      title: 'Hece ve Kelime Treni',
+      desc: 'Harf ve hece vagonlarını sırayla trene bağla!',
+      badge: '🚂 Vagon Birleştir',
+      emoji: '🚂',
+      cdn: `${FLUENT}/Travel%20and%20places/Locomotive.png`,
+      local: 'assets/icons/3d/car.webp',
+      needsLetterN: true
+    },
+    {
+      id: 'maarif_pyramid',
+      title: 'Piramit Okuma (Akıcı Cümle)',
+      desc: 'Basamakları adım adım oku, doğru resmi bul!',
+      badge: '🏔️ Akıcı Okuma',
+      emoji: '🏔️',
+      cdn: `${FLUENT}/Travel%20and%20places/Snow-Capped%20Mountain.png`,
+      local: 'assets/icons/3d/open_book.webp',
+      needsLetterN: true
+    },
+    {
+      id: 'prep_lines',
+      title: 'Çizgi ve Labirent Çalışması',
+      desc: 'Parmağınla çizgileri takip ederek yazmaya hazırlan!',
+      badge: '✏️ Yazma Hazırlık',
+      emoji: '✏️',
+      cdn: `${FLUENT}/Objects/Pencil.png`,
+      local: 'assets/icons/3d/open_book.webp',
+      isPrep: true
+    }
   ];
 
   // 1) 🧩 HECE KUR KELİME HAVUZU (MEB 5 GRUBA KÜMÜLATİF UYUMLU + 3D GÖRSEL)
@@ -214,7 +309,7 @@
   const state = {
     isOpen: false,
     mode: 'solo', // 'solo' | 'duel'
-    activeTab: 'hece', // 'hece' | 'sentence' | 'math' | 'tens' | 'life'
+    activeTab: 'reading_legacy', // 'reading_legacy' | 'hece' | 'sentence' | 'math' | 'tens' | 'life'
     activeMebGroup: 'g2', // Varsayılan ilk 2 grup (ANETİL + OKURIM)
     stars: 0,
     duelScores: { 1: 0, 2: 0 },
@@ -229,7 +324,9 @@
     currentPromptText: '',
     currentSpeakText: '',
     nextTimer: null,
-    speakTimer: null
+    speakTimer: null,
+    returnObserver: null,
+    waitingLegacyReturn: false
   };
 
   function escapeHtml(str) {
@@ -831,9 +928,156 @@
     document.getElementById('moliG1DuelExitBtn').addEventListener('click', closeGrade1Game);
   }
 
+  // =========================================================================
+  // ✏️ ESKİ OKUMA-YAZMA OYUNLARINI TEK TIKLA BAŞLATMA & GERİ DÖNÜŞ TAKİBİ
+  // =========================================================================
+  function watchReturnFromLegacyGame() {
+    if (state.returnObserver) {
+      state.returnObserver.disconnect();
+      state.returnObserver = null;
+    }
+    state.waitingLegacyReturn = true;
+    const viewGame = document.getElementById('viewGame');
+    const viewLobby = document.getElementById('viewLobby');
+    if (!viewGame && !viewLobby) return;
+
+    let sawGameActive = false;
+    const checkState = () => {
+      if (!state.waitingLegacyReturn) return;
+      const isGameActive = viewGame && viewGame.classList.contains('active');
+      if (isGameActive) {
+        sawGameActive = true;
+      } else if (sawGameActive) {
+        state.waitingLegacyReturn = false;
+        if (state.returnObserver) {
+          state.returnObserver.disconnect();
+          state.returnObserver = null;
+        }
+        // Eski oyundan çıkıldığında tekrar 1. Sınıf Oyun Merkezi'ne dön
+        setTimeout(() => {
+          openGrade1Game('reading_legacy');
+        }, 120);
+      }
+    };
+
+    state.returnObserver = new MutationObserver(checkState);
+    if (viewGame) {
+      state.returnObserver.observe(viewGame, { attributes: true, attributeFilter: ['class'] });
+    }
+    if (viewLobby) {
+      state.returnObserver.observe(viewLobby, { attributes: true, attributeFilter: ['class'] });
+    }
+  }
+
+  function launchLegacyReadingGame(gameMeta) {
+    if (!gameMeta || !gameMeta.id) return;
+    window.MoliFX?.playClick();
+
+    // 1) #moli-grade1-modal penceresini geçici olarak gizle
+    const modal = document.getElementById(MODAL_ID);
+    if (modal) modal.classList.remove('is-open');
+    state.isOpen = false;
+    stopVoice();
+
+    // 2) Eski 1. Sınıf -> İlk Okuma Yazma bölümünü aç ve ilgili oyun kartını tetikle
+    if (typeof window.selectGrade === 'function') {
+      window.selectGrade(1);
+    }
+
+    setTimeout(() => {
+      const frSubjectCard = document.querySelector('.subject-card[data-subject-id="firstreading"], [data-subject="firstreading"]');
+      if (frSubjectCard) frSubjectCard.click();
+
+      setTimeout(() => {
+        if (gameMeta.isPrep) {
+          const prepTab = document.querySelector('.maarif-group-tab[data-group-id="g0_prep"]');
+          if (prepTab) prepTab.click();
+        } else {
+          const g1Tab = document.querySelector('.maarif-group-tab[data-group-id="g1"]');
+          if (g1Tab && !g1Tab.classList.contains('active')) g1Tab.click();
+          if (gameMeta.needsLetterN) {
+            const letterNChip = document.querySelector('.maarif-letter-chip[data-letter="n"]');
+            if (letterNChip) letterNChip.click();
+          }
+        }
+
+        setTimeout(() => {
+          const targetCard = document.querySelector(`.game-card[data-game-id="${gameMeta.id}"]`);
+          if (targetCard) {
+            watchReturnFromLegacyGame();
+            targetCard.click();
+          }
+        }, 140);
+      }, 140);
+    }, 100);
+  }
+
+  function renderLegacyReadingHub(stage) {
+    const audioHeader = document.getElementById('moliGrade1AudioHeader');
+    if (audioHeader) audioHeader.style.display = 'none';
+
+    stage.className = 'mg1-stage is-legacy-hub';
+    stage.innerHTML = `
+      <div class="mg1-legacy-hub-wrap">
+        <div class="mg1-legacy-section-head">
+          <h3>✏️ 1. Sınıf İlk Okuma-Yazma Oyunları (Orijinal MEB Maarif Etkinlikleri)</h3>
+          <p>Bir karta dokun, oyun kendi orijinal mekaniği ve düello moduyla hemen başlasın!</p>
+        </div>
+
+        <div class="mg1-legacy-grid">
+          ${LEGACY_READING_GAMES.map((g) => `
+            <button type="button" class="mg1-legacy-card" data-legacy-game-id="${escapeHtml(g.id)}">
+              <span class="mg1-legacy-badge">${escapeHtml(g.badge)}</span>
+              ${build3DArt(g, 'is-legacy-icon')}
+              <span class="mg1-legacy-title">${escapeHtml(g.title)}</span>
+              <span class="mg1-legacy-desc">${escapeHtml(g.desc)}</span>
+              <span class="mg1-legacy-play-pill">Hemen Oyna ▶</span>
+            </button>
+          `).join('')}
+        </div>
+
+        <div class="mg1-quick-reading-bar">
+          <div class="mg1-quick-reading-title">⚡ Bağımsız 1. Sınıf Okuma Oyunlarına Hızlı Geçiş:</div>
+          <div class="mg1-quick-reading-btns">
+            <button type="button" class="mg1-quick-btn is-wheel" data-quick-open="wheel">🎡 Akıllı Çark (1. Sınıf Okuma)</button>
+            <button type="button" class="mg1-quick-btn is-mendil" data-quick-open="mendil">🧣 Mendil Kapmaca (1. Sınıf Okuma)</button>
+            <button type="button" class="mg1-quick-btn is-turbo" data-quick-open="turbo">🏎️ Turbo Otoban (1. Sınıf Okuma)</button>
+            <button type="button" class="mg1-quick-btn is-path" data-quick-open="path">🐸 Zıpla &amp; Tamamla (1. Sınıf Okuma)</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    stage.querySelectorAll('.mg1-legacy-card').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const gid = btn.getAttribute('data-legacy-game-id');
+        const meta = LEGACY_READING_GAMES.find((x) => x.id === gid);
+        if (meta) launchLegacyReadingGame(meta);
+      });
+    });
+
+    stage.querySelectorAll('[data-quick-open]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.getAttribute('data-quick-open');
+        window.MoliFX?.playClick();
+        closeGrade1Game();
+        if (target === 'wheel' && typeof window.openMoliSmartWheel === 'function') {
+          window.openMoliSmartWheel('reading1');
+        } else if (target === 'mendil' && typeof window.openMoliMendilGame === 'function') {
+          window.openMoliMendilGame('reading1');
+        } else if (target === 'turbo' && typeof window.openMoliTurboRacer === 'function') {
+          window.openMoliTurboRacer('reading1');
+        } else if (target === 'path' && typeof window.openMoliPathGame === 'function') {
+          window.openMoliPathGame('reading1');
+        }
+      });
+    });
+  }
+
   function loadQuestionForActiveTab() {
     const stage = document.getElementById('moliGrade1Stage');
     const promptBanner = document.getElementById('moliGrade1PromptText');
+    const audioHeader = document.getElementById('moliGrade1AudioHeader');
     if (!stage) return;
 
     if (state.nextTimer) {
@@ -843,6 +1087,13 @@
     clearDuelLockTimers();
     state.locked = false;
     syncMebGroupBarVisibility();
+
+    // En baştaki ✏️ Okuma-Yazma sekmesi seçiliyse eski okuma-yazma oyunları vitrinini göster
+    if (state.activeTab === 'reading_legacy') {
+      renderLegacyReadingHub(stage);
+      return;
+    }
+    if (audioHeader) audioHeader.style.display = 'flex';
 
     const qData = generateQuestionData(state.activeTab);
     state.currentPromptText = qData.promptText;
@@ -1665,6 +1916,133 @@
         cursor: pointer;
       }
 
+      /* ✏️ ESKİ OKUMA-YAZMA OYUNLARI VİTRİNİ & HIZLI GEÇİŞ */
+      #${MODAL_ID} .mg1-stage.is-legacy-hub {
+        justify-content: flex-start;
+        max-width: 1320px;
+      }
+      #${MODAL_ID} .mg1-legacy-hub-wrap {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      #${MODAL_ID} .mg1-legacy-section-head {
+        text-align: center;
+      }
+      #${MODAL_ID} .mg1-legacy-section-head h3 {
+        margin: 0 0 4px;
+        font-size: clamp(1.2rem, 2vw, 1.65rem);
+        color: #1E1B4B;
+      }
+      #${MODAL_ID} .mg1-legacy-section-head p {
+        margin: 0;
+        font-size: 0.96rem;
+        font-weight: 700;
+        color: #475569;
+      }
+      #${MODAL_ID} .mg1-legacy-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 16px;
+      }
+      #${MODAL_ID} .mg1-legacy-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: 8px;
+        padding: 16px 14px;
+        border-radius: 24px;
+        border: 4px solid #38BDF8;
+        background: linear-gradient(180deg, #FFFFFF 0%, #F0F9FF 100%);
+        box-shadow: 0 8px 0 #0284C7, 0 14px 22px rgba(15, 23, 42, 0.14);
+        cursor: pointer;
+        touch-action: manipulation;
+        transition: transform 0.13s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.13s ease;
+      }
+      #${MODAL_ID} .mg1-legacy-card:hover {
+        transform: translateY(-4px) scale(1.02);
+      }
+      #${MODAL_ID} .mg1-legacy-card:active {
+        transform: translateY(4px) !important;
+        box-shadow: 0 3px 0 #0284C7 !important;
+      }
+      #${MODAL_ID} .mg1-legacy-badge {
+        padding: 3px 11px;
+        border-radius: 999px;
+        background: #FEF3C7;
+        color: #92400E;
+        font-size: 0.78rem;
+        font-weight: 800;
+      }
+      #${MODAL_ID} .mg1-art-box.is-legacy-icon .mg1-art-img {
+        width: 80px;
+        height: 80px;
+      }
+      #${MODAL_ID} .mg1-art-box.is-legacy-icon .mg1-emoji-fallback {
+        font-size: 3.4rem;
+      }
+      #${MODAL_ID} .mg1-legacy-title {
+        font-size: 1.08rem;
+        font-weight: 800;
+        color: #0F172A;
+      }
+      #${MODAL_ID} .mg1-legacy-desc {
+        font-size: 0.84rem;
+        font-weight: 700;
+        color: #475569;
+        line-height: 1.3;
+      }
+      #${MODAL_ID} .mg1-legacy-play-pill {
+        margin-top: auto;
+        padding: 6px 16px;
+        border-radius: 999px;
+        background: linear-gradient(135deg, #0EA5E9 0%, #2563EB 100%);
+        color: #FFFFFF;
+        font-size: 0.86rem;
+        font-weight: 800;
+      }
+
+      #${MODAL_ID} .mg1-quick-reading-bar {
+        padding: 14px 18px;
+        border-radius: 22px;
+        background: rgba(255, 255, 255, 0.94);
+        border: 3px solid #FDE047;
+        box-shadow: 0 6px 0 #CA8A04;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+      }
+      #${MODAL_ID} .mg1-quick-reading-title {
+        font-size: 1rem;
+        font-weight: 800;
+        color: #78350F;
+      }
+      #${MODAL_ID} .mg1-quick-reading-btns {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      #${MODAL_ID} .mg1-quick-btn {
+        padding: 10px 16px;
+        border-radius: 15px;
+        border: 3px solid #FFFFFF;
+        color: #FFFFFF;
+        font-family: 'Fredoka', 'Nunito', sans-serif;
+        font-size: 0.94rem;
+        font-weight: 700;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      #${MODAL_ID} .mg1-quick-btn.is-wheel { background: linear-gradient(135deg, #F59E0B, #EA580C); box-shadow: 0 5px 0 #9A3412; }
+      #${MODAL_ID} .mg1-quick-btn.is-mendil { background: linear-gradient(135deg, #10B981, #059669); box-shadow: 0 5px 0 #065F46; }
+      #${MODAL_ID} .mg1-quick-btn.is-turbo { background: linear-gradient(135deg, #EF4444, #DC2626); box-shadow: 0 5px 0 #991B1B; }
+      #${MODAL_ID} .mg1-quick-btn.is-path { background: linear-gradient(135deg, #8B5CF6, #6D28D9); box-shadow: 0 5px 0 #4C1D95; }
+
       @media (max-width: 768px) {
         #${MODAL_ID} .mg1-topbar { padding: 7px 10px; }
         #${MODAL_ID} .mg1-tabs-bar,
@@ -1733,7 +2111,7 @@
         ${mebBtnsHtml}
       </div>
 
-      <div class="mg1-audio-header">
+      <div class="mg1-audio-header" id="moliGrade1AudioHeader">
         <button type="button" class="mg1-listen-btn" id="moliGrade1ListenBtn">
           <span aria-hidden="true">🔊</span>
           <span>Tekrar Dinle</span>
@@ -1783,7 +2161,7 @@
     const modal = document.getElementById(MODAL_ID);
     if (modal) modal.classList.add('is-open');
     updateStarsBar();
-    switchActivityTab(initialTab || state.activeTab || 'hece');
+    switchActivityTab(initialTab || state.activeTab || 'reading_legacy');
   }
 
   function closeGrade1Game() {
