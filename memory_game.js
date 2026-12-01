@@ -394,28 +394,28 @@
   const MEMORY_TOPICS = {
     reading1: {
       id: 'reading1',
-      tabLabel: '📖 1. Sınıf Okuma (Kelime-Görsel)',
-      subtitle: 'Kelime kartı ile 3D görselini eşleştir!'
+      tabLabel: '📖 1. Sınıf Okuma',
+      subtitle: 'Aynı 3D görselleri bul ve eşleştir!'
     },
     mult: {
       id: 'mult',
-      tabLabel: '✖️ Çarpma (İşlem-Sonuç)',
+      tabLabel: '✖️ Çarpma',
       subtitle: 'Çarpma işlemi ile doğru sonucu eşleştir!'
     },
     clock: {
       id: 'clock',
-      tabLabel: '🕒 Saatler (Analog Saat-Dijital)',
-      subtitle: 'Analog saat ile dijital saati eşleştir!'
+      tabLabel: '🕒 Saatler',
+      subtitle: 'Aynı analog saatleri bul ve eşleştir!'
     },
     fractions: {
       id: 'fractions',
-      tabLabel: '🍕 Kesirler (Şekil-Kesir)',
-      subtitle: 'Boyalı kesir pastası ile kesir sayısını eşleştir!'
+      tabLabel: '🍕 Kesirler',
+      subtitle: 'Aynı kesir şekillerini bul ve eşleştir!'
     },
     english: {
       id: 'english',
-      tabLabel: '🇬🇧 İngilizce (Kelime-Görsel)',
-      subtitle: 'İngilizce kelime ile 3D görselini eşleştir!'
+      tabLabel: '🇬🇧 İngilizce',
+      subtitle: 'Aynı 3D görselleri bul ve İngilizcesini dinle!'
     }
   };
 
@@ -466,7 +466,7 @@
 
   // PROFESYONEL 3D FLUENT GÖRSEL + YEREL 3D YEDEK + ONERROR 3D GÖLGELİ EMOJİ YEDEĞİ
   // Kırık resim ikonu ASLA görünmez!
-  function build3DIllustrationHtml(item, subtitleText) {
+  function build3DIllustrationHtml(item) {
     const cdnUrl = escapeHtml(item.cdn || item.local || '');
     const localUrl = escapeHtml(item.local || '');
     const altText = escapeHtml(item.word || item.tr || 'Görsel');
@@ -486,7 +486,6 @@
              onerror="${onerrorAttr}">
         <span class="mmg-3d-emoji-fallback" style="display:none;" role="img" aria-label="${altText}">${emojiChar}</span>
       </div>
-      ${subtitleText ? `<span class="mmg-card-sub">${escapeHtml(subtitleText)}</span>` : ''}
     `;
   }
 
@@ -776,16 +775,17 @@
     if (topicId === 'reading1') {
       const picked = shuffleArray(READING1_PAIRS).slice(0, pairCount);
       picked.forEach((item) => {
+        const artHtml = build3DIllustrationHtml(item);
         deck.push({
           pairId: item.id,
-          kind: 'word',
-          html: `<span class="mmg-card-word">${escapeHtml(item.word)}</span>`,
+          kind: 'art3d',
+          html: artHtml,
           spoken: item.spoken
         });
         deck.push({
           pairId: item.id,
           kind: 'art3d',
-          html: build3DIllustrationHtml(item, ''),
+          html: artHtml,
           spoken: item.spoken
         });
       });
@@ -801,64 +801,58 @@
         deck.push({
           pairId: item.id,
           kind: 'res',
-          html: `<span class="mmg-card-math-res">= ${escapeHtml(item.res)}</span>`,
+          html: `<span class="mmg-card-math-res">${escapeHtml(item.res)}</span>`,
           spoken: item.spoken
         });
       });
     } else if (topicId === 'clock') {
       const picked = shuffleArray(CLOCK_PAIRS).slice(0, pairCount);
       picked.forEach((item) => {
+        const clockHtml = buildCardAnalogClockSvg(item.time);
         deck.push({
           pairId: item.id,
           kind: 'analog',
-          html: buildCardAnalogClockSvg(item.time),
+          html: clockHtml,
           spoken: item.spoken
         });
         deck.push({
           pairId: item.id,
-          kind: 'digital',
-          html: `
-            <span class="mmg-card-digital">${escapeHtml(item.time)}</span>
-            <span class="mmg-card-sub">${escapeHtml(item.label)}</span>
-          `,
+          kind: 'analog',
+          html: clockHtml,
           spoken: item.spoken
         });
       });
     } else if (topicId === 'fractions') {
       const picked = shuffleArray(FRACTION_PAIRS).slice(0, pairCount);
       picked.forEach((item) => {
+        const pieHtml = buildCardFractionPieSvg(item.frac);
         deck.push({
           pairId: item.id,
           kind: 'pie',
-          html: buildCardFractionPieSvg(item.frac),
+          html: pieHtml,
           spoken: item.spoken
         });
         deck.push({
           pairId: item.id,
-          kind: 'frac',
-          html: `
-            <span class="mmg-card-frac">${escapeHtml(item.frac)}</span>
-            <span class="mmg-card-sub">${escapeHtml(item.title)}</span>
-          `,
+          kind: 'pie',
+          html: pieHtml,
           spoken: item.spoken
         });
       });
     } else {
       const picked = shuffleArray(ENGLISH_PAIRS).slice(0, pairCount);
       picked.forEach((item) => {
+        const artHtml = build3DIllustrationHtml(item);
         deck.push({
           pairId: item.id,
-          kind: 'en-word',
-          html: `
-            <span class="mmg-en-flag-pill">🇬🇧 ENGLISH</span>
-            <span class="mmg-card-en-word">${escapeHtml(item.word)}</span>
-          `,
+          kind: 'art3d',
+          html: artHtml,
           spoken: item.spoken
         });
         deck.push({
           pairId: item.id,
-          kind: 'en-pic',
-          html: build3DIllustrationHtml(item, item.tr),
+          kind: 'art3d',
+          html: artHtml,
           spoken: item.spoken
         });
       });
@@ -1574,20 +1568,17 @@
         height: 100%;
       }
 
-      /* 3D GÖRSEL ALANI: Kart Alanının En Az %70'ini Kaplayacak Kadar Büyük ve Net */
+      /* 3D GÖRSEL ALANI: Kart Alanının Merkezinde Net ve Dolgun (%75) */
       #${MODAL_ID} .mmg-3d-art-wrap {
         width: 100%;
-        height: 76%;
-        min-height: 88px;
+        height: 100%;
         display: flex;
         align-items: center;
         justify-content: center;
       }
       #${MODAL_ID} .mmg-3d-art-img {
-        width: 78%;
-        height: 92%;
-        max-width: 128px;
-        max-height: 128px;
+        width: 75%;
+        height: 75%;
         object-fit: contain;
         filter: drop-shadow(0 10px 14px rgba(15, 23, 42, 0.26));
         transition: transform 0.2s ease;
@@ -1646,10 +1637,9 @@
       }
       #${MODAL_ID} .mmg-clock-svg,
       #${MODAL_ID} .mmg-pie-svg {
-        width: 88%;
-        height: 92%;
-        max-width: 122px;
-        max-height: 122px;
+        width: 75%;
+        height: 75%;
+        object-fit: contain;
         filter: drop-shadow(0 8px 12px rgba(15, 23, 42, 0.22));
       }
       #${MODAL_ID} .mmg-match-badge {
@@ -1842,7 +1832,8 @@
           height: 32px;
         }
         #${MODAL_ID} .mmg-3d-art-wrap {
-          min-height: 54px;
+          width: 100%;
+          height: 100%;
         }
       }
     `;
@@ -1875,7 +1866,7 @@
           <div class="mmg-brand-icon" aria-hidden="true">🃏</div>
           <div>
             <h2 class="mmg-brand-title">🃏 Kart Eşleştirme: 3D Hafıza &amp; Eşini Bul</h2>
-            <p class="mmg-brand-sub">3D Kartları Çevir; Kelime-Görsel, Çarpma, Saat, Kesir ve İngilizce Çiftlerini Eşleştir!</p>
+            <p class="mmg-brand-sub">3D Kartları Çevir; Görsel, Çarpma, Saat, Kesir ve İngilizce Çiftlerini Eşleştir!</p>
           </div>
         </div>
         <button type="button" class="mmg-close-btn" id="moliMemCloseBtn" aria-label="Kart Eşleştirme Oyununu Kapat">✕ Kapat</button>
