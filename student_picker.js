@@ -1695,7 +1695,7 @@
       #${FLOATING_FAB_ID} {
         position: fixed;
         right: 16px;
-        bottom: 68px;
+        bottom: 148px;
         z-index: 100001;
         display: inline-flex;
         align-items: center;
@@ -1707,13 +1707,21 @@
         background: linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%);
         color: #FFFFFF;
         font-family: 'Fredoka', 'Nunito', sans-serif;
-        font-size: 0.96rem;
+        font-size: 0.94rem;
         font-weight: 700;
         cursor: pointer;
-        box-shadow: 0 10px 26px rgba(109, 40, 217, 0.5);
+        box-shadow: 0 10px 26px rgba(109, 40, 217, 0.45);
         user-select: none;
         touch-action: manipulation;
         transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+      }
+      @media (max-width: 768px) {
+        #${FLOATING_FAB_ID} {
+          right: 12px;
+          bottom: 138px;
+          padding: 8px 13px;
+          font-size: 0.84rem;
+        }
       }
       #${FLOATING_FAB_ID}:hover {
         transform: translateY(-2px) scale(1.03);
