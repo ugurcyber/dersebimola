@@ -29,13 +29,13 @@
   const CONFETTI_CANVAS_ID = 'moli-memory-confetti-canvas';
   const FLUENT_CDN_BASE = 'https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis';
 
-  // 1) 📖 1. SINIF OKUMA (KELİME - 3D FLUENT GÖRSEL ÇİFTLERİ)
+  // 1) 📖 1. SINIF OKUMA (3D ÇOCUK İLLÜSTRASYON ÇİFTLERİ)
   const READING1_PAIRS = [
     {
       id: 'r1',
       word: 'ELMA',
       emoji: '🍎',
-      cdn: `${FLUENT_CDN_BASE}/Food/Red%20Apple.png`,
+      cdn: 'assets/illustrations/apple.webp',
       local: 'assets/icons/3d/apple.webp',
       spoken: 'Elma!'
     },
@@ -43,7 +43,7 @@
       id: 'r2',
       word: 'LALE',
       emoji: '🌷',
-      cdn: `${FLUENT_CDN_BASE}/Animals/Tulip.png`,
+      cdn: 'assets/illustrations/tulip.webp',
       local: 'assets/icons/3d/hibiscus.webp',
       spoken: 'Lale!'
     },
@@ -51,7 +51,7 @@
       id: 'r3',
       word: 'AT',
       emoji: '🐴',
-      cdn: `${FLUENT_CDN_BASE}/Animals/Horse%20Face.png`,
+      cdn: 'assets/illustrations/horse.webp',
       local: 'assets/icons/3d/horse.webp',
       spoken: 'At!'
     },
@@ -59,7 +59,7 @@
       id: 'r4',
       word: 'ROKET',
       emoji: '🚀',
-      cdn: `${FLUENT_CDN_BASE}/Travel%20and%20places/Rocket.png`,
+      cdn: 'assets/illustrations/rocket.webp',
       local: 'assets/icons/3d/rocket.webp',
       spoken: 'Roket!'
     },
@@ -67,7 +67,7 @@
       id: 'r5',
       word: 'ARABA',
       emoji: '🚗',
-      cdn: `${FLUENT_CDN_BASE}/Travel%20and%20places/Automobile.png`,
+      cdn: 'assets/illustrations/car.webp',
       local: 'assets/icons/3d/car.webp',
       spoken: 'Araba!'
     },
@@ -75,7 +75,7 @@
       id: 'r6',
       word: 'KALEM',
       emoji: '✏️',
-      cdn: `${FLUENT_CDN_BASE}/Objects/Pencil.png`,
+      cdn: 'assets/illustrations/pencil.webp',
       local: 'assets/icons/3d/open_book.webp',
       spoken: 'Kalem!'
     },
@@ -83,7 +83,7 @@
       id: 'r7',
       word: 'BALON',
       emoji: '🎈',
-      cdn: `${FLUENT_CDN_BASE}/Activities/Balloon.png`,
+      cdn: 'assets/illustrations/balloon.webp',
       local: 'assets/icons/3d/balloon.webp',
       spoken: 'Balon!'
     },
@@ -91,7 +91,7 @@
       id: 'r8',
       word: 'ARI',
       emoji: '🐝',
-      cdn: `${FLUENT_CDN_BASE}/Animals/Honeybee.png`,
+      cdn: 'assets/illustrations/bee.webp',
       local: 'assets/icons/3d/honeybee.webp',
       spoken: 'Arı!'
     },
@@ -99,7 +99,7 @@
       id: 'r9',
       word: 'İNEK',
       emoji: '🐄',
-      cdn: `${FLUENT_CDN_BASE}/Animals/Cow%20Face.png`,
+      cdn: 'assets/illustrations/cow.webp',
       local: 'assets/icons/3d/cow.webp',
       spoken: 'İnek!'
     },
@@ -107,7 +107,7 @@
       id: 'r10',
       word: 'KEDİ',
       emoji: '🐱',
-      cdn: `${FLUENT_CDN_BASE}/Animals/Cat%20Face.png`,
+      cdn: 'assets/illustrations/cat.webp',
       local: 'assets/icons/3d/cat.webp',
       spoken: 'Kedi!'
     },
@@ -115,7 +115,7 @@
       id: 'r11',
       word: 'ÖRDEK',
       emoji: '🦆',
-      cdn: `${FLUENT_CDN_BASE}/Animals/Duck.png`,
+      cdn: 'assets/illustrations/duck.webp',
       local: 'assets/icons/3d/duck.webp',
       spoken: 'Ördek!'
     },
@@ -123,7 +123,7 @@
       id: 'r12',
       word: 'ÜZÜM',
       emoji: '🍇',
-      cdn: `${FLUENT_CDN_BASE}/Food/Grapes.png`,
+      cdn: 'assets/illustrations/grapes.webp',
       local: 'assets/icons/3d/grapes.webp',
       spoken: 'Üzüm!'
     },
@@ -131,7 +131,7 @@
       id: 'r13',
       word: 'YILDIZ',
       emoji: '⭐',
-      cdn: `${FLUENT_CDN_BASE}/Travel%20and%20places/Star.png`,
+      cdn: 'assets/illustrations/star.webp',
       local: 'assets/icons/3d/star.webp',
       spoken: 'Yıldız!'
     },
@@ -139,7 +139,7 @@
       id: 'r14',
       word: 'BALIK',
       emoji: '🐟',
-      cdn: `${FLUENT_CDN_BASE}/Animals/Fish.png`,
+      cdn: 'assets/illustrations/fish.webp',
       local: 'assets/icons/3d/fish.webp',
       spoken: 'Balık!'
     },
@@ -147,7 +147,7 @@
       id: 'r15',
       word: 'ÇİLEK',
       emoji: '🍓',
-      cdn: `${FLUENT_CDN_BASE}/Food/Strawberry.png`,
+      cdn: 'assets/illustrations/strawberry.webp',
       local: 'assets/icons/3d/strawberry.webp',
       spoken: 'Çilek!'
     },
@@ -155,7 +155,7 @@
       id: 'r16',
       word: 'GÜNEŞ',
       emoji: '☀️',
-      cdn: `${FLUENT_CDN_BASE}/Travel%20and%20places/Sun.png`,
+      cdn: 'assets/illustrations/sun.webp',
       local: 'assets/icons/3d/sun.webp',
       spoken: 'Güneş!'
     },
@@ -163,7 +163,7 @@
       id: 'r17',
       word: 'KELEBEK',
       emoji: '🦋',
-      cdn: `${FLUENT_CDN_BASE}/Animals/Butterfly.png`,
+      cdn: 'assets/illustrations/butterfly.webp',
       local: 'assets/icons/3d/butterfly.webp',
       spoken: 'Kelebek!'
     },
@@ -171,7 +171,7 @@
       id: 'r18',
       word: 'UÇAK',
       emoji: '✈️',
-      cdn: `${FLUENT_CDN_BASE}/Travel%20and%20places/Airplane.png`,
+      cdn: 'assets/illustrations/airplane.webp',
       local: 'assets/icons/3d/airplane.webp',
       spoken: 'Uçak!'
     },
@@ -179,7 +179,7 @@
       id: 'r19',
       word: 'KİTAP',
       emoji: '📘',
-      cdn: `${FLUENT_CDN_BASE}/Objects/Books.png`,
+      cdn: 'assets/illustrations/book.webp',
       local: 'assets/icons/3d/books.webp',
       spoken: 'Kitap!'
     },
@@ -187,7 +187,7 @@
       id: 'r20',
       word: 'TAVŞAN',
       emoji: '🐰',
-      cdn: `${FLUENT_CDN_BASE}/Animals/Rabbit%20Face.png`,
+      cdn: 'assets/illustrations/rabbit.webp',
       local: 'assets/icons/3d/rabbit.webp',
       spoken: 'Tavşan!'
     },
@@ -195,7 +195,7 @@
       id: 'r21',
       word: 'FİL',
       emoji: '🐘',
-      cdn: `${FLUENT_CDN_BASE}/Animals/Elephant.png`,
+      cdn: 'assets/illustrations/elephant.webp',
       local: 'assets/icons/3d/elephant.webp',
       spoken: 'Fil!'
     },
@@ -203,7 +203,7 @@
       id: 'r22',
       word: 'ÇİÇEK',
       emoji: '🌻',
-      cdn: `${FLUENT_CDN_BASE}/Animals/Sunflower.png`,
+      cdn: 'assets/illustrations/flower.webp',
       local: 'assets/icons/3d/sunflower.webp',
       spoken: 'Çiçek!'
     }
@@ -261,14 +261,14 @@
     { id: 'f12', frac: '4/4', title: 'Bir Tam', spoken: 'Dörtte dört, yani bir tam!' }
   ];
 
-  // 5) 🇬🇧 İNGİLİZCE (KELİME - 3D FLUENT GÖRSEL & TÜRKÇE İPUCU)
+  // 5) 🇬🇧 İNGİLİZCE (3D ÇOCUK İLLÜSTRASYON ÇİFTLERİ)
   const ENGLISH_PAIRS = [
     {
       id: 'e1',
       word: 'APPLE',
       tr: 'Elma',
       emoji: '🍎',
-      cdn: `${FLUENT_CDN_BASE}/Food/Red%20Apple.png`,
+      cdn: 'assets/illustrations/apple.webp',
       local: 'assets/icons/3d/apple.webp',
       spoken: 'Apple! Elma.'
     },
@@ -277,7 +277,7 @@
       word: 'CAT',
       tr: 'Kedi',
       emoji: '🐱',
-      cdn: `${FLUENT_CDN_BASE}/Animals/Cat%20Face.png`,
+      cdn: 'assets/illustrations/cat.webp',
       local: 'assets/icons/3d/cat.webp',
       spoken: 'Cat! Kedi.'
     },
@@ -286,7 +286,7 @@
       word: 'DOG',
       tr: 'Köpek',
       emoji: '🐶',
-      cdn: `${FLUENT_CDN_BASE}/Animals/Dog%20Face.png`,
+      cdn: 'assets/illustrations/dog.webp',
       local: 'assets/icons/3d/dog.webp',
       spoken: 'Dog! Köpek.'
     },
@@ -295,7 +295,7 @@
       word: 'SUN',
       tr: 'Güneş',
       emoji: '☀️',
-      cdn: `${FLUENT_CDN_BASE}/Travel%20and%20places/Sun.png`,
+      cdn: 'assets/illustrations/sun.webp',
       local: 'assets/icons/3d/sun.webp',
       spoken: 'Sun! Güneş.'
     },
@@ -304,7 +304,7 @@
       word: 'BOOK',
       tr: 'Kitap',
       emoji: '📘',
-      cdn: `${FLUENT_CDN_BASE}/Objects/Books.png`,
+      cdn: 'assets/illustrations/book.webp',
       local: 'assets/icons/3d/books.webp',
       spoken: 'Book! Kitap.'
     },
@@ -313,7 +313,7 @@
       word: 'CAR',
       tr: 'Araba',
       emoji: '🚗',
-      cdn: `${FLUENT_CDN_BASE}/Travel%20and%20places/Automobile.png`,
+      cdn: 'assets/illustrations/car.webp',
       local: 'assets/icons/3d/car.webp',
       spoken: 'Car! Araba.'
     },
@@ -322,7 +322,7 @@
       word: 'FISH',
       tr: 'Balık',
       emoji: '🐟',
-      cdn: `${FLUENT_CDN_BASE}/Animals/Fish.png`,
+      cdn: 'assets/illustrations/fish.webp',
       local: 'assets/icons/3d/fish.webp',
       spoken: 'Fish! Balık.'
     },
@@ -331,7 +331,7 @@
       word: 'STAR',
       tr: 'Yıldız',
       emoji: '⭐',
-      cdn: `${FLUENT_CDN_BASE}/Travel%20and%20places/Star.png`,
+      cdn: 'assets/illustrations/star.webp',
       local: 'assets/icons/3d/star.webp',
       spoken: 'Star! Yıldız.'
     },
@@ -340,7 +340,7 @@
       word: 'BANANA',
       tr: 'Muz',
       emoji: '🍌',
-      cdn: `${FLUENT_CDN_BASE}/Food/Banana.png`,
+      cdn: 'assets/illustrations/banana.webp',
       local: 'assets/icons/3d/banana.webp',
       spoken: 'Banana! Muz.'
     },
@@ -349,7 +349,7 @@
       word: 'BIRD',
       tr: 'Kuş',
       emoji: '🐦',
-      cdn: `${FLUENT_CDN_BASE}/Animals/Bird.png`,
+      cdn: 'assets/illustrations/bird.webp',
       local: 'assets/icons/3d/bird.webp',
       spoken: 'Bird! Kuş.'
     },
@@ -358,7 +358,7 @@
       word: 'ROCKET',
       tr: 'Roket',
       emoji: '🚀',
-      cdn: `${FLUENT_CDN_BASE}/Travel%20and%20places/Rocket.png`,
+      cdn: 'assets/illustrations/rocket.webp',
       local: 'assets/icons/3d/rocket.webp',
       spoken: 'Rocket! Roket.'
     },
@@ -367,7 +367,7 @@
       word: 'LION',
       tr: 'Aslan',
       emoji: '🦁',
-      cdn: `${FLUENT_CDN_BASE}/Animals/Lion.png`,
+      cdn: 'assets/illustrations/lion.webp',
       local: 'assets/icons/3d/lion.webp',
       spoken: 'Lion! Aslan.'
     },
@@ -376,7 +376,7 @@
       word: 'BALL',
       tr: 'Top',
       emoji: '⚽',
-      cdn: `${FLUENT_CDN_BASE}/Activities/Soccer%20Ball.png`,
+      cdn: 'assets/illustrations/ball.webp',
       local: 'assets/icons/3d/soccer.webp',
       spoken: 'Ball! Top.'
     },
@@ -385,7 +385,7 @@
       word: 'TURTLE',
       tr: 'Kaplumbağa',
       emoji: '🐢',
-      cdn: `${FLUENT_CDN_BASE}/Animals/Turtle.png`,
+      cdn: 'assets/illustrations/turtle.webp',
       local: 'assets/icons/3d/turtle.webp',
       spoken: 'Turtle! Kaplumbağa.'
     }
@@ -957,7 +957,7 @@
     const grid = document.getElementById('moliMemCardsGrid');
     if (!grid) return;
 
-    const star3dCdn = `${FLUENT_CDN_BASE}/Travel%20and%20places/Glowing%20Star.png`;
+    const star3dCdn = 'assets/illustrations/star.webp';
     grid.className = `mmg-cards-grid is-grid-${state.cardCount}`;
     grid.innerHTML = state.cards.map((card, idx) => {
       const classes = [

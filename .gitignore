@@ -17,3 +17,6 @@ yayina-al.bat
 dinle*.mp3
 deneme*.mp3
 __pycache__/
+
+# Ham Görsel Arşivi (2.59 GB - Git'e eklenmez)
+TümResimler/

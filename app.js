@@ -2141,7 +2141,7 @@
     '🚙': 'assets/icons/3d/car.png',
     '🚕': 'assets/icons/3d/car.png',
     '🥑': 'assets/icons/3d/avocado.png',
-    '🍐': 'assets/icons/3d/avocado.png',
+    '🍐': 'assets/illustrations/pear.webp',
     '🍑': 'assets/icons/3d/peach.png',
     '🍒': 'assets/icons/3d/cherries.png',
     '🍇': 'assets/icons/3d/grapes.png',
@@ -2240,7 +2240,22 @@
     '⚫': 'assets/icons/3d/black_circle.svg',
     '🍃': 'assets/icons/3d/leaf.svg',
     '🪨': 'assets/icons/3d/rock.svg',
-    '🪶': 'assets/icons/3d/feather.svg'
+    '🪶': 'assets/icons/3d/feather.svg',
+    '🍋': 'assets/illustrations/lemon.webp',
+    '🍞': 'assets/illustrations/bread.webp',
+    '🏠': 'assets/illustrations/house.webp',
+    '🚂': 'assets/illustrations/train.webp',
+    '🚢': 'assets/illustrations/ship.webp',
+    '🐊': 'assets/illustrations/crocodile.webp',
+    '🐧': 'assets/illustrations/penguin.webp',
+    '🐑': 'assets/illustrations/sheep.webp',
+    '🐓': 'assets/illustrations/rooster.webp',
+    '✏️': 'assets/illustrations/pencil.webp',
+    '✏': 'assets/illustrations/pencil.webp',
+    '🌷': 'assets/illustrations/tulip.webp',
+    '🫐': 'assets/illustrations/fig.webp',
+    '🐄': 'assets/illustrations/cow.webp',
+    '📘': 'assets/illustrations/book.webp'
   };
 
   const EMOJI_KEYS_SORTED = Object.keys(EMOJI_TO_3D).sort((a, b) => b.length - a.length);
