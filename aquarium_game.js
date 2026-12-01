@@ -1,0 +1,2281 @@
+/**
+ * ==========================================================================
+ * DERSE Bİ' MOLA - BAĞIMSIZ HAREKETLİ SINIF AKVARYUMU & BALIK EVRİMİ
+ * (aquarium_game.js)
+ * - app.js ve mevcut oyun dosyalarına KESİNLİKLE dokunmaz.
+ * - Popüler Oyunlar vitrinine ve Öğretmen Araçları/Menüye "🐠 Sınıf Akvaryumu"
+ *   giriş kartı/butonu ekler.
+ * - Tam ekran (#moli-aquarium-modal, position: fixed; inset: 0; z-index: 99999;)
+ *   canlı su altı sahnesi, requestAnimationFrame yüzme fiziği, öğrenci fotoğraflı
+ *   ve isimli balıklar, 5 seviyeli balık evrimi, sağ yoklama/yönetim paneli,
+ *   Web Audio su kabarcığı sesi ve sağ alt yuvarlak sayaç (03:00) içerir.
+ * ==========================================================================
+ */
+(function () {
+  'use strict';
+
+  const MODAL_ID = 'moli-aquarium-modal';
+  const STYLE_ID = 'moli-aquarium-styles';
+  const STORAGE_KEY_AQUARIUM = 'moli_aquarium_data_v1';
+  const STORAGE_KEY_PICKER_LIST = 'moli_student_picker_list_v1';
+
+  const DEFAULT_STUDENTS = [
+    'Ahmet Yılmaz',
+    'Zeynep Kaya',
+    'Mustafa Demir',
+    'Elif Çelik',
+    'Mehmet Şahin',
+    'Defne Yıldız',
+    'Kerem Öztürk',
+    'Ayşe Aydın',
+    'Ömer Özdemir',
+    'Azra Arslan'
+  ];
+
+  const AVATAR_COLORS = [
+    ['#38BDF8', '#0284C7'],
+    ['#FB923C', '#EA580C'],
+    ['#34D399', '#059669'],
+    ['#A78BFA', '#7C3AED'],
+    ['#F472B6', '#DB2777'],
+    ['#FBBF24', '#D97706'],
+    ['#2DD4BF', '#0D9488'],
+    ['#60A5FA', '#2563EB']
+  ];
+
+  const EVOLUTION_LEVELS = [
+    { level: 1, minFeeds: 0, maxFeeds: 2, name: 'Minik Yavru Balık', icon: '🐟', width: 98, height: 68, stars: '⭐' },
+    { level: 2, minFeeds: 3, maxFeeds: 5, name: 'Renkli Palyaço Balığı', icon: '🐠', width: 118, height: 80, stars: '⭐⭐' },
+    { level: 3, minFeeds: 6, maxFeeds: 9, name: 'Parlak Melek Balığı', icon: '🐡', width: 138, height: 98, stars: '⭐⭐⭐' },
+    { level: 4, minFeeds: 10, maxFeeds: 14, name: 'Altın Taçlı Kral Balık', icon: '👑', width: 162, height: 112, stars: '⭐⭐⭐⭐' },
+    { level: 5, minFeeds: 15, maxFeeds: 99999, name: 'Efsanevi Yunus Yıldızı', icon: '🐬', width: 192, height: 126, stars: '🌟🌟🌟🌟🌟' }
+  ];
+
+  const state = {
+    isOpen: false,
+    panelOpen: false,
+    students: [],
+    fishBodies: new Map(), // id -> physics state
+    foods: [], // { id, targetId, x, y, targetY, speed, color, el }
+    particles: [],
+    rafId: null,
+    lastFrameAt: 0,
+    settings: {
+      waterSound: false,
+      rewardSound: true,
+      showNames: true,
+      motionMode: 'fun' // 'calm' | 'fun'
+    },
+    timer: {
+      totalSeconds: 180, // 03:00
+      remainingSeconds: 180,
+      running: false,
+      intervalId: null
+    },
+    waterAudio: {
+      ctx: null,
+      masterGain: null,
+      noiseNode: null,
+      bubbleTimer: null,
+      active: false
+    },
+    photoTargetId: null,
+    toastTimer: null,
+    foodSeq: 1
+  };
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function getInitials(name) {
+    const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return 'Ö';
+    if (parts.length === 1) return parts[0].slice(0, 2).toLocaleUpperCase('tr-TR');
+    return (parts[0][0] + parts[parts.length - 1][0]).toLocaleUpperCase('tr-TR');
+  }
+
+  function getShortName(name) {
+    const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+    if (parts.length <= 1) return String(name || '').trim();
+    return `${parts[0]} ${parts[1][0]}.`;
+  }
+
+  function getLevelInfo(feeds) {
+    const count = Math.max(0, Number(feeds) || 0);
+    for (let i = EVOLUTION_LEVELS.length - 1; i >= 0; i--) {
+      if (count >= EVOLUTION_LEVELS[i].minFeeds) {
+        return EVOLUTION_LEVELS[i];
+      }
+    }
+    return EVOLUTION_LEVELS[0];
+  }
+
+  function makeId(name, idx) {
+    const slug = String(name || 'ogr')
+      .toLocaleLowerCase('tr-TR')
+      .replace(/[^a-z0-9çğıöşü]+/gi, '_')
+      .slice(0, 24);
+    return `fish_${idx}_${slug}_${Math.random().toString(36).slice(2, 6)}`;
+  }
+
+  function loadStudentsData() {
+    let savedStudents = [];
+    let savedSettings = null;
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_AQUARIUM);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.students)) {
+          savedStudents = parsed.students;
+        }
+        if (parsed && parsed.settings) {
+          savedSettings = parsed.settings;
+        }
+      }
+    } catch (e) {}
+
+    if (savedSettings) {
+      state.settings.rewardSound = savedSettings.rewardSound !== false;
+      state.settings.showNames = savedSettings.showNames !== false;
+      state.settings.motionMode = savedSettings.motionMode === 'calm' ? 'calm' : 'fun';
+    }
+
+    // student_picker.js listesini otomatik çek ve senkronize et
+    let pickerNames = [];
+    try {
+      const pickerRaw = localStorage.getItem(STORAGE_KEY_PICKER_LIST);
+      if (pickerRaw) {
+        const arr = JSON.parse(pickerRaw);
+        if (Array.isArray(arr)) {
+          pickerNames = arr.map((s) => String(s || '').trim()).filter(Boolean);
+        }
+      }
+    } catch (e) {}
+
+    const byKey = new Map();
+    savedStudents.forEach((st, idx) => {
+      if (!st || !st.name) return;
+      const key = st.name.trim().toLocaleLowerCase('tr-TR');
+      byKey.set(key, {
+        id: st.id || makeId(st.name, idx),
+        name: st.name.trim(),
+        feeds: Math.max(0, parseInt(st.feeds, 10) || 0),
+        present: st.present !== false,
+        photo: typeof st.photo === 'string' ? st.photo : '',
+        colorIdx: typeof st.colorIdx === 'number' ? st.colorIdx : (idx % AVATAR_COLORS.length)
+      });
+    });
+
+    if (pickerNames.length > 0) {
+      pickerNames.forEach((pName, idx) => {
+        const key = pName.toLocaleLowerCase('tr-TR');
+        if (!byKey.has(key)) {
+          byKey.set(key, {
+            id: makeId(pName, byKey.size + idx),
+            name: pName,
+            feeds: 0,
+            present: true,
+            photo: '',
+            colorIdx: (byKey.size + idx) % AVATAR_COLORS.length
+          });
+        }
+      });
+    }
+
+    if (byKey.size === 0) {
+      DEFAULT_STUDENTS.forEach((dName, idx) => {
+        byKey.set(dName.toLocaleLowerCase('tr-TR'), {
+          id: makeId(dName, idx),
+          name: dName,
+          feeds: idx % 4 === 0 ? 3 : 0,
+          present: true,
+          photo: '',
+          colorIdx: idx % AVATAR_COLORS.length
+        });
+      });
+    }
+
+    state.students = Array.from(byKey.values());
+    saveStudentsData();
+  }
+
+  function saveStudentsData() {
+    try {
+      const payload = {
+        students: state.students,
+        settings: {
+          rewardSound: state.settings.rewardSound,
+          showNames: state.settings.showNames,
+          motionMode: state.settings.motionMode
+        }
+      };
+      localStorage.setItem(STORAGE_KEY_AQUARIUM, JSON.stringify(payload));
+    } catch (err) {
+      // Fotoğraf kotası dolarsa fotoğrafsız kaydetmeyi dene
+      try {
+        const fallbackStudents = state.students.map((s) => ({ ...s, photo: '' }));
+        localStorage.setItem(STORAGE_KEY_AQUARIUM, JSON.stringify({
+          students: fallbackStudents,
+          settings: state.settings
+        }));
+      } catch (e2) {}
+    }
+  }
+
+  // ------------------------------------------------------------------------
+  // 5 SEVİYELİ BALIK SVG TASARIMLARI (KUYRUK AYRI SALLANIR, YÜZÜ NEŞELİ)
+  // ------------------------------------------------------------------------
+  function buildFishSvg(levelInfo, colorIdx) {
+    const lv = levelInfo.level;
+    const palette = AVATAR_COLORS[colorIdx % AVATAR_COLORS.length];
+
+    if (lv === 1) {
+      // Seviye 1: Minik Yavru Balık
+      return `
+        <svg class="mmq-fish-svg" viewBox="0 0 130 90" aria-hidden="true">
+          <g class="mmq-fish-tail">
+            <path d="M28 45 L4 24 Q11 45 4 66 Z" fill="${palette[1]}" stroke="#0F172A" stroke-width="2.5" stroke-linejoin="round"/>
+          </g>
+          <path d="M58 18 Q72 6 82 22 Z" fill="${palette[0]}" stroke="#0F172A" stroke-width="2.2"/>
+          <ellipse cx="70" cy="46" rx="44" ry="27" fill="${palette[0]}" stroke="#0F172A" stroke-width="2.8"/>
+          <ellipse cx="72" cy="39" rx="34" ry="14" fill="rgba(255,255,255,0.22)"/>
+          <circle cx="98" cy="39" r="6.5" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
+          <circle cx="100" cy="39" r="3" fill="#0F172A"/>
+          <circle cx="101.5" cy="37.5" r="1.1" fill="#FFFFFF"/>
+          <path d="M98 54 Q105 58 110 53" fill="none" stroke="#0F172A" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+      `;
+    }
+
+    if (lv === 2) {
+      // Seviye 2: Renkli Palyaço Balığı (Çizgili)
+      return `
+        <svg class="mmq-fish-svg" viewBox="0 0 140 96" aria-hidden="true">
+          <g class="mmq-fish-tail">
+            <path d="M32 48 L6 23 Q15 48 6 73 Z" fill="#EA580C" stroke="#0F172A" stroke-width="2.6" stroke-linejoin="round"/>
+            <path d="M12 31 L12 65" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+          </g>
+          <path d="M54 20 Q72 4 92 22 Z" fill="#FB923C" stroke="#0F172A" stroke-width="2.4"/>
+          <path d="M58 74 Q72 88 86 74 Z" fill="#EA580C" stroke="#0F172A" stroke-width="2.2"/>
+          <ellipse cx="76" cy="48" rx="48" ry="30" fill="#F97316" stroke="#0F172A" stroke-width="2.8"/>
+          <path d="M52 21 Q46 48 52 75" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round"/>
+          <path d="M88 20 Q83 48 88 76" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/>
+          <circle cx="108" cy="40" r="7" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.2"/>
+          <circle cx="110" cy="40" r="3.3" fill="#0F172A"/>
+          <circle cx="111.5" cy="38.5" r="1.2" fill="#FFFFFF"/>
+          <path d="M107 57 Q115 61 120 55" fill="none" stroke="#0F172A" stroke-width="2.3" stroke-linecap="round"/>
+        </svg>
+      `;
+    }
+
+    if (lv === 3) {
+      // Seviye 3: Parlak Melek / Kelebek Balığı (Uzun Yüzgeçli)
+      return `
+        <svg class="mmq-fish-svg" viewBox="0 0 154 114" aria-hidden="true">
+          <g class="mmq-fish-tail">
+            <path d="M34 57 L6 28 Q18 57 6 86 Z" fill="#EC4899" stroke="#0F172A" stroke-width="2.5" stroke-linejoin="round"/>
+          </g>
+          <path d="M58 28 Q76 -2 108 16 Q96 34 86 30 Z" fill="#F472B6" stroke="#0F172A" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M58 86 Q76 116 108 98 Q96 80 86 84 Z" fill="#A855F7" stroke="#0F172A" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M32 57 Q74 14 128 57 Q74 100 32 57 Z" fill="#38BDF8" stroke="#0F172A" stroke-width="2.8" stroke-linejoin="round"/>
+          <path d="M62 28 Q56 57 62 86" fill="none" stroke="#FEF08A" stroke-width="6.5" stroke-linecap="round"/>
+          <path d="M88 26 Q83 57 88 88" fill="none" stroke="#EC4899" stroke-width="5.5" stroke-linecap="round"/>
+          <circle cx="110" cy="50" r="7" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
+          <circle cx="112" cy="50" r="3.4" fill="#0F172A"/>
+          <circle cx="113.5" cy="48.5" r="1.2" fill="#FFFFFF"/>
+          <path d="M112 65 Q118 69 124 63" fill="none" stroke="#0F172A" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+      `;
+    }
+
+    if (lv === 4) {
+      // Seviye 4: Altın Taçlı Kral Balık
+      return `
+        <svg class="mmq-fish-svg" viewBox="0 0 166 118" aria-hidden="true">
+          <g class="mmq-fish-tail">
+            <path d="M36 62 L6 30 Q18 62 6 94 Z" fill="#D97706" stroke="#0F172A" stroke-width="2.8" stroke-linejoin="round"/>
+            <path d="M24 44 L10 62 L24 80" fill="none" stroke="#FEF08A" stroke-width="3.5" stroke-linecap="round"/>
+          </g>
+          <path d="M60 32 Q80 12 104 32 Z" fill="#F59E0B" stroke="#0F172A" stroke-width="2.4"/>
+          <ellipse cx="86" cy="64" rx="55" ry="33" fill="#FBBF24" stroke="#0F172A" stroke-width="3"/>
+          <ellipse cx="88" cy="54" rx="44" ry="18" fill="#FEF08A" opacity="0.55"/>
+          <!-- Altın Taç -->
+          <path d="M68 32 L72 13 L84 24 L94 10 L104 24 L115 13 L118 32 Z" fill="#FACC15" stroke="#92400E" stroke-width="2.4" stroke-linejoin="round"/>
+          <circle cx="94" cy="23" r="3" fill="#EF4444"/>
+          <circle cx="122" cy="54" r="7.5" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.2"/>
+          <circle cx="124.5" cy="54" r="3.6" fill="#0F172A"/>
+          <circle cx="126" cy="52.2" r="1.2" fill="#FFFFFF"/>
+          <path d="M120 73 Q129 77 135 70" fill="none" stroke="#0F172A" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+      `;
+    }
+
+    // Seviye 5: Efsanevi Yunus / Parlayan Dev Balina
+    return `
+      <svg class="mmq-fish-svg" viewBox="0 0 186 126" aria-hidden="true">
+        <g class="mmq-fish-tail">
+          <path d="M36 66 L6 38 Q22 64 18 66 Q22 68 6 94 Z" fill="#0284C7" stroke="#0F172A" stroke-width="2.8" stroke-linejoin="round"/>
+        </g>
+        <path d="M74 34 Q88 8 106 28 Q98 38 92 36 Z" fill="#0EA5E9" stroke="#0F172A" stroke-width="2.5"/>
+        <path d="M32 66 Q50 28 112 30 Q154 32 174 62 Q178 72 162 76 Q142 78 134 86 Q88 102 32 66 Z" fill="#38BDF8" stroke="#0F172A" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M52 72 Q96 92 146 74 Q122 88 80 86 Z" fill="#E0F2FE"/>
+        <!-- Parıltı Yıldızları -->
+        <polygon points="104,14 107,21 114,22 109,27 110,34 104,30 98,34 99,27 94,22 101,21" fill="#FDE047" stroke="#D97706" stroke-width="1.2"/>
+        <circle cx="144" cy="54" r="7.5" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.2"/>
+        <circle cx="146.5" cy="54" r="3.6" fill="#0F172A"/>
+        <circle cx="148" cy="52" r="1.3" fill="#FFFFFF"/>
+        <path d="M148 70 Q158 72 164 65" fill="none" stroke="#0F172A" stroke-width="2.4" stroke-linecap="round"/>
+      </svg>
+    `;
+  }
+
+  // ------------------------------------------------------------------------
+  // WEB AUDIO API: DİNLENDİRİCİ SU KABARCIĞI & ALT AKIM SESİ
+  // ------------------------------------------------------------------------
+  function startWaterSound() {
+    if (state.waterAudio.active) return;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+
+    try {
+      const ctx = state.waterAudio.ctx && state.waterAudio.ctx.state !== 'closed'
+        ? state.waterAudio.ctx
+        : new AudioCtx();
+      if (ctx.state === 'suspended') {
+        ctx.resume();
+      }
+      state.waterAudio.ctx = ctx;
+
+      const master = ctx.createGain();
+      master.gain.setValueAtTime(0.06, ctx.currentTime);
+      master.connect(ctx.destination);
+      state.waterAudio.masterGain = master;
+
+      // Yumuşak su altı uğultusu (düşük geçişli gürültü)
+      const bufSize = ctx.sampleRate * 2;
+      const noiseBuf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+      const out = noiseBuf.getChannelData(0);
+      let lastOut = 0;
+      for (let i = 0; i < bufSize; i++) {
+        const white = Math.random() * 2 - 1;
+        out[i] = (lastOut + 0.02 * white) / 1.02;
+        lastOut = out[i];
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = noiseBuf;
+      noise.loop = true;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(340, ctx.currentTime);
+
+      const noiseGain = ctx.createGain();
+      noiseGain.gain.setValueAtTime(0.28, ctx.currentTime);
+
+      noise.connect(filter);
+      filter.connect(noiseGain);
+      noiseGain.connect(master);
+      noise.start();
+      state.waterAudio.noiseNode = noise;
+
+      // Aralıklı yumuşak kabarcık ("bloop") sesleri
+      const triggerBubble = () => {
+        if (!state.waterAudio.active || !state.waterAudio.ctx) return;
+        try {
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          const baseFreq = 280 + Math.random() * 340;
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(baseFreq, now);
+          osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.9, now + 0.14);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(0.18, now + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+          osc.connect(gain);
+          gain.connect(master);
+          osc.start(now);
+          osc.stop(now + 0.17);
+        } catch (e) {}
+      };
+
+      state.waterAudio.active = true;
+      triggerBubble();
+      state.waterAudio.bubbleTimer = setInterval(() => {
+        if (Math.random() < 0.72) triggerBubble();
+      }, 650);
+    } catch (e) {
+      state.waterAudio.active = false;
+    }
+  }
+
+  function stopWaterSound() {
+    state.waterAudio.active = false;
+    if (state.waterAudio.bubbleTimer) {
+      clearInterval(state.waterAudio.bubbleTimer);
+      state.waterAudio.bubbleTimer = null;
+    }
+    if (state.waterAudio.noiseNode) {
+      try { state.waterAudio.noiseNode.stop(); } catch (e) {}
+      state.waterAudio.noiseNode = null;
+    }
+  }
+
+  function playTimerBell() {
+    if (!state.settings.rewardSound) return;
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = state.waterAudio.ctx && state.waterAudio.ctx.state !== 'closed'
+        ? state.waterAudio.ctx
+        : new AudioCtx();
+      if (ctx.state === 'suspended') ctx.resume();
+      state.waterAudio.ctx = ctx;
+
+      const notes = [659.25, 783.99, 1046.5];
+      notes.forEach((f, idx) => {
+        const now = ctx.currentTime + idx * 0.14;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f, now);
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.46);
+      });
+    } catch (e) {}
+  }
+
+  function playFeedEffect(isLevelUp) {
+    if (!state.settings.rewardSound) return;
+    if (isLevelUp) {
+      if (window.MoliFX && typeof window.MoliFX.playWin === 'function') {
+        window.MoliFX.playWin();
+        return;
+      }
+    }
+    if (window.MoliFX && typeof window.MoliFX.playCorrect === 'function') {
+      window.MoliFX.playCorrect();
+      return;
+    }
+    // Yedek kısa su sıçrama/ödül tonu
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(523.25, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.15);
+      g.gain.setValueAtTime(0.12, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.21);
+    } catch (e) {}
+  }
+
+  // ------------------------------------------------------------------------
+  // BİLDİRİM & KUTLAMA
+  // ------------------------------------------------------------------------
+  function showToast(msg, isCelebration) {
+    const toast = document.getElementById('mmqAquariumToast');
+    if (!toast) return;
+    toast.textContent = msg;
+    toast.className = `mmq-toast is-visible ${isCelebration ? 'is-celebration' : ''}`;
+    if (state.toastTimer) clearTimeout(state.toastTimer);
+    state.toastTimer = setTimeout(() => {
+      toast.classList.remove('is-visible');
+    }, isCelebration ? 3200 : 2100);
+  }
+
+  // ------------------------------------------------------------------------
+  // FİZİK VE DOM SENKRONİZASYONU
+  // ------------------------------------------------------------------------
+  function getTankMetrics() {
+    const tank = document.getElementById('mmqTankStage');
+    if (!tank) return { width: window.innerWidth, height: window.innerHeight };
+    const rect = tank.getBoundingClientRect();
+    return {
+      width: Math.max(320, rect.width || window.innerWidth),
+      height: Math.max(260, rect.height || window.innerHeight)
+    };
+  }
+
+  function ensureFishPhysicsEntries() {
+    const { width, height } = getTankMetrics();
+    const presentIds = new Set();
+    const minY = 78;
+    const maxY = Math.max(minY + 120, height - 150);
+
+    state.students.forEach((st, idx) => {
+      if (!st.present) return;
+      presentIds.add(st.id);
+      if (!state.fishBodies.has(st.id)) {
+        const dir = idx % 2 === 0 ? 1 : -1;
+        const speed = 48 + Math.random() * 44;
+        const startX = 90 + Math.random() * Math.max(120, width - 240);
+        const startY = minY + Math.random() * Math.max(60, maxY - minY);
+        state.fishBodies.set(st.id, {
+          id: st.id,
+          x: startX,
+          y: startY,
+          vx: dir * speed,
+          vy: (Math.random() - 0.5) * 18,
+          baseSpeed: speed,
+          phase: Math.random() * Math.PI * 2,
+          facingRight: dir > 0,
+          targetFoodId: null,
+          eatAnimUntil: 0,
+          levelUpUntil: 0
+        });
+      }
+    });
+
+    for (const id of state.fishBodies.keys()) {
+      if (!presentIds.has(id)) {
+        state.fishBodies.delete(id);
+      }
+    }
+  }
+
+  function renderAquariumFishLayer() {
+    const layer = document.getElementById('mmqFishLayer');
+    if (!layer) return;
+
+    ensureFishPhysicsEntries();
+    const presentStudents = state.students.filter((st) => st.present);
+
+    layer.innerHTML = presentStudents.map((st) => {
+      const lv = getLevelInfo(st.feeds);
+      const colors = AVATAR_COLORS[st.colorIdx % AVATAR_COLORS.length];
+      const phys = state.fishBodies.get(st.id);
+      const facingClass = phys && !phys.facingRight ? 'is-facing-left' : 'is-facing-right';
+
+      const avatarInner = st.photo
+        ? `<img src="${escapeHtml(st.photo)}" alt="${escapeHtml(st.name)}">`
+        : `<span class="mmq-avatar-initials" style="background:linear-gradient(135deg,${colors[0]},${colors[1]});">${escapeHtml(getInitials(st.name))}</span>`;
+
+      return `
+        <button type="button"
+                class="mmq-fish-entity lv-${lv.level} ${facingClass} ${state.settings.showNames ? '' : 'hide-names'}"
+                data-fish-id="${escapeHtml(st.id)}"
+                style="width:${lv.width}px;height:${lv.height}px;transform:translate3d(${phys ? phys.x.toFixed(1) : 100}px,${phys ? phys.y.toFixed(1) : 150}px,0);"
+                title="${escapeHtml(st.name)} — ${escapeHtml(lv.name)} (${st.feeds} yem). Tıklayıp besle!">
+          <div class="mmq-fish-sprite-flip">
+            ${buildFishSvg(lv, st.colorIdx)}
+          </div>
+          <div class="mmq-fish-avatar" style="border-color:${colors[0]};">
+            ${avatarInner}
+          </div>
+          <div class="mmq-fish-label">
+            <span class="mmq-fish-name">${escapeHtml(getShortName(st.name))}</span>
+            <span class="mmq-fish-lvl-star">${lv.icon} Lv.${lv.level}</span>
+          </div>
+        </button>
+      `;
+    }).join('');
+
+    layer.querySelectorAll('.mmq-fish-entity').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = btn.getAttribute('data-fish-id');
+        if (id) feedStudent(id, 1);
+      });
+    });
+
+    updateHeaderCounters();
+  }
+
+  function updateSingleFishDOM(student) {
+    const el = document.querySelector(`#mmqFishLayer .mmq-fish-entity[data-fish-id="${CSS.escape(student.id)}"]`);
+    if (!el) {
+      renderAquariumFishLayer();
+      return;
+    }
+    const lv = getLevelInfo(student.feeds);
+    el.className = `mmq-fish-entity lv-${lv.level} ${el.classList.contains('is-facing-left') ? 'is-facing-left' : 'is-facing-right'} ${state.settings.showNames ? '' : 'hide-names'}`;
+    el.style.width = `${lv.width}px`;
+    el.style.height = `${lv.height}px`;
+    el.title = `${student.name} — ${lv.name} (${student.feeds} yem). Tıklayıp besle!`;
+
+    const flipWrap = el.querySelector('.mmq-fish-sprite-flip');
+    if (flipWrap) flipWrap.innerHTML = buildFishSvg(lv, student.colorIdx);
+
+    const badge = el.querySelector('.mmq-fish-lvl-star');
+    if (badge) badge.textContent = `${lv.icon} Lv.${lv.level}`;
+  }
+
+  function spawnSparklesAt(x, y, isLevelUp) {
+    const fxLayer = document.getElementById('mmqFxLayer');
+    if (!fxLayer) return;
+    const symbols = isLevelUp ? ['✨', '👑', '🌟', '🫧', '🎉'] : ['✨', '🫧', '+1 🍤'];
+    const count = isLevelUp ? 9 : 4;
+
+    for (let i = 0; i < count; i++) {
+      const span = document.createElement('span');
+      span.className = 'mmq-sparkle-pop';
+      span.textContent = symbols[i % symbols.length];
+      const ox = (Math.random() - 0.5) * 60;
+      const oy = (Math.random() - 0.5) * 35;
+      span.style.left = `${x + ox}px`;
+      span.style.top = `${y + oy}px`;
+      fxLayer.appendChild(span);
+      setTimeout(() => span.remove(), 950);
+    }
+  }
+
+  function feedStudent(studentId, pelletsCount) {
+    const st = state.students.find((s) => s.id === studentId);
+    if (!st) return;
+
+    if (!st.present) {
+      st.present = true;
+      saveStudentsData();
+      renderAquariumFishLayer();
+      renderSidePanelList();
+    }
+
+    const phys = state.fishBodies.get(studentId);
+    const { width, height } = getTankMetrics();
+    const targetX = phys ? Math.min(Math.max(70, phys.x + 40), width - 90) : width * 0.5;
+    const targetY = phys ? Math.min(Math.max(95, phys.y + 18), height - 160) : height * 0.45;
+
+    const foodLayer = document.getElementById('mmqFoodLayer');
+    if (!foodLayer) return;
+
+    const count = Math.max(1, pelletsCount || 1);
+    for (let i = 0; i < count; i++) {
+      const foodEl = document.createElement('div');
+      foodEl.className = 'mmq-food-pellet';
+      const fx = Math.min(Math.max(40, targetX + (Math.random() - 0.5) * 44), width - 50);
+      const startY = 58 + Math.random() * 14;
+      foodEl.style.transform = `translate3d(${fx.toFixed(1)}px, ${startY.toFixed(1)}px, 0)`;
+      foodLayer.appendChild(foodEl);
+
+      const foodObj = {
+        id: state.foodSeq++,
+        targetId: studentId,
+        x: fx,
+        y: startY,
+        targetY: targetY,
+        vy: 155 + Math.random() * 40,
+        consumed: false,
+        el: foodEl
+      };
+      state.foods.push(foodObj);
+      if (phys && !phys.targetFoodId) {
+        phys.targetFoodId = foodObj.id;
+      }
+    }
+  }
+
+  function feedAllPresentStudents() {
+    const present = state.students.filter((s) => s.present);
+    if (!present.length) {
+      showToast('Akvaryumda yüzen balık yok! Sağ panelden öğrenci ekleyin.', false);
+      return;
+    }
+    present.forEach((st, idx) => {
+      setTimeout(() => {
+        if (state.isOpen) feedStudent(st.id, 1);
+      }, idx * 55);
+    });
+    showToast(`🌟 Tüm sınıfa (${present.length} balığa) yem yağdırıldı!`, false);
+  }
+
+  function applyFoodEaten(studentId, hitX, hitY) {
+    const st = state.students.find((s) => s.id === studentId);
+    if (!st) return;
+
+    const prevLevel = getLevelInfo(st.feeds).level;
+    st.feeds += 1;
+    const nextLevelObj = getLevelInfo(st.feeds);
+    const leveledUp = nextLevelObj.level > prevLevel;
+
+    saveStudentsData();
+    updateSingleFishDOM(st);
+    renderSidePanelList();
+    spawnSparklesAt(hitX, hitY, leveledUp);
+    playFeedEffect(leveledUp);
+
+    if (leveledUp) {
+      if (window.MoliFX && typeof window.MoliFX.confetti === 'function') {
+        window.MoliFX.confetti();
+      }
+      showToast(`🎉 ${st.name} Seviye ${nextLevelObj.level} (${nextLevelObj.name}) oldu!`, true);
+    }
+  }
+
+  function stepPhysics(ts) {
+    if (!state.isOpen) {
+      state.rafId = null;
+      return;
+    }
+    if (!state.lastFrameAt) state.lastFrameAt = ts;
+    const dt = Math.min(0.05, Math.max(0.008, (ts - state.lastFrameAt) / 1000));
+    state.lastFrameAt = ts;
+
+    const { width, height } = getTankMetrics();
+    const speedFactor = state.settings.motionMode === 'calm' ? 0.58 : 1.08;
+    const panelOffset = state.panelOpen && window.innerWidth > 900 ? 350 : 0;
+    const maxStageX = Math.max(260, width - panelOffset);
+
+    // 1. Yem düşüşleri ve çarpışma kontrolü
+    for (let i = state.foods.length - 1; i >= 0; i--) {
+      const f = state.foods[i];
+      if (f.consumed) continue;
+      if (f.y < f.targetY) {
+        f.y = Math.min(f.targetY, f.y + f.vy * dt);
+      } else {
+        f.y += 14 * dt; // Suda hafif süzülme
+      }
+      if (f.el) {
+        f.el.style.transform = `translate3d(${f.x.toFixed(1)}px, ${f.y.toFixed(1)}px, 0)`;
+      }
+
+      // Hedef balık yeme yaklaştıysa veya yem 3.5 sn sonra hala ordaysa yedir
+      const fish = state.fishBodies.get(f.targetId);
+      const st = state.students.find((s) => s.id === f.targetId);
+      if (!fish || !st) {
+        if (f.el) f.el.remove();
+        state.foods.splice(i, 1);
+        continue;
+      }
+
+      const lv = getLevelInfo(st.feeds);
+      const fishCenterX = fish.x + lv.width * 0.5;
+      const fishCenterY = fish.y + lv.height * 0.5;
+      const dx = f.x - fishCenterX;
+      const dy = f.y - fishCenterY;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist < 42 || f.y > height - 95) {
+        f.consumed = true;
+        if (f.el) f.el.remove();
+        state.foods.splice(i, 1);
+        if (fish.targetFoodId === f.id) fish.targetFoodId = null;
+        fish.eatAnimUntil = ts + 450;
+        applyFoodEaten(st.id, fishCenterX, fishCenterY);
+      }
+    }
+
+    // 2. Balık yüzme hareketi
+    state.students.forEach((st) => {
+      if (!st.present) return;
+      const fish = state.fishBodies.get(st.id);
+      if (!fish) return;
+      const lv = getLevelInfo(st.feeds);
+      const domEl = document.querySelector(`#mmqFishLayer .mmq-fish-entity[data-fish-id="${CSS.escape(st.id)}"]`);
+
+      // Hedef yem var mı?
+      let targetFood = null;
+      if (fish.targetFoodId) {
+        targetFood = state.foods.find((fd) => fd.id === fish.targetFoodId && !fd.consumed);
+        if (!targetFood) fish.targetFoodId = null;
+      }
+      if (!targetFood) {
+        targetFood = state.foods.find((fd) => fd.targetId === st.id && !fd.consumed) || null;
+        if (targetFood) fish.targetFoodId = targetFood.id;
+      }
+
+      if (targetFood) {
+        const cx = fish.x + lv.width * 0.5;
+        const cy = fish.y + lv.height * 0.5;
+        const dx = targetFood.x - cx;
+        const dy = targetFood.y - cy;
+        const dist = Math.max(1, Math.hypot(dx, dy));
+        const rushSpeed = 235;
+        fish.vx = (dx / dist) * rushSpeed;
+        fish.vy = (dy / dist) * rushSpeed;
+        fish.facingRight = dx >= 0;
+      } else {
+        // Doğal sinüzoidal yüzme
+        fish.phase += dt * (state.settings.motionMode === 'calm' ? 1.5 : 2.3);
+        const desiredSpeed = fish.baseSpeed * speedFactor;
+        const dir = fish.vx >= 0 ? 1 : -1;
+        fish.vx = dir * desiredSpeed;
+        fish.vy = Math.sin(fish.phase) * (state.settings.motionMode === 'calm' ? 14 : 26);
+        fish.facingRight = dir > 0;
+      }
+
+      fish.x += fish.vx * dt;
+      fish.y += fish.vy * dt;
+
+      // Kenar çarpma & yumuşak dönüş
+      const minX = 18;
+      const maxX = Math.max(minX + 60, maxStageX - lv.width - 24);
+      const minY = 74;
+      const maxY = Math.max(minY + 60, height - lv.height - 108);
+
+      if (fish.x <= minX) {
+        fish.x = minX;
+        fish.vx = Math.abs(fish.vx || fish.baseSpeed);
+        fish.facingRight = true;
+      } else if (fish.x >= maxX) {
+        fish.x = maxX;
+        fish.vx = -Math.abs(fish.vx || fish.baseSpeed);
+        fish.facingRight = false;
+      }
+
+      if (fish.y <= minY) {
+        fish.y = minY;
+        fish.vy = Math.abs(fish.vy);
+      } else if (fish.y >= maxY) {
+        fish.y = maxY;
+        fish.vy = -Math.abs(fish.vy);
+      }
+
+      if (domEl) {
+        const bobScale = fish.eatAnimUntil > ts ? 1.12 : 1;
+        domEl.style.transform = `translate3d(${fish.x.toFixed(1)}px, ${fish.y.toFixed(1)}px, 0) scale(${bobScale})`;
+        domEl.classList.toggle('is-facing-left', !fish.facingRight);
+        domEl.classList.toggle('is-facing-right', fish.facingRight);
+        domEl.classList.toggle('is-eating', fish.eatAnimUntil > ts);
+      }
+    });
+
+    state.rafId = requestAnimationFrame(stepPhysics);
+  }
+
+  // ------------------------------------------------------------------------
+  // FOTOĞRAF YÜKLEME VE KÜÇÜLTME (128x128 CANVAS CENTER-CROP WEBP/JPEG)
+  // ------------------------------------------------------------------------
+  function triggerPhotoUpload(studentId) {
+    state.photoTargetId = studentId;
+    const input = document.getElementById('mmqPhotoFileInput');
+    if (input) {
+      input.value = '';
+      input.click();
+    }
+  }
+
+  function handlePhotoSelected(file) {
+    if (!file || !state.photoTargetId) return;
+    const targetId = state.photoTargetId;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const size = 128;
+          const canvas = document.createElement('canvas');
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          const minDim = Math.min(img.width, img.height);
+          const sx = (img.width - minDim) / 2;
+          const sy = (img.height - minDim) / 2;
+          ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, size, size);
+          const compressedUrl = canvas.toDataURL('image/jpeg', 0.78);
+
+          const st = state.students.find((s) => s.id === targetId);
+          if (st) {
+            st.photo = compressedUrl;
+            saveStudentsData();
+            renderAquariumFishLayer();
+            renderSidePanelList();
+            showToast(`📷 ${st.name} için fotoğraf eklendi!`, false);
+          }
+        } catch (err) {
+          showToast('Fotoğraf işlenemedi, lütfen başka bir görsel deneyin.', false);
+        }
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // ------------------------------------------------------------------------
+  // SAĞ PANEL & ALT BAR GÜNCELLEMELERİ
+  // ------------------------------------------------------------------------
+  function updateHeaderCounters() {
+    const presentCount = state.students.filter((s) => s.present).length;
+    const countEl = document.getElementById('mmqSwimmingCount');
+    if (countEl) {
+      countEl.textContent = `${presentCount} balık yüzüyor`;
+    }
+  }
+
+  function renderSidePanelList() {
+    const listEl = document.getElementById('mmqSideStudentList');
+    if (!listEl) return;
+
+    if (!state.students.length) {
+      listEl.innerHTML = `<div class="mmq-empty-note">Henüz öğrenci yok. Yukarıdan yeni öğrenci ekleyin.</div>`;
+      return;
+    }
+
+    listEl.innerHTML = state.students.map((st) => {
+      const lv = getLevelInfo(st.feeds);
+      const colors = AVATAR_COLORS[st.colorIdx % AVATAR_COLORS.length];
+      const thumb = st.photo
+        ? `<img src="${escapeHtml(st.photo)}" alt="${escapeHtml(st.name)}">`
+        : `<span style="background:linear-gradient(135deg,${colors[0]},${colors[1]});">${escapeHtml(getInitials(st.name))}</span>`;
+
+      return `
+        <div class="mmq-panel-row ${st.present ? 'is-present' : 'is-absent'}" data-row-id="${escapeHtml(st.id)}">
+          <div class="mmq-row-top">
+            <div class="mmq-row-avatar">${thumb}</div>
+            <div class="mmq-row-meta">
+              <div class="mmq-row-name">${escapeHtml(st.name)}</div>
+              <div class="mmq-row-sub">${lv.icon} Lv.${lv.level} • ${st.feeds} yem</div>
+            </div>
+            <button type="button"
+                    class="mmq-presence-toggle ${st.present ? 'is-on' : 'is-off'}"
+                    data-action="toggle-present"
+                    data-id="${escapeHtml(st.id)}"
+                    title="Yoklama durumunu değiştir">
+              ${st.present ? 'Akvaryumda' : 'Beklemede'}
+            </button>
+          </div>
+          <div class="mmq-row-actions">
+            <button type="button" class="mmq-row-btn is-photo" data-action="photo" data-id="${escapeHtml(st.id)}">📷 Fotoğraf</button>
+            <button type="button" class="mmq-row-btn is-feed" data-action="feed" data-id="${escapeHtml(st.id)}">🍤 +1 Yem</button>
+            <button type="button" class="mmq-row-btn is-del" data-action="delete" data-id="${escapeHtml(st.id)}" title="Öğrenciyi çıkar">🗑️</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    listEl.querySelectorAll('[data-action]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const action = btn.getAttribute('data-action');
+        const id = btn.getAttribute('data-id');
+        if (!id) return;
+
+        if (action === 'toggle-present') {
+          const st = state.students.find((s) => s.id === id);
+          if (st) {
+            st.present = !st.present;
+            saveStudentsData();
+            renderAquariumFishLayer();
+            renderSidePanelList();
+          }
+        } else if (action === 'photo') {
+          triggerPhotoUpload(id);
+        } else if (action === 'feed') {
+          feedStudent(id, 1);
+        } else if (action === 'delete') {
+          const st = state.students.find((s) => s.id === id);
+          if (st && window.confirm(`${st.name} listeden çıkarılsın mı?`)) {
+            state.students = state.students.filter((s) => s.id !== id);
+            saveStudentsData();
+            renderAquariumFishLayer();
+            renderSidePanelList();
+          }
+        }
+      });
+    });
+  }
+
+  function toggleSidePanel(forceState) {
+    state.panelOpen = typeof forceState === 'boolean' ? forceState : !state.panelOpen;
+    const panel = document.getElementById('mmqSidePanel');
+    const btn = document.getElementById('mmqTogglePanelBtn');
+    if (panel) panel.classList.toggle('is-open', state.panelOpen);
+    if (btn) btn.classList.toggle('is-active', state.panelOpen);
+  }
+
+  // ------------------------------------------------------------------------
+  // YUVARLAK ETKİNLİK SAYACI (03:00)
+  // ------------------------------------------------------------------------
+  function updateTimerUI() {
+    const timeEl = document.getElementById('mmqRingTimerText');
+    const ringEl = document.getElementById('mmqRingProgress');
+    const wrapEl = document.getElementById('mmqRoundTimerBtn');
+    const rem = Math.max(0, state.timer.remainingSeconds);
+    const total = Math.max(1, state.timer.totalSeconds);
+
+    const mins = Math.floor(rem / 60);
+    const secs = rem % 60;
+    if (timeEl) {
+      timeEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+    if (ringEl) {
+      const circumference = 2 * Math.PI * 28; // r=28 -> 175.93
+      const ratio = rem / total;
+      ringEl.style.strokeDasharray = `${circumference.toFixed(2)}`;
+      ringEl.style.strokeDashoffset = `${(circumference * (1 - ratio)).toFixed(2)}`;
+    }
+    if (wrapEl) {
+      wrapEl.classList.toggle('is-running', state.timer.running);
+      wrapEl.classList.toggle('is-done', rem === 0);
+    }
+  }
+
+  function startOrPauseTimer() {
+    if (state.timer.running) {
+      state.timer.running = false;
+      if (state.timer.intervalId) {
+        clearInterval(state.timer.intervalId);
+        state.timer.intervalId = null;
+      }
+      updateTimerUI();
+      return;
+    }
+
+    if (state.timer.remainingSeconds <= 0) {
+      state.timer.remainingSeconds = state.timer.totalSeconds;
+    }
+
+    state.timer.running = true;
+    updateTimerUI();
+    state.timer.intervalId = setInterval(() => {
+      if (!state.isOpen) return;
+      state.timer.remainingSeconds = Math.max(0, state.timer.remainingSeconds - 1);
+      updateTimerUI();
+      if (state.timer.remainingSeconds <= 0) {
+        state.timer.running = false;
+        clearInterval(state.timer.intervalId);
+        state.timer.intervalId = null;
+        updateTimerUI();
+        playTimerBell();
+        showToast('⏰ Etkinlik süresi doldu!', true);
+      }
+    }, 1000);
+  }
+
+  function resetTimer() {
+    state.timer.running = false;
+    if (state.timer.intervalId) {
+      clearInterval(state.timer.intervalId);
+      state.timer.intervalId = null;
+    }
+    state.timer.remainingSeconds = state.timer.totalSeconds;
+    updateTimerUI();
+  }
+
+  function adjustTimerMinutes(deltaMin) {
+    const nextTotal = Math.min(1800, Math.max(60, state.timer.totalSeconds + deltaMin * 60));
+    state.timer.totalSeconds = nextTotal;
+    if (!state.timer.running) {
+      state.timer.remainingSeconds = nextTotal;
+    }
+    updateTimerUI();
+  }
+
+  // ------------------------------------------------------------------------
+  // SU ALTI ATMOSFERİ (KABARCIKLAR, MERCANLAR, YOSUNLAR, IŞIK HUZMELERİ)
+  // ------------------------------------------------------------------------
+  function buildSeaweedAndCoralsSvg() {
+    return `
+      <div class="mmq-seafloor-wrap" aria-hidden="true">
+        <svg class="mmq-seafloor-svg" viewBox="0 0 1440 210" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="mmqSandGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#FDE68A" stop-opacity="0.92"/>
+              <stop offset="100%" stop-color="#D97706" stop-opacity="0.96"/>
+            </linearGradient>
+          </defs>
+          <!-- Arka Kum Tepesi -->
+          <path d="M0 165 Q240 120 490 155 T980 148 T1440 162 L1440 210 L0 210 Z" fill="#F59E0B" opacity="0.45"/>
+          <!-- Ön Kum Zemini -->
+          <path d="M0 172 Q310 145 640 176 T1150 158 T1440 174 L1440 210 L0 210 Z" fill="url(#mmqSandGrad)"/>
+          <!-- Renkli Mercanlar -->
+          <g transform="translate(86, 128)">
+            <path d="M22 52 C14 34 6 24 12 10 C18 2 24 12 24 26 C28 8 36 -2 44 6 C48 16 38 28 38 36 C46 22 58 22 56 34 C54 44 42 46 38 52 Z" fill="#FB7185" stroke="#9F1239" stroke-width="2"/>
+          </g>
+          <g transform="translate(460, 134)">
+            <path d="M18 46 C10 30 4 16 14 8 C22 4 26 20 28 28 C34 10 46 6 50 16 C52 26 42 36 38 46 Z" fill="#F472B6" stroke="#9D174D" stroke-width="2"/>
+          </g>
+          <g transform="translate(940, 126)">
+            <path d="M26 54 C14 36 2 24 12 10 C20 2 28 16 30 28 C36 6 48 -2 54 10 C58 20 44 32 42 40 C52 26 66 28 62 40 C58 50 44 50 40 54 Z" fill="#FB923C" stroke="#9A3412" stroke-width="2"/>
+          </g>
+          <g transform="translate(1285, 132)">
+            <ellipse cx="22" cy="40" rx="18" ry="12" fill="#A78BFA" stroke="#5B21B6" stroke-width="2"/>
+            <ellipse cx="42" cy="36" rx="14" ry="15" fill="#C084FC" stroke="#5B21B6" stroke-width="2"/>
+          </g>
+          <!-- Sallanan Yosunlar -->
+          <g class="mmq-seaweed-sway" style="transform-origin: 48px 185px;">
+            <path d="M48 185 Q34 140 52 105 Q64 78 46 46 Q68 78 58 112 Q46 146 58 185 Z" fill="#10B981" stroke="#065F46" stroke-width="2"/>
+          </g>
+          <g class="mmq-seaweed-sway is-alt" style="transform-origin: 185px 188px;">
+            <path d="M185 188 Q200 144 182 110 Q170 84 188 54 Q164 88 176 122 Q188 154 176 188 Z" fill="#059669" stroke="#064E3B" stroke-width="2"/>
+          </g>
+          <g class="mmq-seaweed-sway" style="transform-origin: 730px 188px;">
+            <path d="M730 188 Q716 146 734 114 Q744 92 728 64 Q748 94 738 124 Q728 156 738 188 Z" fill="#34D399" stroke="#065F46" stroke-width="2"/>
+          </g>
+          <g class="mmq-seaweed-sway is-alt" style="transform-origin: 1150px 186px;">
+            <path d="M1150 186 Q1166 138 1148 102 Q1136 74 1154 44 Q1128 78 1142 114 Q1154 148 1142 186 Z" fill="#10B981" stroke="#065F46" stroke-width="2"/>
+          </g>
+          <g class="mmq-seaweed-sway" style="transform-origin: 1382px 185px;">
+            <path d="M1382 185 Q1368 142 1384 108 Q1394 82 1378 52 Q1400 84 1390 116 Q1378 150 1390 185 Z" fill="#059669" stroke="#064E3B" stroke-width="2"/>
+          </g>
+        </svg>
+      </div>
+    `;
+  }
+
+  function buildAmbientBubblesHtml() {
+    let html = '';
+    for (let i = 0; i < 20; i++) {
+      const left = (4 + ((i * 19) % 92)).toFixed(1);
+      const size = 10 + ((i * 7) % 20);
+      const dur = 6.5 + ((i * 1.3) % 6.5);
+      const delay = -((i * 1.1) % 7);
+      html += `<span class="mmq-ambient-bubble" style="left:${left}%;width:${size}px;height:${size}px;animation-duration:${dur.toFixed(1)}s;animation-delay:${delay.toFixed(1)}s;"></span>`;
+    }
+    return html;
+  }
+
+  // ------------------------------------------------------------------------
+  // CSS STİLLERİ (KENDİ KAPSÜLÜ İÇİNDE)
+  // ------------------------------------------------------------------------
+  function injectStyles() {
+    if (document.getElementById(STYLE_ID)) return;
+    const style = document.createElement('style');
+    style.id = STYLE_ID;
+    style.textContent = `
+      /* Popüler Oyunlar Vitrini Giriş Kartı */
+      #arcadeHubSection .arcade-games-grid .arcade-game-card#arcadeCardAquariumGame {
+        display: flex !important;
+        border-color: #38BDF8 !important;
+        border-bottom-color: #0284C7 !important;
+      }
+      #arcadeCardAquariumGame .banner-aquarium {
+        background: linear-gradient(160deg, #0EA5E9 0%, #0369A1 55%, #064E3B 100%);
+        position: relative;
+        overflow: hidden;
+      }
+      #arcadeCardAquariumGame .scene-aquarium {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        width: 100%;
+        height: 100%;
+        position: relative;
+      }
+      #arcadeCardAquariumGame .mini-fish-swim {
+        font-size: 2.35rem;
+        filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.28));
+        animation: mmqMiniFishFloat 2.4s ease-in-out infinite alternate;
+      }
+      @keyframes mmqMiniFishFloat {
+        0% { transform: translateY(4px) rotate(-4deg); }
+        100% { transform: translateY(-6px) rotate(4deg); }
+      }
+
+      /* Sidebar Menü Butonu */
+      #btnSidebarAquarium {
+        background: linear-gradient(135deg, #ECFEFF 0%, #CFFAFE 100%) !important;
+        border: 1.5px solid #22D3EE !important;
+        border-bottom: 3.5px solid #0891B2 !important;
+        color: #0E7490 !important;
+        font-weight: 800 !important;
+      }
+      #btnSidebarAquarium:hover {
+        background: linear-gradient(135deg, #CFFAFE 0%, #A5F3FC 100%) !important;
+      }
+
+      /* Tam Ekran Canlı Akvaryum Modalı */
+      #${MODAL_ID} {
+        position: fixed;
+        inset: 0;
+        z-index: 99999;
+        display: none;
+        flex-direction: column;
+        width: 100vw;
+        height: 100dvh;
+        overflow: hidden;
+        background: linear-gradient(180deg, #38BDF8 0%, #0284C7 28%, #0369A1 65%, #0C4A6E 100%);
+        font-family: 'Nunito', 'Fredoka', sans-serif;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      #${MODAL_ID}.is-open {
+        display: flex;
+      }
+      #${MODAL_ID} * {
+        box-sizing: border-box;
+      }
+
+      /* Hareketli Su Altı Güneş Işığı Huzmeleri */
+      #${MODAL_ID} .mmq-sunbeams {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        overflow: hidden;
+        z-index: 1;
+      }
+      #${MODAL_ID} .mmq-beam {
+        position: absolute;
+        top: -20%;
+        width: 170px;
+        height: 130%;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(186, 230, 253, 0.08) 55%, rgba(255, 255, 255, 0) 100%);
+        transform-origin: top center;
+        filter: blur(4px);
+        animation: mmqBeamSway 9s ease-in-out infinite alternate;
+      }
+      #${MODAL_ID} .mmq-beam.b1 { left: 10%; transform: rotate(12deg); }
+      #${MODAL_ID} .mmq-beam.b2 { left: 36%; width: 220px; animation-delay: -2.5s; transform: rotate(6deg); }
+      #${MODAL_ID} .mmq-beam.b3 { left: 66%; width: 150px; animation-delay: -5s; transform: rotate(-7deg); }
+      @keyframes mmqBeamSway {
+        0% { opacity: 0.45; transform: rotate(8deg) scaleX(0.95); }
+        100% { opacity: 0.85; transform: rotate(-4deg) scaleX(1.12); }
+      }
+
+      /* Sürekli Yükselen Su Kabarcıkları */
+      #${MODAL_ID} .mmq-bubbles-layer {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 2;
+      }
+      #${MODAL_ID} .mmq-ambient-bubble {
+        position: absolute;
+        bottom: -40px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.72), rgba(186, 230, 253, 0.16) 65%, rgba(255, 255, 255, 0.35));
+        border: 1px solid rgba(255, 255, 255, 0.48);
+        animation: mmqBubbleRise linear infinite;
+      }
+      @keyframes mmqBubbleRise {
+        0% { transform: translateY(0) translateX(0) scale(0.8); opacity: 0; }
+        10% { opacity: 0.78; }
+        50% { transform: translateY(-50vh) translateX(14px) scale(1); }
+        90% { opacity: 0.7; }
+        100% { transform: translateY(-106vh) translateX(-10px) scale(1.15); opacity: 0; }
+      }
+
+      /* Zemin Mercan ve Yosunlar */
+      #${MODAL_ID} .mmq-seafloor-wrap {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 185px;
+        pointer-events: none;
+        z-index: 3;
+      }
+      #${MODAL_ID} .mmq-seafloor-svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      #${MODAL_ID} .mmq-seaweed-sway {
+        animation: mmqSeaweed 4.8s ease-in-out infinite alternate;
+      }
+      #${MODAL_ID} .mmq-seaweed-sway.is-alt {
+        animation-duration: 5.8s;
+        animation-delay: -2s;
+      }
+      @keyframes mmqSeaweed {
+        0% { transform: rotate(-6deg); }
+        100% { transform: rotate(7deg); }
+      }
+
+      /* Üst Bar */
+      #${MODAL_ID} .mmq-topbar {
+        position: relative;
+        z-index: 30;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 18px;
+        background: rgba(12, 74, 110, 0.56);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border-bottom: 1.5px solid rgba(186, 230, 253, 0.28);
+        flex-shrink: 0;
+      }
+      #${MODAL_ID} .mmq-top-left,
+      #${MODAL_ID} .mmq-top-right {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      #${MODAL_ID} .mmq-btn-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 8px 15px;
+        border-radius: 999px;
+        border: 1.5px solid rgba(255, 255, 255, 0.35);
+        border-bottom: 3.5px solid rgba(15, 23, 42, 0.35);
+        background: rgba(255, 255, 255, 0.94);
+        color: #0F172A;
+        font-family: 'Fredoka', 'Nunito', sans-serif;
+        font-size: 0.94rem;
+        font-weight: 700;
+        cursor: pointer;
+        touch-action: manipulation;
+        transition: transform 0.14s ease, background 0.14s ease;
+      }
+      #${MODAL_ID} .mmq-btn-pill:hover {
+        transform: translateY(-2px);
+        background: #FFFFFF;
+      }
+      #${MODAL_ID} .mmq-btn-pill.is-exit {
+        background: #FEF2F2;
+        border-color: #FCA5A5;
+        border-bottom-color: #EF4444;
+        color: #B91C1C;
+      }
+      #${MODAL_ID} .mmq-btn-pill.is-active {
+        background: linear-gradient(135deg, #F59E0B 0%, #EA580C 100%);
+        border-color: #FDE047;
+        border-bottom-color: #9A3412;
+        color: #FFFFFF;
+      }
+      #${MODAL_ID} .mmq-title-wrap {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      #${MODAL_ID} .mmq-title {
+        margin: 0;
+        font-family: 'Fredoka', 'Nunito', sans-serif;
+        font-size: clamp(1.1rem, 1.9vw, 1.48rem);
+        color: #FFFFFF;
+        text-shadow: 0 2px 6px rgba(15, 23, 42, 0.35);
+      }
+      #${MODAL_ID} .mmq-count-badge {
+        padding: 4px 12px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.22);
+        border: 1.5px solid rgba(255, 255, 255, 0.45);
+        color: #FEF08A;
+        font-size: 0.86rem;
+        font-weight: 800;
+      }
+
+      /* Akvaryum Ana Alanı */
+      #${MODAL_ID} .mmq-stage {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+        overflow: hidden;
+        z-index: 5;
+      }
+      #${MODAL_ID} .mmq-fish-layer,
+      #${MODAL_ID} .mmq-food-layer,
+      #${MODAL_ID} .mmq-fx-layer {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      #${MODAL_ID} .mmq-fish-layer {
+        z-index: 10;
+      }
+      #${MODAL_ID} .mmq-food-layer {
+        z-index: 12;
+      }
+      #${MODAL_ID} .mmq-fx-layer {
+        z-index: 14;
+      }
+
+      /* Yüzen Öğrenci Balığı */
+      #${MODAL_ID} .mmq-fish-entity {
+        position: absolute;
+        left: 0;
+        top: 0;
+        background: transparent;
+        border: none;
+        padding: 0;
+        pointer-events: auto;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transform-origin: center center;
+        will-change: transform;
+        touch-action: manipulation;
+        filter: drop-shadow(0 8px 14px rgba(15, 23, 42, 0.28));
+      }
+      #${MODAL_ID} .mmq-fish-entity.lv-4 {
+        filter: drop-shadow(0 0 14px rgba(250, 204, 21, 0.72));
+      }
+      #${MODAL_ID} .mmq-fish-entity.lv-5 {
+        filter: drop-shadow(0 0 18px rgba(125, 211, 252, 0.88));
+      }
+      #${MODAL_ID} .mmq-fish-sprite-flip {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: transform 0.28s ease;
+      }
+      #${MODAL_ID} .mmq-fish-entity.is-facing-left .mmq-fish-sprite-flip {
+        transform: scaleX(-1);
+      }
+      #${MODAL_ID} .mmq-fish-svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      #${MODAL_ID} .mmq-fish-tail {
+        transform-box: fill-box;
+        transform-origin: right center;
+        animation: mmqTailWag 0.55s ease-in-out infinite alternate;
+      }
+      #${MODAL_ID} .mmq-fish-entity.is-eating .mmq-fish-tail {
+        animation-duration: 0.22s;
+      }
+      @keyframes mmqTailWag {
+        0% { transform: rotate(-10deg) scaleX(0.94); }
+        100% { transform: rotate(10deg) scaleX(1.04); }
+      }
+
+      /* Balığın Gövdesindeki Yuvarlak Fotoğraf (Ters Dönmez) */
+      #${MODAL_ID} .mmq-fish-avatar {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -48%);
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        border: 2.5px solid #FFFFFF;
+        box-shadow: 0 3px 8px rgba(15, 23, 42, 0.35);
+        overflow: hidden;
+        background: #FFFFFF;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+      }
+      #${MODAL_ID} .mmq-fish-entity.lv-3 .mmq-fish-avatar { width: 42px; height: 42px; }
+      #${MODAL_ID} .mmq-fish-entity.lv-4 .mmq-fish-avatar { width: 46px; height: 46px; border-color: #FDE047; }
+      #${MODAL_ID} .mmq-fish-entity.lv-5 .mmq-fish-avatar { width: 52px; height: 52px; border-color: #FEF08A; }
+      #${MODAL_ID} .mmq-fish-avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      #${MODAL_ID} .mmq-avatar-initials {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #FFFFFF;
+        font-family: 'Fredoka', 'Nunito', sans-serif;
+        font-size: 0.9rem;
+        font-weight: 800;
+      }
+
+      /* İsim + Seviye Yıldızı Etiketi (Düz Okunur) */
+      #${MODAL_ID} .mmq-fish-label {
+        position: absolute;
+        left: 50%;
+        top: calc(100% + 2px);
+        transform: translateX(-50%);
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 9px;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.72);
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        color: #FFFFFF;
+        font-size: 0.76rem;
+        font-weight: 800;
+        white-space: nowrap;
+        pointer-events: none;
+        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
+      }
+      #${MODAL_ID} .mmq-fish-lvl-star {
+        color: #FDE047;
+        font-size: 0.72rem;
+      }
+      #${MODAL_ID} .mmq-fish-entity.hide-names .mmq-fish-label {
+        display: none;
+      }
+
+      /* Düşen Balık Yemi */
+      #${MODAL_ID} .mmq-food-pellet {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #FEF08A 0%, #F59E0B 55%, #B45309 100%);
+        border: 2px solid #FFFFFF;
+        box-shadow: 0 3px 8px rgba(245, 158, 11, 0.65);
+      }
+
+      /* Parıltı Efektleri */
+      #${MODAL_ID} .mmq-sparkle-pop {
+        position: absolute;
+        font-size: 1.3rem;
+        font-weight: 900;
+        color: #FEF08A;
+        text-shadow: 0 2px 6px rgba(15, 23, 42, 0.5);
+        animation: mmqSparkleUp 0.9s ease-out forwards;
+        pointer-events: none;
+      }
+      @keyframes mmqSparkleUp {
+        0% { transform: translate(-50%, 0) scale(0.6); opacity: 1; }
+        100% { transform: translate(-50%, -44px) scale(1.25); opacity: 0; }
+      }
+
+      /* Bildirim / Seviye Kutlama Toast */
+      #${MODAL_ID} .mmq-toast {
+        position: absolute;
+        top: 76px;
+        left: 50%;
+        transform: translate(-50%, -20px);
+        z-index: 40;
+        padding: 10px 22px;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.88);
+        border: 2px solid rgba(255, 255, 255, 0.35);
+        color: #FFFFFF;
+        font-family: 'Fredoka', 'Nunito', sans-serif;
+        font-size: 1.05rem;
+        font-weight: 700;
+        opacity: 0;
+        pointer-events: none;
+        transition: all 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+      }
+      #${MODAL_ID} .mmq-toast.is-visible {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+      #${MODAL_ID} .mmq-toast.is-celebration {
+        background: linear-gradient(135deg, #F59E0B 0%, #EA580C 100%);
+        border-color: #FEF08A;
+        font-size: 1.18rem;
+      }
+
+      /* Sağ Yoklama & Yönetim Paneli */
+      #${MODAL_ID} .mmq-side-panel {
+        position: absolute;
+        top: 64px;
+        right: 0;
+        bottom: 66px;
+        width: min(355px, 92vw);
+        z-index: 32;
+        background: rgba(255, 255, 255, 0.96);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border-left: 2px solid #BAE6FD;
+        box-shadow: -12px 0 32px rgba(15, 23, 42, 0.24);
+        display: flex;
+        flex-direction: column;
+        transform: translateX(102%);
+        transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      #${MODAL_ID} .mmq-side-panel.is-open {
+        transform: translateX(0);
+      }
+      #${MODAL_ID} .mmq-panel-head {
+        padding: 12px 14px;
+        background: linear-gradient(135deg, #E0F2FE 0%, #F0F9FF 100%);
+        border-bottom: 1.5px solid #BAE6FD;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      #${MODAL_ID} .mmq-panel-head h3 {
+        margin: 0;
+        font-family: 'Fredoka', 'Nunito', sans-serif;
+        font-size: 1.05rem;
+        color: #0C4A6E;
+      }
+      #${MODAL_ID} .mmq-add-row {
+        padding: 10px 12px;
+        display: flex;
+        gap: 7px;
+        border-bottom: 1px solid #E2E8F0;
+      }
+      #${MODAL_ID} .mmq-add-input {
+        flex: 1;
+        min-width: 0;
+        padding: 8px 11px;
+        border-radius: 12px;
+        border: 1.5px solid #CBD5E1;
+        font-family: inherit;
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: #0F172A;
+      }
+      #${MODAL_ID} .mmq-add-btn {
+        padding: 8px 13px;
+        border-radius: 12px;
+        border: 1.5px solid #0284C7;
+        border-bottom: 3px solid #0369A1;
+        background: #0EA5E9;
+        color: #FFFFFF;
+        font-family: 'Fredoka', 'Nunito', sans-serif;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      #${MODAL_ID} .mmq-panel-list {
+        flex: 1;
+        overflow-y: auto;
+        padding: 10px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+      }
+      #${MODAL_ID} .mmq-panel-row {
+        padding: 9px 10px;
+        border-radius: 15px;
+        background: #F8FAFC;
+        border: 1.5px solid #E2E8F0;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+      #${MODAL_ID} .mmq-panel-row.is-absent {
+        opacity: 0.68;
+        background: #F1F5F9;
+      }
+      #${MODAL_ID} .mmq-row-top {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      #${MODAL_ID} .mmq-row-avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        overflow: hidden;
+        flex-shrink: 0;
+        border: 2px solid #BAE6FD;
+      }
+      #${MODAL_ID} .mmq-row-avatar img,
+      #${MODAL_ID} .mmq-row-avatar span {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #FFFFFF;
+        font-weight: 800;
+        font-size: 0.85rem;
+      }
+      #${MODAL_ID} .mmq-row-meta {
+        flex: 1;
+        min-width: 0;
+      }
+      #${MODAL_ID} .mmq-row-name {
+        font-weight: 800;
+        font-size: 0.92rem;
+        color: #0F172A;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #${MODAL_ID} .mmq-row-sub {
+        font-size: 0.76rem;
+        font-weight: 700;
+        color: #475569;
+      }
+      #${MODAL_ID} .mmq-presence-toggle {
+        padding: 4px 9px;
+        border-radius: 999px;
+        font-size: 0.73rem;
+        font-weight: 800;
+        border: 1.5px solid transparent;
+        cursor: pointer;
+      }
+      #${MODAL_ID} .mmq-presence-toggle.is-on {
+        background: #DCFCE7;
+        border-color: #4ADE80;
+        color: #166534;
+      }
+      #${MODAL_ID} .mmq-presence-toggle.is-off {
+        background: #E2E8F0;
+        border-color: #CBD5E1;
+        color: #475569;
+      }
+      #${MODAL_ID} .mmq-row-actions {
+        display: flex;
+        gap: 6px;
+      }
+      #${MODAL_ID} .mmq-row-btn {
+        flex: 1;
+        padding: 5px 8px;
+        border-radius: 10px;
+        border: 1.5px solid #CBD5E1;
+        background: #FFFFFF;
+        font-family: inherit;
+        font-size: 0.78rem;
+        font-weight: 800;
+        color: #1E293B;
+        cursor: pointer;
+      }
+      #${MODAL_ID} .mmq-row-btn.is-feed {
+        background: #FFFBEB;
+        border-color: #FCD34D;
+        color: #B45309;
+      }
+      #${MODAL_ID} .mmq-row-btn.is-photo {
+        background: #F0F9FF;
+        border-color: #BAE6FD;
+        color: #0369A1;
+      }
+      #${MODAL_ID} .mmq-row-btn.is-del {
+        flex: 0 0 34px;
+        background: #FEF2F2;
+        border-color: #FECACA;
+      }
+      #${MODAL_ID} .mmq-panel-footer {
+        padding: 10px 12px;
+        border-top: 1.5px solid #E2E8F0;
+        background: #F8FAFC;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      #${MODAL_ID} .mmq-footer-btn {
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: 13px;
+        font-family: 'Fredoka', 'Nunito', sans-serif;
+        font-size: 0.94rem;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      #${MODAL_ID} .mmq-footer-btn.is-feed-all {
+        background: linear-gradient(135deg, #F59E0B 0%, #EA580C 100%);
+        border: 1.5px solid #FB923C;
+        border-bottom: 3.5px solid #C2410C;
+        color: #FFFFFF;
+      }
+      #${MODAL_ID} .mmq-footer-btn.is-reset {
+        background: #FFFFFF;
+        border: 1.5px solid #CBD5E1;
+        border-bottom: 3px solid #94A3B8;
+        color: #475569;
+        font-size: 0.85rem;
+        padding: 8px 10px;
+      }
+
+      /* Alt Kontrol Barı */
+      #${MODAL_ID} .mmq-bottombar {
+        position: relative;
+        z-index: 30;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 9px;
+        padding: 9px 105px 10px 16px;
+        background: rgba(12, 74, 110, 0.62);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border-top: 1.5px solid rgba(186, 230, 253, 0.25);
+        flex-shrink: 0;
+      }
+      #${MODAL_ID} .mmq-ctrl-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 14px;
+        border-radius: 999px;
+        border: 1.5px solid rgba(255, 255, 255, 0.32);
+        background: rgba(255, 255, 255, 0.16);
+        color: #F8FAFC;
+        font-family: 'Fredoka', 'Nunito', sans-serif;
+        font-size: 0.88rem;
+        font-weight: 700;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      #${MODAL_ID} .mmq-ctrl-btn.is-on {
+        background: #FFFFFF;
+        border-color: #BAE6FD;
+        color: #0369A1;
+        box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
+      }
+
+      /* Sağ Alt Yuvarlak Etkinlik Sayacı (03:00) */
+      #${MODAL_ID} .mmq-round-timer-dock {
+        position: fixed;
+        right: 16px;
+        bottom: 12px;
+        z-index: 35;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+      }
+      #${MODAL_ID} .mmq-round-timer-btn {
+        position: relative;
+        width: 72px;
+        height: 72px;
+        border-radius: 50%;
+        border: none;
+        padding: 0;
+        background: rgba(15, 23, 42, 0.86);
+        box-shadow: 0 10px 24px rgba(15, 23, 42, 0.45), 0 0 0 2px rgba(255, 255, 255, 0.35);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        touch-action: manipulation;
+      }
+      #${MODAL_ID} .mmq-round-timer-btn.is-running {
+        box-shadow: 0 10px 24px rgba(14, 165, 233, 0.55), 0 0 0 2.5px #38BDF8;
+      }
+      #${MODAL_ID} .mmq-round-timer-btn.is-done {
+        animation: mmqTimerBlink 0.7s ease-in-out infinite alternate;
+      }
+      @keyframes mmqTimerBlink {
+        0% { box-shadow: 0 0 0 3px #F59E0B; }
+        100% { box-shadow: 0 0 0 7px #EF4444; }
+      }
+      #${MODAL_ID} .mmq-ring-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        transform: rotate(-90deg);
+      }
+      #${MODAL_ID} .mmq-ring-text {
+        position: relative;
+        z-index: 2;
+        font-family: 'Fredoka', 'Nunito', sans-serif;
+        font-size: 0.94rem;
+        font-weight: 800;
+        color: #FFFFFF;
+      }
+      #${MODAL_ID} .mmq-timer-mini-ctrls {
+        display: flex;
+        gap: 4px;
+      }
+      #${MODAL_ID} .mmq-timer-mini-btn {
+        padding: 2px 7px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.4);
+        background: rgba(15, 23, 42, 0.78);
+        color: #E2E8F0;
+        font-size: 0.7rem;
+        font-weight: 800;
+        cursor: pointer;
+      }
+
+      @media (max-width: 768px) {
+        #${MODAL_ID} .mmq-topbar {
+          padding: 8px 10px;
+          gap: 6px;
+        }
+        #${MODAL_ID} .mmq-count-badge {
+          display: none;
+        }
+        #${MODAL_ID} .mmq-btn-pill {
+          padding: 6px 10px;
+          font-size: 0.8rem;
+        }
+        #${MODAL_ID} .mmq-bottombar {
+          padding: 8px 92px 8px 10px;
+          gap: 6px;
+        }
+        #${MODAL_ID} .mmq-ctrl-btn {
+          padding: 6px 10px;
+          font-size: 0.76rem;
+        }
+        #${MODAL_ID} .mmq-round-timer-btn {
+          width: 62px;
+          height: 62px;
+        }
+        #${MODAL_ID} .mmq-ring-text {
+          font-size: 0.82rem;
+        }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  // ------------------------------------------------------------------------
+  // MODAL KURULUMU VE ETKİLEŞİMLER
+  // ------------------------------------------------------------------------
+  function buildModal() {
+    if (document.getElementById(MODAL_ID)) return;
+    injectStyles();
+
+    const modal = document.createElement('div');
+    modal.id = MODAL_ID;
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-label', 'Sınıf Akvaryumu');
+
+    modal.innerHTML = `
+      <div class="mmq-sunbeams" aria-hidden="true">
+        <div class="mmq-beam b1"></div>
+        <div class="mmq-beam b2"></div>
+        <div class="mmq-beam b3"></div>
+      </div>
+
+      <div class="mmq-bubbles-layer" aria-hidden="true">
+        ${buildAmbientBubblesHtml()}
+      </div>
+
+      <header class="mmq-topbar">
+        <div class="mmq-top-left">
+          <button type="button" class="mmq-btn-pill is-exit" id="mmqExitBtn">← Çıkış</button>
+          <div class="mmq-title-wrap">
+            <h2 class="mmq-title">🐠 Sınıf Akvaryumu</h2>
+            <span class="mmq-count-badge" id="mmqSwimmingCount">0 balık yüzüyor</span>
+          </div>
+        </div>
+        <div class="mmq-top-right">
+          <button type="button" class="mmq-btn-pill" id="mmqTogglePanelBtn">👥 Sınıf Listesi</button>
+          <button type="button" class="mmq-btn-pill" id="mmqFullscreenBtn" title="Tam Ekran Aç/Kapat">⛶ Tam Ekran</button>
+        </div>
+      </header>
+
+      <main class="mmq-stage" id="mmqTankStage">
+        <div class="mmq-fish-layer" id="mmqFishLayer"></div>
+        <div class="mmq-food-layer" id="mmqFoodLayer"></div>
+        <div class="mmq-fx-layer" id="mmqFxLayer"></div>
+        ${buildSeaweedAndCoralsSvg()}
+      </main>
+
+      <div class="mmq-toast" id="mmqAquariumToast" aria-live="polite"></div>
+
+      <aside class="mmq-side-panel" id="mmqSidePanel" aria-label="Yoklama ve Balık Yönetimi">
+        <div class="mmq-panel-head">
+          <h3>👥 Yoklama &amp; Balık Yönetimi</h3>
+          <button type="button" class="mmq-row-btn" id="mmqClosePanelBtn" style="flex:0 0 auto;padding:4px 10px;">✕</button>
+        </div>
+        <div class="mmq-add-row">
+          <input type="text" class="mmq-add-input" id="mmqAddStudentInput" placeholder="Yeni öğrenci adı..." maxlength="40">
+          <button type="button" class="mmq-add-btn" id="mmqAddStudentBtn">+ Ekle</button>
+        </div>
+        <div class="mmq-panel-list" id="mmqSideStudentList"></div>
+        <div class="mmq-panel-footer">
+          <button type="button" class="mmq-footer-btn is-feed-all" id="mmqFeedAllBtn">🌟 Tüm Sınıfı Besle</button>
+          <button type="button" class="mmq-footer-btn is-reset" id="mmqResetGrowthBtn">🔄 Büyümeleri Sıfırla</button>
+        </div>
+      </aside>
+
+      <footer class="mmq-bottombar">
+        <button type="button" class="mmq-ctrl-btn" id="mmqBtnWaterSound">🫧 Su Sesi: Kapalı</button>
+        <button type="button" class="mmq-ctrl-btn is-on" id="mmqBtnRewardSound">🔔 Ödül Sesi: Açık</button>
+        <button type="button" class="mmq-ctrl-btn is-on" id="mmqBtnShowNames">🏷️ İsimler: Açık</button>
+        <button type="button" class="mmq-ctrl-btn is-on" id="mmqBtnMotionMode">⚡ Hareket: Eğlenceli</button>
+      </footer>
+
+      <div class="mmq-round-timer-dock">
+        <button type="button" class="mmq-round-timer-btn" id="mmqRoundTimerBtn" title="Etkinlik Sayacını Başlat / Durdur">
+          <svg class="mmq-ring-svg" viewBox="0 0 68 68" aria-hidden="true">
+            <circle cx="34" cy="34" r="28" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="5"/>
+            <circle id="mmqRingProgress" cx="34" cy="34" r="28" fill="none" stroke="#38BDF8" stroke-width="5" stroke-linecap="round"/>
+          </svg>
+          <span class="mmq-ring-text" id="mmqRingTimerText">03:00</span>
+        </button>
+        <div class="mmq-timer-mini-ctrls">
+          <button type="button" class="mmq-timer-mini-btn" id="mmqTimerMinusBtn" title="1 dk azalt">-1</button>
+          <button type="button" class="mmq-timer-mini-btn" id="mmqTimerResetBtn" title="Sayacı sıfırla">↺</button>
+          <button type="button" class="mmq-timer-mini-btn" id="mmqTimerPlusBtn" title="1 dk artır">+1</button>
+        </div>
+      </div>
+
+      <input type="file" id="mmqPhotoFileInput" accept="image/*" style="display:none;">
+    `;
+
+    document.body.appendChild(modal);
+
+    document.getElementById('mmqExitBtn').addEventListener('click', closeAquarium);
+    document.getElementById('mmqTogglePanelBtn').addEventListener('click', () => toggleSidePanel());
+    document.getElementById('mmqClosePanelBtn').addEventListener('click', () => toggleSidePanel(false));
+
+    document.getElementById('mmqFullscreenBtn').addEventListener('click', () => {
+      try {
+        if (!document.fullscreenElement) {
+          modal.requestFullscreen?.();
+        } else {
+          document.exitFullscreen?.();
+        }
+      } catch (e) {}
+    });
+
+    const addInput = document.getElementById('mmqAddStudentInput');
+    const addStudentAction = () => {
+      const val = (addInput.value || '').trim();
+      if (!val) return;
+      const exists = state.students.some((s) => s.name.toLocaleLowerCase('tr-TR') === val.toLocaleLowerCase('tr-TR'));
+      if (exists) {
+        showToast('Bu öğrenci zaten akvaryumda!', false);
+        return;
+      }
+      state.students.push({
+        id: makeId(val, state.students.length),
+        name: val,
+        feeds: 0,
+        present: true,
+        photo: '',
+        colorIdx: state.students.length % AVATAR_COLORS.length
+      });
+      addInput.value = '';
+      saveStudentsData();
+      renderAquariumFishLayer();
+      renderSidePanelList();
+      showToast(`🐠 ${val} akvaryuma katıldı!`, false);
+    };
+
+    document.getElementById('mmqAddStudentBtn').addEventListener('click', addStudentAction);
+    addInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') addStudentAction();
+    });
+
+    document.getElementById('mmqFeedAllBtn').addEventListener('click', feedAllPresentStudents);
+    document.getElementById('mmqResetGrowthBtn').addEventListener('click', () => {
+      if (!window.confirm('Tüm öğrencilerin yem sayısı ve balık seviyesi sıfırlansın mı?')) return;
+      state.students.forEach((s) => { s.feeds = 0; });
+      saveStudentsData();
+      renderAquariumFishLayer();
+      renderSidePanelList();
+      showToast('🔄 Tüm balıklar Minik Yavru (Lv.1) aşamasına sıfırlandı.', false);
+    });
+
+    const btnWater = document.getElementById('mmqBtnWaterSound');
+    const btnReward = document.getElementById('mmqBtnRewardSound');
+    const btnNames = document.getElementById('mmqBtnShowNames');
+    const btnMotion = document.getElementById('mmqBtnMotionMode');
+
+    function syncBottomControlsUI() {
+      btnWater.textContent = state.settings.waterSound ? '🫧 Su Sesi: Açık' : '🫧 Su Sesi: Kapalı';
+      btnWater.classList.toggle('is-on', state.settings.waterSound);
+
+      btnReward.textContent = state.settings.rewardSound ? '🔔 Ödül Sesi: Açık' : '🔕 Ödül Sesi: Kapalı';
+      btnReward.classList.toggle('is-on', state.settings.rewardSound);
+
+      btnNames.textContent = state.settings.showNames ? '🏷️ İsimler: Açık' : '🏷️ İsimler: Gizli';
+      btnNames.classList.toggle('is-on', state.settings.showNames);
+
+      btnMotion.textContent = state.settings.motionMode === 'calm' ? '🌙 Hareket: Sakin' : '⚡ Hareket: Eğlenceli';
+      btnMotion.classList.toggle('is-on', state.settings.motionMode === 'fun');
+    }
+
+    btnWater.addEventListener('click', () => {
+      state.settings.waterSound = !state.settings.waterSound;
+      if (state.settings.waterSound) startWaterSound();
+      else stopWaterSound();
+      syncBottomControlsUI();
+    });
+
+    btnReward.addEventListener('click', () => {
+      state.settings.rewardSound = !state.settings.rewardSound;
+      saveStudentsData();
+      syncBottomControlsUI();
+    });
+
+    btnNames.addEventListener('click', () => {
+      state.settings.showNames = !state.settings.showNames;
+      saveStudentsData();
+      renderAquariumFishLayer();
+      syncBottomControlsUI();
+    });
+
+    btnMotion.addEventListener('click', () => {
+      state.settings.motionMode = state.settings.motionMode === 'fun' ? 'calm' : 'fun';
+      saveStudentsData();
+      syncBottomControlsUI();
+    });
+
+    document.getElementById('mmqRoundTimerBtn').addEventListener('click', startOrPauseTimer);
+    document.getElementById('mmqTimerMinusBtn').addEventListener('click', () => adjustTimerMinutes(-1));
+    document.getElementById('mmqTimerResetBtn').addEventListener('click', resetTimer);
+    document.getElementById('mmqTimerPlusBtn').addEventListener('click', () => adjustTimerMinutes(1));
+
+    const photoInput = document.getElementById('mmqPhotoFileInput');
+    photoInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) {
+        handlePhotoSelected(e.target.files[0]);
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && state.isOpen) {
+        closeAquarium();
+      }
+    });
+
+    syncBottomControlsUI();
+    updateTimerUI();
+  }
+
+  function openAquarium() {
+    loadStudentsData();
+    buildModal();
+    state.isOpen = true;
+    const modal = document.getElementById(MODAL_ID);
+    if (modal) modal.classList.add('is-open');
+
+    // Açılışta buton durumlarını senkronize et
+    const btnReward = document.getElementById('mmqBtnRewardSound');
+    const btnNames = document.getElementById('mmqBtnShowNames');
+    const btnMotion = document.getElementById('mmqBtnMotionMode');
+    if (btnReward) {
+      btnReward.textContent = state.settings.rewardSound ? '🔔 Ödül Sesi: Açık' : '🔕 Ödül Sesi: Kapalı';
+      btnReward.classList.toggle('is-on', state.settings.rewardSound);
+    }
+    if (btnNames) {
+      btnNames.textContent = state.settings.showNames ? '🏷️ İsimler: Açık' : '🏷️ İsimler: Gizli';
+      btnNames.classList.toggle('is-on', state.settings.showNames);
+    }
+    if (btnMotion) {
+      btnMotion.textContent = state.settings.motionMode === 'calm' ? '🌙 Hareket: Sakin' : '⚡ Hareket: Eğlenceli';
+      btnMotion.classList.toggle('is-on', state.settings.motionMode === 'fun');
+    }
+
+    renderAquariumFishLayer();
+    renderSidePanelList();
+    updateTimerUI();
+
+    if (state.settings.waterSound) {
+      startWaterSound();
+    }
+
+    state.lastFrameAt = 0;
+    if (state.rafId) cancelAnimationFrame(state.rafId);
+    state.rafId = requestAnimationFrame(stepPhysics);
+  }
+
+  function closeAquarium() {
+    state.isOpen = false;
+    stopWaterSound();
+    if (state.rafId) {
+      cancelAnimationFrame(state.rafId);
+      state.rafId = null;
+    }
+    if (state.timer.intervalId) {
+      clearInterval(state.timer.intervalId);
+      state.timer.intervalId = null;
+      state.timer.running = false;
+    }
+    state.foods.forEach((f) => { if (f.el) f.el.remove(); });
+    state.foods = [];
+    if (document.fullscreenElement) {
+      try { document.exitFullscreen?.(); } catch (e) {}
+    }
+    const modal = document.getElementById(MODAL_ID);
+    if (modal) modal.classList.remove('is-open');
+  }
+
+  window.openMoliAquarium = openAquarium;
+  window.closeMoliAquarium = closeAquarium;
+
+  // ------------------------------------------------------------------------
+  // GİRİŞ KARTLARI & ÖĞRETMEN ARAÇLARI ENJEKSİYONU
+  // ------------------------------------------------------------------------
+  function injectEntryPoints() {
+    injectStyles();
+
+    // 1) Popüler Oyunlar vitrinine "🐠 Sınıf Akvaryumu" kartı
+    const arcadeGrid = document.querySelector('#arcadeHubSection .arcade-games-grid');
+    if (arcadeGrid && !document.getElementById('arcadeCardAquariumGame')) {
+      const card = document.createElement('div');
+      card.className = 'arcade-game-card theme-aquarium';
+      card.id = 'arcadeCardAquariumGame';
+      card.setAttribute('role', 'button');
+      card.setAttribute('tabindex', '0');
+      card.setAttribute('data-open-moli-aquarium', '1');
+      card.innerHTML = `
+        <div class="arcade-card-hero-banner banner-aquarium" aria-hidden="true">
+          <div class="scene-aquarium">
+            <span class="mini-fish-swim">🐠</span>
+            <span class="mini-fish-swim" style="animation-delay:-0.8s;font-size:2rem;">🐟</span>
+            <span class="mini-fish-swim" style="animation-delay:-1.5s;font-size:2.1rem;">🐬</span>
+            <span class="badge-blinking-new">🐠 CANLI AKVARYUM</span>
+          </div>
+        </div>
+        <div class="arcade-card-top">
+          <span class="arcade-card-tag">🐠 Sınıf Ödül &amp; Yoklama</span>
+          <span class="arcade-card-chip chip-sky">✨ 5 Evrim Seviyesi</span>
+        </div>
+        <h3 class="arcade-card-title">🐠 Sınıf Akvaryumu: Balık Evrimi</h3>
+        <p class="arcade-card-desc">Her öğrenciye fotoğraflı bir balık ver! Yem verdikçe balıklar büyüyüp evrim geçirsin; canlı su altı atmosferiyle dersi renklendir!</p>
+        <div class="arcade-card-badges">
+          <span>📷 Öğrenci Fotoğraflı</span>
+          <span>🍤 Yem &amp; 5 Evrim</span>
+        </div>
+        <button class="arcade-card-play-btn" type="button">Akvaryumu Aç ›</button>
+      `;
+
+      const memCard = document.getElementById('arcadeCardMemoryGame');
+      if (memCard && memCard.nextSibling) {
+        arcadeGrid.insertBefore(card, memCard.nextSibling);
+      } else {
+        arcadeGrid.appendChild(card);
+      }
+
+      card.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openAquarium();
+      });
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openAquarium();
+        }
+      });
+    }
+
+    // 2) Sağ Çekmece Menü Öğretmen Araçları Listesine "🐠 Sınıf Akvaryumu" Butonu
+    const toolsList = document.querySelector('#appSidebar .sidebar-tools-list');
+    if (toolsList && !document.getElementById('btnSidebarAquarium')) {
+      const btn = document.createElement('button');
+      btn.className = 'sidebar-tool-btn';
+      btn.id = 'btnSidebarAquarium';
+      btn.type = 'button';
+      btn.title = 'Fotoğraflı ve İsimli Hareketli Sınıf Akvaryumunu Aç';
+      btn.innerHTML = `
+        <span class="tool-icon" aria-hidden="true">🐠</span>
+        <span class="tool-label">Sınıf Akvaryumu</span>
+      `;
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (typeof window.closeMobileSidebar === 'function') {
+          window.closeMobileSidebar();
+        }
+        openAquarium();
+      });
+      toolsList.insertBefore(btn, toolsList.firstChild);
+    }
+
+    // 3) Öğretmen Araçları Penceresine (.tt-tabs-nav) Kısayol Butonu
+    const ttTabs = document.querySelector('#modalTeacherTools .tt-tabs-nav');
+    if (ttTabs && !document.getElementById('btnTtTabAquarium')) {
+      const ttBtn = document.createElement('button');
+      ttBtn.className = 'tt-tab-btn';
+      ttBtn.id = 'btnTtTabAquarium';
+      ttBtn.type = 'button';
+      ttBtn.innerHTML = `<span aria-hidden="true">🐠</span><span>Sınıf Akvaryumu</span>`;
+      ttBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        const modalTT = document.getElementById('modalTeacherTools');
+        if (modalTT) modalTT.classList.add('hide');
+        openAquarium();
+      });
+      ttTabs.appendChild(ttBtn);
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', injectEntryPoints);
+  } else {
+    injectEntryPoints();
+  }
+})();
