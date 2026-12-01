@@ -103,7 +103,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;700;800&subset=latin-ext&display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="assets/background/sky-hills-bg.webp" type="image/webp" fetchpriority="high">
-  <link rel="stylesheet" href="style.css?v=9.9.0">
+  <link rel="stylesheet" href="style.css?v=9.9.1">
 </head>
 <body>
   <!-- ============================================================== -->
@@ -146,7 +146,7 @@
       <!-- Sınıf Seviyeleri (Dikey, Geniş ve Kolay Basılan Butonlar) -->
       <div class="sidebar-nav-wrap">
         <div class="sidebar-nav-title">MENÜ</div>
-        <nav class="grade-nav sidebar-grade-nav" aria-label="Ana Menü ve Sınıf Seviyesi Seçimi">
+        <nav class="grade-nav sidebar-grade-nav" aria-label="Sınıflar ve etkinlikler">
           <!-- ANA SAYFA BUTONU -->
           <button class="sidebar-home-btn active" id="btnNavHome" title="Ana Sayfa Vitrini" onclick="window.openHomePage ? window.openHomePage() : (window.navigateTo && window.navigateTo('home'))">
             <span class="grade-icon-box home-icon-box" aria-hidden="true">
@@ -462,7 +462,7 @@
               <!-- ORTA SÜTUN: SADE BAŞLIK, 3D MARKA VE BÜYÜK BUTON -->
               <div class="stage-center-content">
                 <div class="stage-heading-block">
-                  <!-- Moli Logo Markası (Öğrenmenin En Eğlenceli Yolu! üzerine yerleştirildi) -->
+                  <!-- Moli logosu -->
                   <div class="hero-center-brand-logo" id="heroCenterBrandLogo" role="button" tabindex="0" title="Derse Bi' Mola" onclick="window.openHomePage ? window.openHomePage() : (window.navigateTo && window.navigateTo('home'))">
                     <span class="logo-mo">Mo</span><span class="logo-li">li</span>
                     <span class="logo-star" aria-hidden="true">
@@ -472,8 +472,8 @@
                     </span>
                   </div>
                   <h1 class="stage-main-title">
-                    <span>Öğrenmenin</span>
-                    <span>En Eğlenceli Yolu!</span>
+                    <span>Sınıf içi öğrenme</span>
+                    <span>oyunları</span>
                   </h1>
                   <div class="stage-bubbly-3d" aria-label="Derse Bi' Mola">
                     <span class="word-derse">DERSE</span>
@@ -483,13 +483,13 @@
                 </div>
 
                 <div class="stage-cta-container">
-                  <button class="stage-btn-start-3d" id="btnDesktopHeroStart" type="button" aria-label="Hemen Başla">
+                  <button class="stage-btn-start-3d" id="btnDesktopHeroStart" type="button" aria-haspopup="dialog">
                     <span class="btn-start-svg-icon" aria-hidden="true">
                       <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
                         <path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14z"/>
                       </svg>
                     </span>
-                    <span class="btn-text">Hemen Başla</span>
+                    <span class="btn-text">Sınıfını seç</span>
                   </button>
                 </div>
 
@@ -3654,7 +3654,7 @@
   <script src="turbo_racer.js?v=8"></script>
   <script src="path_game.js?v=7"></script>
   <script src="memory_game.js?v=5"></script>
-  <script src="student_picker.js?v=3"></script>
+  <script src="student_picker.js?v=4"></script>
   <script src="game_fx.js?v=1"></script>
   <script src="share_router.js?v=1"></script>
   <script src="aquarium_game.js?v=1"></script>
