@@ -44,8 +44,8 @@
   ];
 
   const EVOLUTION_LEVELS = [
-    { level: 1, minFeeds: 0, maxFeeds: 2, name: 'Minik Yavru Balık', icon: '🐟', width: 98, height: 68, stars: '⭐' },
-    { level: 2, minFeeds: 3, maxFeeds: 5, name: 'Renkli Palyaço Balığı', icon: '🐠', width: 118, height: 80, stars: '⭐⭐' },
+    { level: 1, minFeeds: 0, maxFeeds: 2, name: 'Yumurta ve Larva', icon: '🫧', width: 88, height: 64, stars: '⭐' },
+    { level: 2, minFeeds: 3, maxFeeds: 5, name: 'Yavru Palyaço Balığı', icon: '🐠', width: 118, height: 80, stars: '⭐⭐' },
     { level: 3, minFeeds: 6, maxFeeds: 9, name: 'Parlak Melek Balığı', icon: '🐡', width: 138, height: 98, stars: '⭐⭐⭐' },
     { level: 4, minFeeds: 10, maxFeeds: 14, name: 'Altın Taçlı Kral Balık', icon: '👑', width: 162, height: 112, stars: '⭐⭐⭐⭐' },
     { level: 5, minFeeds: 15, maxFeeds: 99999, name: 'Efsanevi Yunus Yıldızı', icon: '🐬', width: 192, height: 126, stars: '🌟🌟🌟🌟🌟' }
@@ -118,6 +118,16 @@
       }
     }
     return EVOLUTION_LEVELS[0];
+  }
+
+  function growthDisplay(feeds) {
+    if (feeds < 3) {
+      return feeds < 1
+        ? { name: 'Yumurta', badge: '🫧 Yumurta' }
+        : { name: 'Larva', badge: '🫧 Larva' };
+    }
+    const level = getLevelInfo(feeds);
+    return { name: level.name, badge: level.level === 2 ? '🐠 Yavru' : `${level.icon} S${level.level}` };
   }
 
   function fishSize(feeds) {
@@ -253,28 +263,28 @@
     </defs></svg>`;
   }
 
-  function buildFishSvg(levelInfo, colorIdx) {
+  function buildFishSvg(levelInfo, colorIdx, feeds) {
     const lv = levelInfo.level;
     const paint = lv === 1 ? colorIdx % AVATAR_COLORS.length : AVATAR_COLORS.length + lv - 2;
     const bodyPaint = `url(#mmqBodyPaint${paint})`;
     const finPaint = `url(#mmqFinPaint${paint})`;
 
     if (lv === 1) {
-      // Seviye 1: Minik Yavru Balık
-      return `
-        <svg class="mmq-fish-svg" viewBox="0 0 130 90" aria-hidden="true">
-          <g class="mmq-fish-tail">
-            <path d="M28 45 L4 24 Q11 45 4 66 Z" fill="${finPaint}" stroke="#0F172A" stroke-width="2.5" stroke-linejoin="round"/>
-          </g>
-          <path d="M58 18 Q72 6 82 22 Z" fill="${finPaint}" stroke="#0F172A" stroke-width="2.2"/>
-          <ellipse cx="70" cy="46" rx="44" ry="27" fill="${bodyPaint}" stroke="#0F172A" stroke-width="2.8"/>
-          <ellipse cx="72" cy="39" rx="34" ry="14" fill="rgba(255,255,255,0.22)"/>
-          <circle cx="98" cy="39" r="6.5" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
-          <circle cx="100" cy="39" r="3" fill="#0F172A"/>
-          <circle cx="101.5" cy="37.5" r="1.1" fill="#FFFFFF"/>
-          <path d="M98 54 Q105 58 110 53" fill="none" stroke="#0F172A" stroke-width="2.2" stroke-linecap="round"/>
-        </svg>
-      `;
+      // Yumurta → küçük kuyruk → daha uzun larva. Portre ayrı katmanda kalır.
+      const phase = feeds < 1 ? 'egg' : feeds < 2 ? 'larva' : 'long-larva';
+      const tail = phase === 'egg' ? '' : `
+        <g class="mmq-fish-tail">
+          <path d="${phase === 'larva' ? 'M46 29 C35 22 27 26 17 35 Q25 36 32 42 Q42 36 48 37 Z' : 'M45 25 C34 18 25 24 15 34 Q9 38 4 36 Q12 46 22 44 Q34 34 46 40 Z'}"
+            fill="${finPaint}" fill-opacity=".86" stroke="#bef5ff" stroke-opacity=".78" stroke-width="1.6" stroke-linejoin="round"/>
+          ${phase === 'long-larva' ? '<path d="M12 39 Q24 32 38 30" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.4" stroke-linecap="round"/>' : ''}
+        </g>`;
+      return `<svg class="mmq-fish-svg" viewBox="0 0 100 72" data-growth-form="${phase}" aria-hidden="true">
+        ${tail}
+        <circle cx="50" cy="36" r="28" fill="#c3fbff" fill-opacity=".19" stroke="#d5fbff" stroke-opacity=".86" stroke-width="2"/>
+        <path d="M31 23 Q39 10 52 11 M29 49 Q38 61 47 61" fill="none" stroke="#eaffff" stroke-opacity=".8" stroke-width="2.4" stroke-linecap="round"/>
+        <circle cx="73" cy="23" r="2.4" fill="#eeffff" fill-opacity=".88"/>
+        <circle cx="75" cy="28" r="1.2" fill="#eeffff" fill-opacity=".56"/>
+      </svg>`;
     }
 
     if (lv === 2) {
@@ -604,16 +614,16 @@
                 class="mmq-fish-entity lv-${lv.level} ${facingClass} ${state.settings.showNames ? '' : 'hide-names'}"
                 data-fish-id="${escapeHtml(st.id)}"
                 style="width:${size.width}px;height:${size.height}px;transform:translate3d(${phys ? phys.x.toFixed(1) : 100}px,${phys ? phys.y.toFixed(1) : 150}px,0);"
-                title="${escapeHtml(st.name)} — ${escapeHtml(lv.name)} (${st.feeds} yem). Tıklayıp besle!">
+                title="${escapeHtml(st.name)} — ${escapeHtml(growthDisplay(st.feeds).name)} (${st.feeds} yem). Tıklayıp besle!">
           <div class="mmq-fish-sprite-flip">
-            ${buildFishSvg(lv, st.colorIdx)}
+            ${buildFishSvg(lv, st.colorIdx, st.feeds)}
           </div>
           <div class="mmq-fish-avatar" style="border-color:${colors[0]};">
             ${avatarInner}
           </div>
           <div class="mmq-fish-label">
             <span class="mmq-fish-name">${escapeHtml(getShortName(st.name))}</span>
-            <span class="mmq-fish-lvl-star">${lv.icon} S${lv.level}</span><span class="mmq-fish-feed">${st.feeds} yem</span>
+            <span class="mmq-fish-lvl-star">${growthDisplay(st.feeds).badge}</span><span class="mmq-fish-feed">${st.feeds} yem</span>
           </div>
         </button>
       `;
@@ -641,13 +651,13 @@
     const size = fishSize(student.feeds);
     el.style.width = `${size.width}px`;
     el.style.height = `${size.height}px`;
-    el.title = `${student.name} — ${lv.name} (${student.feeds} yem). Tıklayıp besle!`;
+    el.title = `${student.name} — ${growthDisplay(student.feeds).name} (${student.feeds} yem). Tıklayıp besle!`;
 
     const flipWrap = el.querySelector('.mmq-fish-sprite-flip');
-    if (flipWrap) flipWrap.innerHTML = buildFishSvg(lv, student.colorIdx);
+    if (flipWrap) flipWrap.innerHTML = buildFishSvg(lv, student.colorIdx, student.feeds);
 
     const badge = el.querySelector('.mmq-fish-lvl-star');
-    if (badge) badge.textContent = `${lv.icon} S${lv.level}`;
+    if (badge) badge.textContent = growthDisplay(student.feeds).badge;
     const counter = el.querySelector('.mmq-fish-feed');
     if (counter) counter.textContent = `${student.feeds} yem`;
   }
@@ -746,8 +756,16 @@
     playFeedEffect(leveledUp);
 
     if (leveledUp) {
+      const sprite = document.querySelector(`#mmqFishLayer [data-fish-id="${CSS.escape(st.id)}"] .mmq-fish-svg`);
+      if (sprite && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        sprite.classList.add('mmq-hatch-pop');
+      }
       if (window.MoliFX && typeof window.MoliFX.confetti === 'function') {
         window.MoliFX.confetti();
+      }
+      if (nextLevelObj.level === 2) {
+        showToast(`🐠 ${st.name}: Yavru balık çıktı! İlk ödül hazır.`, true);
+        return;
       }
       showToast(`🎉 ${st.name} Seviye ${nextLevelObj.level} (${nextLevelObj.name}) oldu!`, true);
     }
@@ -1077,7 +1095,7 @@
             <div class="mmq-row-avatar">${thumb}</div>
             <div class="mmq-row-meta">
               <div class="mmq-row-name">${escapeHtml(st.name)}</div>
-              <div class="mmq-row-sub">${lv.icon} Seviye ${lv.level} / 5</div>
+              <div class="mmq-row-sub">${lv.icon} ${escapeHtml(growthDisplay(st.feeds).name)} · ${lv.level}/5</div>
             </div>
             <button type="button"
                     class="mmq-presence-toggle ${st.present ? 'is-on' : 'is-off'}"
@@ -1089,7 +1107,7 @@
           </div>
           <div class="mmq-growth-readout">
             <strong>${st.feeds} <small>yem</small></strong>
-            <span>${EVOLUTION_LEVELS[lv.level] ? `Sonraki aşamaya ${EVOLUTION_LEVELS[lv.level].minFeeds - st.feeds} yem` : 'Son aşamaya ulaştı'}</span>
+            <span>${EVOLUTION_LEVELS[lv.level] ? `${lv.level === 1 ? "Yavru balığa" : "Sonraki aşamaya"} ${EVOLUTION_LEVELS[lv.level].minFeeds - st.feeds} yem` : 'Son aşamaya ulaştı'}</span>
           </div>
           <progress class="mmq-growth-progress" max="${EVOLUTION_LEVELS[lv.level]?.minFeeds || lv.minFeeds}" value="${st.feeds}" aria-label="Sonraki büyüme aşamasına yem ilerlemesi"></progress>
           ${pendingRewards(st) ? `<button type="button" class="mmq-row-btn mmq-reward" data-action="reward" data-id="${escapeHtml(st.id)}">🎁 ${pendingRewards(st)} ödül bekliyor · Ödül verdim</button>` : ''}
@@ -1628,6 +1646,16 @@
         align-items: center;
         justify-content: center;
         pointer-events: none;
+      }
+      #${MODAL_ID} .mmq-fish-entity.lv-1 .mmq-fish-avatar {
+        width: 42px; height: 42px; border-width: 1.5px;
+        box-shadow: 0 0 8px rgba(151, 243, 255, .48);
+      }
+      #${MODAL_ID} .mmq-hatch-pop { animation: mmqHatchPop .55s cubic-bezier(.22,.72,.28,1); }
+      @keyframes mmqHatchPop {
+        0% { transform: scale(.76); opacity: .65; }
+        58% { transform: scale(1.14); }
+        100% { transform: scale(1); opacity: 1; }
       }
       #${MODAL_ID} .mmq-fish-entity.lv-3 .mmq-fish-avatar { width: 42px; height: 42px; }
       #${MODAL_ID} .mmq-fish-entity.lv-4 .mmq-fish-avatar { width: 46px; height: 46px; border-color: #FDE047; }
