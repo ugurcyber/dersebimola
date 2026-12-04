@@ -216,15 +216,10 @@
         }
       };
       localStorage.setItem(STORAGE_KEY_AQUARIUM, JSON.stringify(payload));
+      return true;
     } catch (err) {
-      // Fotoğraf kotası dolarsa fotoğrafsız kaydetmeyi dene
-      try {
-        const fallbackStudents = state.students.map((s) => ({ ...s, photo: '' }));
-        localStorage.setItem(STORAGE_KEY_AQUARIUM, JSON.stringify({
-          students: fallbackStudents,
-          settings: state.settings
-        }));
-      } catch (e2) {}
+      // Depolama doluysa son başarılı kaydı ve mevcut fotoğrafları koru.
+      return false;
     }
   }
 
@@ -863,40 +858,134 @@
     }
   }
 
-  function handlePhotoSelected(file) {
-    if (!file || !state.photoTargetId) return;
-    const targetId = state.photoTargetId;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const img = new Image();
-      img.onload = () => {
-        try {
-          const size = 128;
-          const canvas = document.createElement('canvas');
-          canvas.width = size;
-          canvas.height = size;
-          const ctx = canvas.getContext('2d');
-          const minDim = Math.min(img.width, img.height);
-          const sx = (img.width - minDim) / 2;
-          const sy = (img.height - minDim) / 2;
-          ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, size, size);
-          const compressedUrl = canvas.toDataURL('image/jpeg', 0.78);
-
-          const st = state.students.find((s) => s.id === targetId);
-          if (st) {
-            st.photo = compressedUrl;
-            saveStudentsData();
-            renderAquariumFishLayer();
-            renderSidePanelList();
-            showToast(`📷 ${st.name} için fotoğraf eklendi!`, false);
-          }
-        } catch (err) {
-          showToast('Fotoğraf işlenemedi, lütfen başka bir görsel deneyin.', false);
-        }
+  function resizeStudentPhoto(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = reader.onabort = reject;
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = reject;
+        img.onload = () => {
+          try {
+            const size = 128;
+            const canvas = document.createElement('canvas');
+            canvas.width = canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            const edge = Math.min(img.width, img.height);
+            ctx.drawImage(img, (img.width - edge) / 2, (img.height - edge) / 2,
+              edge, edge, 0, 0, size, size);
+            resolve(canvas.toDataURL('image/jpeg', 0.78));
+          } catch (err) { reject(err); }
+        };
+        img.src = reader.result;
       };
-      img.src = ev.target.result;
-    };
-    reader.readAsDataURL(file);
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function handlePhotoSelected(file) {
+    const targetId = state.photoTargetId;
+    if (!file || !targetId) return;
+    try {
+      const photo = await resizeStudentPhoto(file);
+      const st = state.students.find((s) => s.id === targetId);
+      if (!st) return;
+      const previous = st.photo;
+      st.photo = photo;
+      if (!saveStudentsData()) {
+        st.photo = previous;
+        showToast('Fotoğraf kaydedilemedi. Önceki fotoğraf değişmedi.', false);
+        return;
+      }
+      renderAquariumFishLayer();
+      renderSidePanelList();
+      showToast('📷 ' + st.name + ' için fotoğraf eklendi!', false);
+    } catch (err) {
+      showToast('Fotoğraf işlenemedi. Başka bir görsel deneyin.', false);
+    }
+  }
+
+  function photoNameKey(name) {
+    return String(name).toLocaleLowerCase('tr-TR').normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i')
+      .replace(/[._\u2010-\u2015-]+/g, ' ').trim().replace(/\s+/g, ' ');
+  }
+
+  async function importStudentPhotos(files) {
+    const button = document.getElementById('mmqBulkPhotoBtn');
+    const status = document.getElementById('mmqBulkPhotoStatus');
+    const details = document.getElementById('mmqBulkPhotoDetails');
+    const detailList = document.getElementById('mmqBulkPhotoDetailList');
+    if (!files.length || button.disabled) return;
+    button.disabled = true;
+    status.textContent = 'Fotoğraflar eşleştiriliyor…';
+    detailList.textContent = '';
+    details.open = false;
+    details.hidden = true;
+    const skipped = [];
+    const prepared = [];
+    let storageFailed = false;
+    try {
+      const roster = new Map();
+      state.students.forEach((student) => {
+        const key = photoNameKey(student.name);
+        if (!roster.has(key)) roster.set(key, []);
+        roster.get(key).push(student.id);
+      });
+      const counts = new Map();
+      const entries = files.map((file) => {
+        const key = photoNameKey(file.name.replace(/\.(?:jpe?g|png|webp)$/i, ''));
+        if (/\.(?:jpe?g|png|webp)$/i.test(file.name)) counts.set(key, (counts.get(key) || 0) + 1);
+        return { file, key };
+      });
+      for (const { file, key } of entries) {
+        const matches = roster.get(key) || [];
+        let reason = '';
+        if (!/\.(?:jpe?g|png|webp)$/i.test(file.name)) reason = 'JPG, PNG veya WebP değil';
+        else if (!matches.length) reason = 'Sınıf listesinde eşleşme yok';
+        else if (matches.length > 1) reason = 'İsim birden fazla öğrenciyle eşleşiyor';
+        else if (counts.get(key) > 1) reason = 'Bu isimle birden fazla dosya var';
+        else if (state.students.find((s) => s.id === matches[0] && s.photo)) reason = 'Öğrencinin zaten fotoğrafı var';
+        if (reason) {
+          skipped.push([file.name, reason]);
+          continue;
+        }
+        try {
+          prepared.push({ file, id: matches[0], photo: await resizeStudentPhoto(file) });
+        } catch (err) {
+          skipped.push([file.name, 'Görsel açılamadı']);
+        }
+      }
+      const updates = [];
+      prepared.forEach(({ file, id, photo }) => {
+        const student = state.students.find((s) => s.id === id);
+        if (!student || student.photo) {
+          skipped.push([file.name, 'Öğrenci yok veya fotoğrafı zaten var']);
+        } else {
+          updates.push(student);
+          student.photo = photo;
+        }
+      });
+      if (updates.length && !saveStudentsData()) {
+        storageFailed = true;
+        updates.forEach((student) => { student.photo = ''; });
+      }
+      if (updates.length && !storageFailed) {
+        renderAquariumFishLayer();
+        renderSidePanelList();
+      }
+      status.textContent = storageFailed
+        ? 'Tarayıcı kaydedemedi. Mevcut fotoğraflar değişmedi.'
+        : updates.length + ' fotoğraf eklendi.' + (skipped.length ? ' ' + skipped.length + ' dosya atlandı.' : '');
+      skipped.forEach(([name, reason]) => {
+        const item = document.createElement('li');
+        item.textContent = name + ': ' + reason + '.';
+        detailList.appendChild(item);
+      });
+      details.hidden = !skipped.length;
+    } finally {
+      button.disabled = false;
+    }
   }
 
   // ------------------------------------------------------------------------
@@ -1625,6 +1714,33 @@
         font-weight: 700;
         cursor: pointer;
       }
+      #${MODAL_ID} .mmq-bulk-photo {
+        flex: 0 0 auto;
+        padding: 8px 12px;
+        border-bottom: 1px solid #E2E8F0;
+        color: #334155;
+        font-size: 0.78rem;
+      }
+      #${MODAL_ID} .mmq-bulk-photo .mmq-row-btn {
+        width: 100%;
+        min-height: 42px;
+        background: #E0F2FE;
+        color: #075985;
+        border-color: #7DD3FC;
+      }
+      #${MODAL_ID} .mmq-bulk-photo .mmq-row-btn:disabled {
+        cursor: wait;
+        opacity: 0.65;
+      }
+      #${MODAL_ID} .mmq-bulk-photo p { margin: 5px 0 0; }
+      #${MODAL_ID} .mmq-bulk-photo summary { margin-top: 5px; cursor: pointer; }
+      #${MODAL_ID} .mmq-bulk-photo ul {
+        max-height: min(19vh, 115px);
+        overflow-y: auto;
+        overflow-wrap: anywhere;
+        margin: 5px 0 0;
+        padding-left: 1.15rem;
+      }
       #${MODAL_ID} .mmq-panel-list {
         flex: 1;
         overflow-y: auto;
@@ -1961,6 +2077,15 @@
           <input type="text" class="mmq-add-input" id="mmqAddStudentInput" placeholder="Yeni öğrenci adı..." maxlength="40">
           <button type="button" class="mmq-add-btn" id="mmqAddStudentBtn">+ Ekle</button>
         </div>
+        <div class="mmq-bulk-photo">
+          <button type="button" class="mmq-row-btn" id="mmqBulkPhotoBtn" aria-describedby="mmqBulkPhotoHint">📷 Toplu Fotoğraf Ekle</button>
+          <p id="mmqBulkPhotoHint">Dosya adı: Ad Soyad.jpg. Fotoğraflar bu tarayıcıda kalır.</p>
+          <p id="mmqBulkPhotoStatus" role="status"></p>
+          <details id="mmqBulkPhotoDetails" hidden>
+            <summary>Atlanan dosyalar</summary>
+            <ul id="mmqBulkPhotoDetailList"></ul>
+          </details>
+        </div>
         <div class="mmq-panel-list" id="mmqSideStudentList"></div>
         <div class="mmq-panel-footer">
           <button type="button" class="mmq-footer-btn is-feed-all" id="mmqFeedAllBtn">🌟 Tüm Sınıfı Besle</button>
@@ -1991,6 +2116,7 @@
       </div>
 
       <input type="file" id="mmqPhotoFileInput" accept="image/*" style="display:none;">
+      <input type="file" id="mmqBulkPhotoInput" accept=".jpg,.jpeg,.png,.webp" multiple style="display:none;">
     `;
 
     document.body.appendChild(modal);
@@ -2103,6 +2229,17 @@
       if (e.target.files && e.target.files[0]) {
         handlePhotoSelected(e.target.files[0]);
       }
+    });
+
+    const bulkInput = document.getElementById('mmqBulkPhotoInput');
+    document.getElementById('mmqBulkPhotoBtn').addEventListener('click', () => {
+      bulkInput.value = '';
+      bulkInput.click();
+    });
+    bulkInput.addEventListener('change', () => {
+      importStudentPhotos(Array.from(bulkInput.files || [])).catch(() => {
+        document.getElementById('mmqBulkPhotoStatus').textContent = 'Fotoğraflar işlenemedi.';
+      });
     });
 
     document.addEventListener('keydown', (e) => {
