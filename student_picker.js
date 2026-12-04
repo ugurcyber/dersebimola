@@ -2889,6 +2889,8 @@
         font-weight: 800 !important;
       }
 
+      #${MODAL_ID} .msp-list-jump { display: none; }
+
       @media (max-width: 960px) {
         #${MODAL_ID} .msp-main-grid,
         #${MODAL_ID} .msp-podium-grid,
@@ -2901,6 +2903,49 @@
         #${MODAL_ID} .msp-list-panel {
           order: 2;
         }
+      }
+
+      @media (max-width: 600px) {
+        #${MODAL_ID} .msp-main-grid {
+          grid-template-columns: minmax(0, 1fr);
+          padding: 10px 10px 20px;
+        }
+        #${MODAL_ID} .msp-list-panel {
+          order: 0;
+          min-width: 0;
+          padding: 12px;
+        }
+        #${MODAL_ID} .msp-list-jump {
+          display: block;
+          min-height: 44px;
+          background: #EDE9FE;
+          border: 1px solid #C4B5FD;
+          border-radius: 12px;
+          color: #4C1D95;
+          font-family: inherit;
+          font-size: 0.9rem;
+          font-weight: 800;
+          cursor: pointer;
+        }
+        #${MODAL_ID} .msp-quick-add-box,
+        #${MODAL_ID} .msp-photo-buttons-grid,
+        #${MODAL_ID} .msp-sync-box,
+        #${MODAL_ID} .msp-student-row,
+        #${MODAL_ID} .msp-student-row-actions { min-width: 0; }
+        #${MODAL_ID} .msp-student-row { flex-wrap: wrap; padding: 7px; }
+        #${MODAL_ID} .msp-student-row-info { flex-basis: 100%; }
+        #${MODAL_ID} .msp-student-name {
+          white-space: normal;
+          overflow-wrap: anywhere;
+        }
+        #${MODAL_ID} .msp-student-row.is-editing .msp-student-edit-input,
+        #${MODAL_ID} .msp-textarea,
+        #${MODAL_ID} .msp-quick-add-input,
+        #${MODAL_ID} .msp-sync-textarea { font-size: 16px; }
+        #${MODAL_ID} .msp-student-row.is-editing .msp-student-edit-input { flex-basis: 75%; }
+        #${MODAL_ID} .msp-row-btn { min-height: 44px; min-width: 44px; }
+        #${MODAL_ID} .msp-student-row-actions { margin-inline-start: auto; }
+        #${MODAL_ID} #moliPickerInteractiveList { scroll-margin-top: 58px; }
       }
     `;
     document.head.appendChild(style);
@@ -2947,6 +2992,10 @@
             <span class="msp-list-count-badge" id="moliPickerListCountBadge">${state.students.length} Öğrenci</span>
           </div>
 
+          <button type="button" class="msp-list-jump" id="moliPickerJumpToList"
+                  aria-controls="moliPickerInteractiveList">✏️ Sınıf Listesini Düzenle</button>
+          <p class="msp-textarea-hint">Liste bu tarayıcıda saklanır. Başka cihazda kullanmak için aşağıdaki Tahtaya Aktar bölümünü kullan.</p>
+
           <!-- 1) KAMERA VE GALERİ AYRI BUTONLAR -->
           <div class="msp-photo-buttons-grid">
             <label class="msp-upload-label is-camera" for="moliPickerCameraInput" title="Kamerayı açıp sınıf listesi fotoğrafı çekin">
@@ -2983,7 +3032,8 @@
           </div>
 
           <!-- 3) SATIR BAZLI ✏️ DÜZENLE VE 🗑️ SİL LİSTESİ -->
-          <div class="msp-interactive-list-wrap" id="moliPickerInteractiveList" aria-label="Öğrenci Satır Listesi"></div>
+          <div class="msp-save-feedback" id="moliPickerSaveFeedback" aria-live="polite"></div>
+          <div class="msp-interactive-list-wrap" id="moliPickerInteractiveList" tabindex="-1" aria-label="Öğrenci Satır Listesi"></div>
 
           <!-- TOPLU METİN KUTUSU -->
           <div class="msp-bulk-box">
@@ -2997,8 +3047,6 @@
             <span aria-hidden="true">💾</span>
             <span>Listeyi Kaydet</span>
           </button>
-
-          <div class="msp-save-feedback" id="moliPickerSaveFeedback" aria-live="polite"></div>
 
           <!-- 4) TELEFONDAN AKILLI TAHTAYA AKTARIM (SENKRONİZASYON) -->
           <div class="msp-sync-box" aria-label="Telefondan Akıllı Tahtaya Aktarım">
@@ -3075,6 +3123,11 @@
     document.body.appendChild(modal);
 
     document.getElementById('moliPickerCloseBtn').addEventListener('click', closeStudentPicker);
+    document.getElementById('moliPickerJumpToList').addEventListener('click', () => {
+      const list = document.getElementById('moliPickerInteractiveList');
+      list.scrollIntoView({ block: 'start' });
+      list.focus({ preventScroll: true });
+    });
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && modal.classList.contains('is-open')) {
         closeStudentPicker();
