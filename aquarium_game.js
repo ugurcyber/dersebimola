@@ -639,15 +639,33 @@
     const list = document.getElementById('mmqWaitingFish');
     if (!list) return;
     const waiting = state.students.filter((st) => st.present && state.waitingFish.has(st.id));
-    list.innerHTML = waiting.length ? waiting.map((st) => `
-      <button type="button" class="mmq-waiting-fish" data-release-fish="${escapeHtml(st.id)}"
-        aria-label="${escapeHtml(st.name)}: akvaryuma bırak" title="Akvaryuma bırak">
-        ${buildFishSvg(getLevelInfo(st.feeds), st.colorIdx, st.feeds)}
-        ${state.settings.showNames ? `<span>${escapeHtml(getInitials(st.name))}</span>` : ''}
-      </button>`).join('') : '<span class="mmq-waiting-hint">Balığı buraya sürükle</span>';
+    const counter = document.getElementById('mmqWaitingCount');
+    counter.textContent = String(waiting.length);
+    counter.setAttribute('aria-label', `İçeride ${waiting.length} balık`);
+    if (!waiting.length) {
+      list.innerHTML = '<span class="mmq-waiting-hint">Balığı buraya sürükle</span>';
+      return;
+    }
+    const wideCols = Math.min(3, waiting.length);
+    const smallCols = Math.min(2, waiting.length);
+    list.innerHTML = `<div class="mmq-mini-water" style="--wc:${wideCols};--sc:${smallCols};--wr:${Math.ceil(waiting.length / wideCols)};--sr:${Math.ceil(waiting.length / smallCols)};--wbob:${waiting.length <= 3 ? 25 : 3}px;--sbob:${waiting.length <= 2 ? 19 : 3}px">
+      ${waiting.map((st, index) => {
+        const avatar = st.photo ? `<img src="${escapeHtml(st.photo)}" alt="" draggable="false">`
+          : `<span>${escapeHtml(getInitials(st.name))}</span>`;
+        const duration = (5 + (index % 5) * .56).toFixed(2);
+        const delay = (-index * 1.07 - .63).toFixed(2);
+        return `
+          <button type="button" class="mmq-waiting-fish" data-release-fish="${escapeHtml(st.id)}"
+            style="--wi:${index % wideCols};--wj:${Math.floor(index / wideCols)};--si:${index % smallCols};--sj:${Math.floor(index / smallCols)};--swim:${duration}s;--delay:${delay}s"
+            aria-label="${escapeHtml(st.name)}: akvaryuma bırak" title="${escapeHtml(st.name)}: akvaryuma sürükle veya dokun">
+            <span class="mmq-mini-sprite">${buildFishSvg(getLevelInfo(st.feeds), st.colorIdx, st.feeds)}</span>
+            <span class="mmq-mini-avatar">${avatar}</span>
+            ${state.settings.showNames ? `<span class="mmq-mini-name">${escapeHtml(getShortName(st.name))}</span>` : ''}
+          </button>`;
+      }).join('')}</div>`;
   }
 
-  function setFishWaiting(id, waiting, focusTarget = false) {
+  function setFishWaiting(id, waiting, focusTarget = false, dropPoint = null) {
     const st = state.students.find((item) => item.id === id && item.present);
     if (!st || waiting === state.waitingFish.has(id)) return;
     if (waiting) state.waitingFish.add(id);
@@ -656,9 +674,12 @@
     const fish = state.fishBodies.get(id);
     if (fish && !waiting) {
       const { width, height } = getTankMetrics();
-      const bounds = swimBounds(width, height, fishSize(st.feeds));
-      fish.x = bounds.minX + .48 * (bounds.maxX - bounds.minX);
-      fish.y = bounds.minY + .48 * (bounds.maxY - bounds.minY);
+      const size = fishSize(st.feeds);
+      const bounds = swimBounds(width, height, size);
+      fish.x = dropPoint ? Math.min(bounds.maxX, Math.max(bounds.minX, dropPoint.x - size.width / 2))
+        : bounds.minX + .48 * (bounds.maxX - bounds.minX);
+      fish.y = dropPoint ? Math.min(bounds.maxY, Math.max(bounds.minY, dropPoint.y - size.height / 2))
+        : bounds.minY + .48 * (bounds.maxY - bounds.minY);
       fish.waypoint = null;
     }
     renderAquariumFishLayer();
@@ -675,47 +696,66 @@
     if (!drag) return;
     state.fishDrag = null;
     drag.button.classList.remove('is-dragging');
+    drag.ghost?.remove();
     const area = document.getElementById('mmqWaitingArea');
     area?.classList.remove('is-drop-target', 'is-drop-over');
     if (drag.button.hasPointerCapture?.(drag.pointerId)) drag.button.releasePointerCapture(drag.pointerId);
   }
 
-  function bindFishDrag(layer) {
+  function bindFishDrag(stage) {
     const area = document.getElementById('mmqWaitingArea');
-    const isAboveArea = (e) => {
-      const rect = area.getBoundingClientRect();
-      return e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
-    };
-    layer.addEventListener('pointerdown', (e) => {
-      const button = e.target.closest('.mmq-fish-entity');
+    const containsPoint = (rect, e) => e.clientX >= rect.left && e.clientX <= rect.right &&
+      e.clientY >= rect.top && e.clientY <= rect.bottom;
+    stage.addEventListener('pointerdown', (e) => {
+      const button = e.target.closest('.mmq-fish-entity, .mmq-waiting-fish');
       if (!button || e.button !== 0 || !e.isPrimary || state.fishDrag) return;
       const rect = button.getBoundingClientRect();
-      state.fishDrag = { button, id: button.dataset.fishId, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY,
-        offsetX: e.clientX - rect.left, offsetY: e.clientY - rect.top, moved: false };
+      state.fishDrag = { button, id: button.dataset.fishId || button.dataset.releaseFish,
+        fromWaiting: Boolean(button.dataset.releaseFish), pointerId: e.pointerId,
+        startX: e.clientX, startY: e.clientY, offsetX: e.clientX - rect.left, offsetY: e.clientY - rect.top,
+        width: rect.width, height: rect.height, moved: false, ghost: null };
       button.setPointerCapture(e.pointerId);
     });
-    layer.addEventListener('pointermove', (e) => {
+    stage.addEventListener('pointermove', (e) => {
       const drag = state.fishDrag;
       if (!drag || drag.pointerId !== e.pointerId) return;
       if (!drag.moved && Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < 9) return;
-      drag.moved = true;
-      drag.button.classList.add('is-dragging');
-      area.classList.add('is-drop-target');
-      area.classList.toggle('is-drop-over', isAboveArea(e));
-      const rect = layer.getBoundingClientRect();
-      drag.button.style.transform = `translate3d(${e.clientX - rect.left - drag.offsetX}px,${e.clientY - rect.top - drag.offsetY}px,0)`;
+      if (!drag.moved) {
+        drag.moved = true;
+        drag.ghost = drag.button.cloneNode(true);
+        drag.ghost.removeAttribute('data-fish-id');
+        drag.ghost.removeAttribute('data-release-fish');
+        drag.ghost.setAttribute('aria-hidden', 'true');
+        drag.ghost.inert = true;
+        drag.ghost.classList.add('mmq-drag-ghost');
+        drag.ghost.style.width = `${drag.width}px`;
+        drag.ghost.style.height = `${drag.height}px`;
+        stage.append(drag.ghost);
+        drag.button.classList.add('is-dragging');
+      }
+      area.classList.toggle('is-drop-target', !drag.fromWaiting);
+      area.classList.toggle('is-drop-over', !drag.fromWaiting && containsPoint(area.getBoundingClientRect(), e));
+      const rect = stage.getBoundingClientRect();
+      drag.ghost.style.transform = `translate3d(${e.clientX - rect.left - drag.offsetX}px,${e.clientY - rect.top - drag.offsetY}px,0)`;
     });
     const finish = (e) => {
       const drag = state.fishDrag;
       if (!drag || drag.pointerId !== e.pointerId) return;
       const released = e.type === 'pointerup';
-      const drop = drag.moved && released && isAboveArea(e);
+      const stageRect = stage.getBoundingClientRect();
+      const inArea = containsPoint(area.getBoundingClientRect(), e);
       if (drag.moved || released) drag.button.dataset.skipClickUntil = String(performance.now() + 450);
       clearFishDrag();
-      if (drop) setFishWaiting(drag.id, true);
-      else if (released && !drag.moved) feedStudent(drag.id, 1);
+      if (!released) return;
+      if (drag.fromWaiting) {
+        if (!drag.moved) setFishWaiting(drag.id, false);
+        else if (!inArea && containsPoint(stageRect, e)) {
+          setFishWaiting(drag.id, false, false, { x: e.clientX - stageRect.left, y: e.clientY - stageRect.top });
+        }
+      } else if (drag.moved && inArea) setFishWaiting(drag.id, true);
+      else if (!drag.moved) feedStudent(drag.id, 1);
     };
-    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) layer.addEventListener(type, finish);
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) stage.addEventListener(type, finish);
   }
 
   function renderAquariumFishLayer() {
@@ -1026,7 +1066,7 @@
       fish.x = Math.max(minX, Math.min(maxX, fish.x));
       fish.y = Math.max(minY, Math.min(maxY, fish.y));
 
-      if (domEl && !(state.fishDrag?.moved && state.fishDrag.button === domEl)) {
+      if (domEl) {
         const bobScale = fish.eatAnimUntil > ts ? 1.12 : 1;
         domEl.style.transform = `translate3d(${fish.x.toFixed(1)}px, ${fish.y.toFixed(1)}px, 0) scale(${bobScale})`;
         domEl.classList.toggle('is-facing-left', !fish.facingRight);
@@ -1726,32 +1766,97 @@
         #${MODAL_ID} .mmq-side-panel { top:72px; bottom:73px; width:min(355px,calc(100vw - 12px)); }
       }
       #${MODAL_ID} #mmqWaitingArea {
-        position: absolute; z-index: 16; left: 9px; top: 7px;
-        width: 143px; box-sizing: border-box; border: 2px solid #ade9dd;
-        border-radius: 13px; background: #08384c; color: #f0fffb;
-        box-shadow: 0 5px 15px #091d3866; overflow: hidden;
+        --mini-fish-w: 78px; --mini-fish-h: 62px; --mini-lane-h: 67px; --mini-bottom: 122px;
+        position: absolute; z-index: 16; left: 10px; top: 8px;
+        width: min(236px, 65%); box-sizing: border-box; border: 6px solid #965f37;
+        border-radius: 16px; background: #713f26; color: #fff8df;
+        box-shadow: 0 9px 18px #061c4066, inset 0 0 0 1px #41260d; overflow: hidden;
+        border-image: none;
       }
       #${MODAL_ID} #mmqWaitingArea h3 {
-        margin: 0; padding: 4px 7px; font: 800 .72rem/1.1 system-ui, sans-serif; background: #125268;
+        display:flex; align-items:center; justify-content:space-between; gap:8px;
+        margin:0; padding:5px 9px; font:800 .73rem/1.15 system-ui,sans-serif;
+        background:repeating-linear-gradient(176deg,#ffffff0e 0 2px,#2b140c22 3px 4px,transparent 5px 9px), linear-gradient(110deg,#724323,#ab7546,#784322);
+        color:#fff8df;
       }
+      #${MODAL_ID} #mmqWaitingCount { background:#392213b0; padding:2px 7px; border-radius:10px; font-variant-numeric:tabular-nums; }
       #${MODAL_ID} #mmqWaitingFish {
-        min-height: 42px; max-height: min(126px, 32vh); overflow-y: auto;
-        display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px;
-        background: repeating-linear-gradient(90deg,transparent 0 14px,#abebdd35 14px 16px), #082b42;
+        position:relative; box-sizing:border-box; height:var(--mini-bottom);
+        overflow:auto; scrollbar-width:thin; box-shadow:inset 0 0 8px #07162d;
+        background:radial-gradient(ellipse at 38% -25%,#a1fff7a6,transparent 60%),
+          radial-gradient(circle at 12% 55%,#c0f8f83d 0 2px,transparent 3px),
+          radial-gradient(circle at 86% 36%,#c0f8f854 0 2px,transparent 3px),
+          linear-gradient(177deg,transparent 0 88%,#c39d62 89%,#8d663e 100%),
+          linear-gradient(#1e8d9f,#08536f 68%,#07354e);
       }
-      #${MODAL_ID} .mmq-waiting-hint { font: 700 .65rem/1.2 system-ui, sans-serif; padding: 3px; color: #d0f1ed; }
-      #${MODAL_ID} #mmqWaitingArea.is-drop-target { border-style: dashed; }
-      #${MODAL_ID} #mmqWaitingArea.is-drop-over { border-color: #96ffbb; box-shadow: 0 0 0 3px #99ffbb70; }
+      #${MODAL_ID} .mmq-waiting-hint {
+        position:absolute; inset:0; display:grid; place-items:center; padding:8px;
+        font:800 .68rem/1.2 system-ui,sans-serif; color:#ddffff; text-shadow:0 1px 4px #062b46;
+        pointer-events:none;
+      }
+      #${MODAL_ID} #mmqWaitingArea.is-drop-target { outline:2px dashed #dffbed; outline-offset:-4px; }
+      #${MODAL_ID} #mmqWaitingArea.is-drop-over { outline:3px solid #a9ffc1; box-shadow:0 0 0 4px #99ffbb70; }
+      #${MODAL_ID} .mmq-mini-water { position:relative; min-height:100%; height:calc(var(--sr) * var(--mini-lane-h)); --cols:var(--sc); --bob:var(--sbob); }
       #${MODAL_ID} .mmq-waiting-fish {
-        width: 44px; height: 42px; border: 0; border-radius: 7px;
-        background: #0f4a5a; color: white; position: relative; cursor: pointer; padding: 0;
+        --col:var(--si); --row:var(--sj); --lane-w:calc(100% / var(--cols));
+        --start:calc(var(--col) * var(--lane-w) + 3px);
+        --end:calc((var(--col) + 1) * var(--lane-w) - var(--mini-fish-w) - 3px);
+        position:absolute; left:var(--start); top:calc(3px + var(--row) * var(--mini-lane-h));
+        width:var(--mini-fish-w); height:var(--mini-fish-h); border:0; padding:0;
+        background:transparent; color:white; cursor:grab; touch-action:none; user-select:none;
+        animation:mmqMiniSwim var(--swim) ease-in-out var(--delay) infinite;
       }
-      #${MODAL_ID} .mmq-waiting-fish .mmq-fish-svg { width: 40px; height: 29px; display: block; margin: 0 auto; }
-      #${MODAL_ID} .mmq-waiting-fish span { display: block; font: 700 .62rem/1 system-ui, sans-serif; }
-      #${MODAL_ID} .mmq-waiting-fish:focus-visible { outline: 2px solid #fff19d; outline-offset: -2px; }
-      #${MODAL_ID} #mmqFishLayer:has(.is-dragging) { z-index: 17; }
-      #${MODAL_ID} .mmq-fish-entity.is-dragging { z-index: 1; cursor: grabbing; opacity: .8; }
-      #${MODAL_ID} .mmq-fish-entity img { pointer-events: none; }
+      #${MODAL_ID} .mmq-mini-sprite {
+        position:absolute; inset:1px 0 15px; filter:drop-shadow(0 2px 3px #082536b0);
+        animation:mmqMiniTurn var(--swim) step-end var(--delay) infinite;
+        pointer-events:none;
+      }
+      #${MODAL_ID} .mmq-mini-sprite .mmq-fish-svg { width:100%; height:100%; }
+      #${MODAL_ID} .mmq-mini-avatar {
+        position:absolute; top:calc(50% - 7px); left:50%; transform:translate(-50%,-50%);
+        width:30px; height:30px; border-radius:50%; border:2px solid #dcfff2;
+        background:#147688; color:#fff; display:grid; place-items:center; overflow:hidden;
+        font:800 .66rem/1 system-ui,sans-serif; pointer-events:none;
+      }
+      #${MODAL_ID} .mmq-mini-avatar img { width:100%; height:100%; object-fit:cover; }
+      #${MODAL_ID} .mmq-mini-name {
+        position:absolute; bottom:1px; left:3px; right:3px; border-radius:8px;
+        white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+        color:white; background:#073049ee; padding:2px; font:800 .65rem/1.1 system-ui,sans-serif;
+        pointer-events:none;
+      }
+      #${MODAL_ID} .mmq-waiting-fish:focus-visible { outline:2px solid #fff19d; border-radius:8px; z-index:2; }
+      #${MODAL_ID} .mmq-waiting-fish:hover { z-index:2; }
+      @keyframes mmqMiniSwim {
+        0%,100% { left:var(--start); transform:translateY(1px); }
+        25% { transform:translateY(var(--bob)); }
+        50% { left:max(var(--start),var(--end)); transform:translateY(-1px); }
+        75% { transform:translateY(var(--bob)); }
+      }
+      @keyframes mmqMiniTurn { 0%,100% { transform:scaleX(1); } 50% { transform:scaleX(-1); } }
+      #${MODAL_ID} .is-dragging { opacity:.08; }
+      #${MODAL_ID} .mmq-drag-ghost {
+        position:absolute; left:0; top:0; z-index:22; opacity:.92; pointer-events:none;
+        animation:none; transition:none;
+      }
+      #${MODAL_ID} .mmq-drag-ghost .mmq-mini-sprite { animation:none; }
+      #${MODAL_ID} .mmq-fish-entity img { pointer-events:none; }
+      @media (min-width: 960px) {
+        #${MODAL_ID} #mmqWaitingArea { width:min(426px,45%); --mini-bottom:149px; --mini-fish-w:112px; --mini-fish-h:69px; --mini-lane-h:73px; border-width:8px; }
+        #${MODAL_ID} #mmqWaitingArea h3 { font-size:.86rem; padding:6px 10px; }
+        #${MODAL_ID} .mmq-mini-water { height:calc(var(--wr) * var(--mini-lane-h)); --cols:var(--wc); --bob:var(--wbob); }
+        #${MODAL_ID} .mmq-waiting-fish { --col:var(--wi); --row:var(--wj); }
+        #${MODAL_ID} .mmq-mini-avatar { width:40px; height:40px; }
+        #${MODAL_ID} .mmq-mini-name { font-size:.76rem; }
+        #${MODAL_ID} .mmq-waiting-hint { font-size:.81rem; }
+      }
+      @media (max-height: 500px) {
+        #${MODAL_ID} #mmqWaitingArea { --mini-bottom:82px; }
+        #${MODAL_ID} .mmq-mini-water { --bob:3px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #${MODAL_ID} .mmq-waiting-fish, #${MODAL_ID} .mmq-mini-sprite { animation:none; }
+      }
 
       /* Yüzen Öğrenci Balığı */
       #${MODAL_ID} .mmq-fish-entity {
@@ -1839,6 +1944,14 @@
       #${MODAL_ID} .mmq-fish-entity.lv-3 .mmq-fish-avatar { width: 42px; height: 42px; }
       #${MODAL_ID} .mmq-fish-entity.lv-4 .mmq-fish-avatar { width: 46px; height: 46px; border-color: #FDE047; }
       #${MODAL_ID} .mmq-fish-entity.lv-5 .mmq-fish-avatar { width: 52px; height: 52px; border-color: #FEF08A; }
+      @media (min-width: 960px) {
+        #${MODAL_ID} .mmq-fish-entity.lv-1 .mmq-fish-avatar { width:50px; height:50px; }
+        #${MODAL_ID} .mmq-fish-entity.lv-1 .mmq-fish-sprite-flip .mmq-fish-svg { scale:1.12; }
+        #${MODAL_ID} .mmq-fish-entity.lv-2 .mmq-fish-avatar { width:55px; height:55px; }
+        #${MODAL_ID} .mmq-fish-entity.lv-3 .mmq-fish-avatar { width:62px; height:62px; }
+        #${MODAL_ID} .mmq-fish-entity.lv-4 .mmq-fish-avatar { width:68px; height:68px; }
+        #${MODAL_ID} .mmq-fish-entity.lv-5 .mmq-fish-avatar { width:76px; height:76px; }
+      }
       #${MODAL_ID} .mmq-fish-avatar img {
         width: 100%;
         height: 100%;
@@ -2365,7 +2478,7 @@
       <main class="mmq-stage" id="mmqTankStage">
         <div class="mmq-fish-layer" id="mmqFishLayer"></div>
         <section id="mmqWaitingArea" aria-labelledby="mmqWaitingTitle">
-          <h3 id="mmqWaitingTitle">Bekleme bölmesi</h3>
+          <h3 id="mmqWaitingTitle">Mini akvaryum <span id="mmqWaitingCount" aria-label="İçerideki balık sayısı">0</span></h3>
           <div id="mmqWaitingFish"></div>
         </section>
         <div class="mmq-food-layer" id="mmqFoodLayer"></div>
@@ -2439,15 +2552,13 @@
     `;
 
     document.body.appendChild(modal);
-    bindFishDrag(document.getElementById('mmqFishLayer'));
-    const waitingList = document.getElementById('mmqWaitingFish');
-    const releaseWaiting = (e) => {
-      if (e.type === 'pointerup' && e.pointerType !== 'touch') return;
+    bindFishDrag(document.getElementById('mmqTankStage'));
+    document.getElementById('mmqWaitingFish').addEventListener('click', (e) => {
       const button = e.target.closest('[data-release-fish]');
-      if (button) setFishWaiting(button.dataset.releaseFish, false, e.type === 'click' && e.detail === 0);
-    };
-    waitingList.addEventListener('pointerup', releaseWaiting);
-    waitingList.addEventListener('click', releaseWaiting);
+      if (button && !(e.detail > 0 && Number(button.dataset.skipClickUntil) > performance.now())) {
+        setFishWaiting(button.dataset.releaseFish, false, e.detail === 0);
+      }
+    });
 
     document.getElementById('mmqExitBtn').addEventListener('click', closeAquarium);
     document.getElementById('mmqTogglePanelBtn').addEventListener('click', () => toggleSidePanel());
