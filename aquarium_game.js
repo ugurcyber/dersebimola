@@ -51,6 +51,9 @@
     { level: 5, minFeeds: 15, maxFeeds: 99999, name: 'Efsanevi Yunus Yıldızı', icon: '🐬', width: 192, height: 126, stars: '🌟🌟🌟🌟🌟' }
   ];
 
+  // Aynı konumlar çizim ve derin rota tarafından kullanılır.
+  const REEF_ROCKS = [[166,241,1.87],[520,249,.82],[1090,244,2.06],[1354,250,.76]];
+
   const state = {
     isOpen: false,
     panelOpen: false,
@@ -544,9 +547,46 @@
     if (!tank) return { width: window.innerWidth, height: window.innerHeight };
     const rect = tank.getBoundingClientRect();
     return {
-      width: Math.max(320, rect.width || window.innerWidth),
-      height: Math.max(260, rect.height || window.innerHeight)
+      width: rect.width || window.innerWidth,
+      height: rect.height || window.innerHeight
     };
+  }
+
+  function swimBounds(width, height, size) {
+    const padding = 12;
+    return {
+      minX: padding,
+      maxX: Math.max(padding, width - size.width - padding),
+      minY: 10,
+      maxY: Math.max(10, height - size.height - 25)
+    };
+  }
+
+  function chooseSwimTarget(fish, bounds, width, size) {
+    const { minX, maxX, minY, maxY } = bounds;
+    const phase = fish.routeStep++ % 3;
+    const across = (maxX - minX) * (.48 + Math.random() * .44);
+    const left = fish.x - minX < (maxX - minX) / 2;
+    const clampX = (x) => Math.max(minX, Math.min(maxX, x));
+    let x = clampX(left ? minX + across : maxX - across);
+    let y;
+    if (phase === 2) {
+      // En aşağıdaki rota kaya silüetinin arkasından geçer.
+      const preferred = left ? 2 : 0;
+      const [near, other] = [preferred, preferred === 2 ? 0 : 2].map((index) => {
+        const [rockX, , scale] = REEF_ROCKS[index];
+        const center = width * (rockX + 8 * scale) / 1440;
+        const wanted = center - size.width * .5;
+        return { x: clampX(wanted), offset: Math.abs(clampX(wanted) - wanted) / (width * scale / 1440) };
+      });
+      x = near.offset < 37 || near.offset <= other.offset ? near.x : other.x;
+      y = minY + (maxY - minY) * (.96 + Math.random() * .04);
+    } else {
+      y = minY + (maxY - minY) * (phase === 0
+        ? .03 + Math.random() * .24
+        : .40 + Math.random() * .36);
+    }
+    fish.waypoint = { x, y };
   }
 
   function ensureFishPhysicsEntries() {
@@ -555,7 +595,6 @@
     const swimming = state.students.filter((st) => st.present);
     const columns = Math.max(2, Math.min(swimming.length, Math.floor(width / 177)));
     const rows = Math.max(1, Math.ceil(swimming.length / columns));
-    const usableHeight = Math.max(55, height - 235);
 
     swimming.forEach((st, idx) => {
       presentIds.add(st.id);
@@ -565,9 +604,10 @@
         const size = fishSize(st.feeds);
         const row = Math.floor(idx / columns);
         const column = idx % columns;
-        const startX = Math.min(Math.max(18, width - size.width - 26),
-          Math.max(18, 24 + column * (width - 48) / columns + (Math.random() - .5) * 24));
-        const startY = 64 + (row + .15) * usableHeight / rows + Math.random() * 12;
+        const bounds = swimBounds(width, height, size);
+        const depth = rows === 1 ? (idx * .61803398875 + .16) % 1 : (row + .25 + Math.random() * .5) / rows;
+        const startX = bounds.minX + (bounds.maxX - bounds.minX) * (column + .30 + Math.random() * .40) / columns;
+        const startY = bounds.minY + (bounds.maxY - bounds.minY) * depth;
         state.fishBodies.set(st.id, {
           id: st.id,
           x: startX,
@@ -576,6 +616,8 @@
           vy: (Math.random() - 0.5) * 18,
           baseSpeed: speed,
           phase: Math.random() * Math.PI * 2,
+          routeStep: idx % 3,
+          waypoint: null,
           facingRight: dir > 0,
           targetFoodId: null,
           eatAnimUntil: 0,
@@ -694,8 +736,9 @@
 
     const phys = state.fishBodies.get(studentId);
     const { width, height } = getTankMetrics();
-    const targetX = phys ? Math.min(Math.max(70, phys.x + 40), width - 90) : width * 0.5;
-    const targetY = phys ? Math.min(Math.max(95, phys.y + 18), height - 160) : height * 0.45;
+    const size = fishSize(st.feeds);
+    const targetX = phys ? Math.min(Math.max(24, phys.x + size.width * .5), width - 24) : width * .5;
+    const targetY = phys ? Math.min(Math.max(34, phys.y + size.height * .5), height - 36) : height * .45;
 
     const foodLayer = document.getElementById('mmqFoodLayer');
     if (!foodLayer) return;
@@ -705,7 +748,7 @@
       const foodEl = document.createElement('div');
       foodEl.className = 'mmq-food-pellet';
       const fx = Math.min(Math.max(40, targetX + (Math.random() - 0.5) * 44), width - 50);
-      const startY = 58 + Math.random() * 14;
+      const startY = 6 + Math.random() * 12;
       foodEl.style.transform = `translate3d(${fx.toFixed(1)}px, ${startY.toFixed(1)}px, 0)`;
       foodLayer.appendChild(foodEl);
 
@@ -717,6 +760,7 @@
         targetY: targetY,
         vy: 155 + Math.random() * 40,
         consumed: false,
+        expiresAt: performance.now() + 4200,
         el: foodEl
       };
       state.foods.push(foodObj);
@@ -783,7 +827,7 @@
     const { width, height } = getTankMetrics();
     const speedFactor = state.settings.motionMode === 'calm' ? 0.58 : 1.08;
     const panelOffset = state.panelOpen && window.innerWidth > 900 ? 350 : 0;
-    const maxStageX = Math.max(260, width - panelOffset);
+    const maxStageX = width - panelOffset;
 
     // 1. Yem düşüşleri ve çarpışma kontrolü
     for (let i = state.foods.length - 1; i >= 0; i--) {
@@ -814,7 +858,7 @@
       const dy = f.y - fishCenterY;
       const dist = Math.hypot(dx, dy);
 
-      if (dist < 42 || f.y > height - 95) {
+      if (dist < 32 || ts >= f.expiresAt) {
         f.consumed = true;
         if (f.el) f.el.remove();
         state.foods.splice(i, 1);
@@ -843,7 +887,11 @@
         if (targetFood) fish.targetFoodId = targetFood.id;
       }
 
+      const bounds = swimBounds(maxStageX, height, lv);
+      const { minX, maxX, minY, maxY } = bounds;
+
       if (targetFood) {
+        fish.waypoint = null;
         const cx = fish.x + lv.width * 0.5;
         const cy = fish.y + lv.height * 0.5;
         const dx = targetFood.x - cx;
@@ -854,41 +902,29 @@
         fish.vy = (dy / dist) * rushSpeed;
         fish.facingRight = dx >= 0;
       } else {
-        // Doğal sinüzoidal yüzme
-        fish.phase += dt * (state.settings.motionMode === 'calm' ? 1.5 : 2.3);
-        const desiredSpeed = fish.baseSpeed * speedFactor;
-        const dir = fish.vx >= 0 ? 1 : -1;
-        fish.vx = dir * desiredSpeed;
-        fish.vy = Math.sin(fish.phase) * (state.settings.motionMode === 'calm' ? 14 : 26);
-        fish.facingRight = dir > 0;
+        // Yüzey, açık su ve dip arasında değişen, yumuşak geçişli rotalar.
+        fish.phase += dt * 2.2;
+        const goal = fish.waypoint;
+        if (!goal || goal.x > maxX || goal.y > maxY ||
+            Math.hypot(goal.x - fish.x, goal.y - fish.y) < 17) {
+          chooseSwimTarget(fish, bounds, width, lv);
+        }
+        const dx = fish.waypoint.x - fish.x;
+        const dy = fish.waypoint.y - fish.y;
+        const speed = fish.baseSpeed * speedFactor;
+        const dist = Math.max(1, Math.hypot(dx, dy));
+        const turn = Math.min(1, dt * 3.4);
+        fish.vx += (dx / dist * speed - fish.vx) * turn;
+        fish.vy += (dy / dist * speed + Math.sin(fish.phase) * 7 - fish.vy) * turn;
+        if (Math.abs(fish.vx) > 6) fish.facingRight = fish.vx > 0;
       }
 
       fish.x += fish.vx * dt;
       fish.y += fish.vy * dt;
 
-      // Kenar çarpma & yumuşak dönüş
-      const minX = 18;
-      const maxX = Math.max(minX + 60, maxStageX - lv.width - 24);
-      const minY = 74;
-      const maxY = Math.max(minY + 60, height - lv.height - 108);
-
-      if (fish.x <= minX) {
-        fish.x = minX;
-        fish.vx = Math.abs(fish.vx || fish.baseSpeed);
-        fish.facingRight = true;
-      } else if (fish.x >= maxX) {
-        fish.x = maxX;
-        fish.vx = -Math.abs(fish.vx || fish.baseSpeed);
-        fish.facingRight = false;
-      }
-
-      if (fish.y <= minY) {
-        fish.y = minY;
-        fish.vy = Math.abs(fish.vy);
-      } else if (fish.y >= maxY) {
-        fish.y = maxY;
-        fish.vy = -Math.abs(fish.vy);
-      }
+      // Boyut, ekran döndürme veya panel açılınca balığı suyun içinde tut.
+      fish.x = Math.max(minX, Math.min(maxX, fish.x));
+      fish.y = Math.max(minY, Math.min(maxY, fish.y));
 
       if (domEl) {
         const bobScale = fish.eatAnimUntil > ts ? 1.12 : 1;
@@ -1254,8 +1290,7 @@
   // SU ALTI ATMOSFERİ (KABARCIKLAR, MERCANLAR, YOSUNLAR, IŞIK HUZMELERİ)
   // ------------------------------------------------------------------------
   function buildSeaweedAndCoralsSvg() {
-    const plants = [[78,232,1.1],[242,242,.7],[414,239,.88],[959,232,.91],[1210,243,.79],[1391,241,1.09]];
-    const rocks = [[146,240,.92],[502,248,.56],[1116,245,1.18],[1354,251,.59]];
+    const plants = [[78,234,1.27],[248,244,.94],[414,240,1.13],[945,236,1.06],[1210,244,1.04],[1380,241,1.26]];
     return `
       <div class="mmq-seafloor-wrap" aria-hidden="true">
         <svg class="mmq-seafloor-svg" viewBox="0 0 1440 270" preserveAspectRatio="none">
@@ -1263,20 +1298,12 @@
             <linearGradient id="mmqSandGrad" x2="8%" y2="100%"><stop stop-color="#c9e5bd"/><stop offset=".34" stop-color="#d2b77f"/><stop offset="1" stop-color="#826348"/></linearGradient>
             <linearGradient id="mmqReefMist" x2="0" y2="100%"><stop stop-color="#55c0b8" stop-opacity=".53"/><stop offset="1" stop-color="#12737e" stop-opacity="0"/></linearGradient>
             <linearGradient id="mmqKelp" x2="85%" y2="95%"><stop stop-color="#abf4a3"/><stop offset=".43" stop-color="#34bd85"/><stop offset="1" stop-color="#0b6e66"/></linearGradient>
-            <linearGradient id="mmqRock" x2="40%" y2="100%"><stop stop-color="#a2bdce"/><stop offset=".48" stop-color="#5d8792"/><stop offset="1" stop-color="#263c54"/></linearGradient>
             <linearGradient id="mmqCoral" x2="65%" y2="100%"><stop stop-color="#ffd4a5"/><stop offset="1" stop-color="#c95883"/></linearGradient>
           </defs>
           <path d="M0 160Q90 95 187 148T388 153Q503 197 552 126Q597 70 651 145T854 157Q988 102 1129 153T1440 148V270H0Z" fill="url(#mmqReefMist)"/>
           <path d="M0 216Q245 184 468 222T897 218Q1172 193 1440 211V270H0Z" fill="#649789"/>
           <path d="M0 229Q225 208 469 235T949 230Q1220 210 1440 230V270H0Z" fill="url(#mmqSandGrad)"/>
           <g opacity=".32" fill="none" stroke="#fff5d2" stroke-width="2"><path d="M0 241Q210 222 494 248T972 243T1440 243"/><path d="M77 259Q295 245 526 260T1095 254T1422 257"/></g>
-          ${rocks.map(([x,y,k])=>`<g transform="translate(${x} ${y}) scale(${k})">
-            <ellipse cy="4" rx="79" ry="12" fill="#233247" opacity=".32"/>
-            <path d="M-74 2-66-20-42-34-21-31 7-64 49-58 73-24 80 0Q4 12-74 2Z" fill="url(#mmqRock)" stroke="#234e60" stroke-width="2"/>
-            <path d="M-21-31 7-64 49-58 25-40-7-31Z" fill="#c2d8d6" opacity=".54"/>
-            <path d="M25-40 49-58 73-24 50-11 14-8Z" fill="#2e596b" opacity=".56"/>
-            <path d="M-62-17Q-46-32-35-23M-10-26Q6-33 25-28" fill="none" stroke="#63c6a8" stroke-width="5" stroke-linecap="round"/>
-          </g>`).join('')}
           ${plants.map(([x,y,k],i)=>`<g transform="translate(${x} ${y}) scale(${k})"><g class="mmq-seaweed-sway ${i%2?'is-alt':''}" style="animation-delay:-${i*.8}s">
             <path d="M-7 0C-32-29-16-65-34-96C-48-118-39-143-47-163C-9-139-27-116-11-89C4-65 0-22 3 0Z" fill="url(#mmqKelp)"/>
             <path d="M-5 0C18-38-1-64 16-95C28-117 15-139 25-186C49-145 31-114 38-96C47-65 20-31 11 0Z" fill="url(#mmqKelp)"/>
@@ -1287,6 +1314,23 @@
         </svg>
       </div>
     `;
+  }
+
+  function buildForegroundRocksSvg() {
+    return `<div class="mmq-seafloor-wrap mmq-foreground-rocks" aria-hidden="true">
+        <svg class="mmq-seafloor-svg" viewBox="0 0 1440 270" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="mmqRock" x2="40%" y2="100%"><stop stop-color="#a2bdce"/><stop offset=".48" stop-color="#5d8792"/><stop offset="1" stop-color="#263c54"/></linearGradient>
+          </defs>
+          ${REEF_ROCKS.map(([x,y,k])=>`<g class="mmq-front-rock" transform="translate(${x} ${y}) scale(${k})">
+            <ellipse cy="4" rx="79" ry="12" fill="#233247" opacity=".32"/>
+            <path d="M-74 2-66-20-42-34-21-31 7-64 49-58 73-24 80 0Q4 12-74 2Z" fill="url(#mmqRock)" stroke="#234e60" stroke-width="2"/>
+            <path d="M-21-31 7-64 49-58 25-40-7-31Z" fill="#c2d8d6" opacity=".54"/>
+            <path d="M25-40 49-58 73-24 50-11 14-8Z" fill="#2e596b" opacity=".56"/>
+            <path d="M-62-17Q-46-32-35-23M-10-26Q6-33 25-28" fill="none" stroke="#63c6a8" stroke-width="5" stroke-linecap="round"/>
+          </g>`).join('')}
+        </svg>
+      </div>`;
   }
 
   function buildAmbientBubblesHtml() {
@@ -1428,9 +1472,12 @@
         left: 0;
         right: 0;
         bottom: 0;
-        height: clamp(155px, 36vh, 305px);
+        height: min(78%, clamp(170px, 40vh, 345px));
         pointer-events: none;
         z-index: 3;
+      }
+      #${MODAL_ID} .mmq-seafloor-wrap.mmq-foreground-rocks {
+        z-index: 11;
       }
       #${MODAL_ID} .mmq-seafloor-svg {
         width: 100%;
@@ -2188,6 +2235,7 @@
         <div class="mmq-food-layer" id="mmqFoodLayer"></div>
         <div class="mmq-fx-layer" id="mmqFxLayer"></div>
         ${buildSeaweedAndCoralsSvg()}
+        ${buildForegroundRocksSvg()}
       </main>
 
       <div class="mmq-toast" id="mmqAquariumToast" aria-live="polite"></div>
