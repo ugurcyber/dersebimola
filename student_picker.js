@@ -362,7 +362,7 @@
       'E OKUL'
     ];
     for (let i = 0; i < ignoreKeywords.length; i++) {
-      if (upper === ignoreKeywords[i] || upper.includes(ignoreKeywords[i])) {
+      if (upper === ignoreKeywords[i] || (' ' + upper + ' ').includes(' ' + ignoreKeywords[i] + ' ')) {
         return '';
       }
     }
@@ -1502,122 +1502,108 @@
     return state.tesseractPromise;
   }
 
-  // Fotoğrafı gizli Canvas'ta büyütüp gri tonlama + yüksek kontrast (adaptive/Otsu binarization) uygular
+  // Oranı koru ve sert eşikleme ile Türkçe harf noktalarını silme.
   function preprocessImageForTurkishOcr(file) {
-    return new Promise((resolve) => {
-      const objectUrl = URL.createObjectURL(file);
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
       const img = new Image();
       img.onload = () => {
         try {
-          const origW = img.naturalWidth || img.width || 800;
-          const origH = img.naturalHeight || img.height || 600;
-
-          // Küçük/orta fotoğrafları 2x büyüt ki Türkçe noktalı harfler (Ç, Ğ, İ, Ö, Ş, Ü) keskinleşsin
-          let scale = 1.85;
-          if (Math.max(origW, origH) < 1200) scale = 2.25;
-          if (Math.max(origW, origH) > 2400) scale = 1.25;
-
-          const targetW = Math.min(3200, Math.round(origW * scale));
-          const targetH = Math.min(3200, Math.round(origH * scale));
-
+          const longest = Math.max(img.naturalWidth, img.naturalHeight);
+          const scale = Math.min(2.25, 3100 / longest);
           const canvas = document.createElement('canvas');
-          canvas.width = targetW;
-          canvas.height = targetH;
-          const ctx = canvas.getContext('2d', { willReadFrequently: true });
-          if (!ctx) {
-            URL.revokeObjectURL(objectUrl);
-            resolve(file);
-            return;
-          }
-
-          ctx.fillStyle = '#FFFFFF';
-          ctx.fillRect(0, 0, targetW, targetH);
-          ctx.imageSmoothingEnabled = true;
+          canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+          canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
           ctx.imageSmoothingQuality = 'high';
-          ctx.drawImage(img, 0, 0, targetW, targetH);
-
-          const imgData = ctx.getImageData(0, 0, targetW, targetH);
-          const data = imgData.data;
-          const hist = new Array(256).fill(0);
-          const totalPixels = targetW * targetH;
-
-          // 1. Aşama: Gri tonlama ve histogram çıkarma
-          for (let i = 0; i < data.length; i += 4) {
-            const r = data[i];
-            const g = data[i + 1];
-            const b = data[i + 2];
-            const lum = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
-            data[i] = lum;
-            data[i + 1] = lum;
-            data[i + 2] = lum;
-            hist[lum] += 1;
-          }
-
-          // 2. Aşama: Otsu eşik değeri (threshold) hesaplama
-          let sum = 0;
-          for (let t = 0; t < 256; t++) sum += t * hist[t];
-
-          let sumB = 0;
-          let wB = 0;
-          let wF = 0;
-          let varMax = 0;
-          let threshold = 148;
-
-          for (let t = 0; t < 256; t++) {
-            wB += hist[t];
-            if (wB === 0) continue;
-            wF = totalPixels - wB;
-            if (wF === 0) break;
-
-            sumB += t * hist[t];
-            const mB = sumB / wB;
-            const mF = (sum - sumB) / wF;
-            const varBetween = wB * wF * (mB - mF) * (mB - mF);
-            if (varBetween > varMax) {
-              varMax = varBetween;
-              threshold = t;
-            }
-          }
-
-          // Eşik değerini aşırı uçlardan koru ve yumuşak yüksek kontrastlı binarization uygula
-          const safeThreshold = Math.max(105, Math.min(195, threshold));
-          const contrastFactor = 2.35;
-
-          for (let i = 0; i < data.length; i += 4) {
-            const lum = data[i];
-            // Yüksek kontrast + keskin eşikleme
-            let stretched = (lum - safeThreshold) * contrastFactor + 128;
-            let finalVal;
-            if (stretched < 92) {
-              finalVal = 0; // Koyu siyah harf
-            } else if (stretched > 164) {
-              finalVal = 255; // Temiz beyaz arka plan
-            } else {
-              finalVal = Math.max(0, Math.min(255, Math.round(stretched)));
-            }
-            data[i] = finalVal;
-            data[i + 1] = finalVal;
-            data[i + 2] = finalVal;
-            data[i + 3] = 255;
-          }
-
-          ctx.putImageData(imgData, 0, 0);
-          URL.revokeObjectURL(objectUrl);
-
-          canvas.toBlob((blob) => {
-            resolve(blob || canvas.toDataURL('image/png'));
-          }, 'image/png', 1);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas);
         } catch (err) {
-          URL.revokeObjectURL(objectUrl);
-          resolve(file);
+          reject(err);
+        } finally {
+          URL.revokeObjectURL(url);
         }
       };
       img.onerror = () => {
-        URL.revokeObjectURL(objectUrl);
-        resolve(file);
+        URL.revokeObjectURL(url);
+        reject(new Error('Görsel açılamadı.'));
       };
-      img.src = objectUrl;
+      img.src = url;
     });
+  }
+
+  // OCR sözcük koordinatlarından tablo hücrelerini aynı öğrenci satırında birleştir.
+  function extractRosterFromTsv(tsv) {
+    const words = String(tsv || '').split(/\r?\n/).slice(1).map((row) => {
+      const c = row.split('\t');
+      if (c[0] !== '5' || c.length < 12 || !c[11].trim()) return null;
+      return { x: Number(c[6]), y: Number(c[7]) + Number(c[9]) / 2,
+        w: Number(c[8]), h: Number(c[9]), confidence: Number(c[10]), text: c[11].trim() };
+    }).filter((word) => word && word.h > 0 && Number.isFinite(word.y) && word.confidence >= 0);
+    words.sort((a, b) => a.y - b.y || a.x - b.x);
+    const rows = [];
+    for (const word of words) {
+      const last = rows[rows.length - 1];
+      if (last && Math.abs(word.y - last.y) <= Math.max(4, Math.min(word.h, last.h) * 0.55)) {
+        last.words.push(word);
+        last.y += (word.y - last.y) / last.words.length;
+        last.h = Math.max(last.h, word.h);
+      } else rows.push({ y: word.y, h: word.h, words: [word] });
+    }
+
+    const fold = (value) => value.toLocaleLowerCase('tr-TR').normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i').toUpperCase();
+    let xStart = -Infinity;
+    let xEnd = Infinity;
+    let headerY = -Infinity;
+    for (const row of rows) {
+      const ordered = row.words.slice().sort((a, b) => a.x - b.x);
+      const labels = ordered.map((w) => fold(w.text).replace(/[^A-Z]/g, ''));
+      const first = labels.findIndex((label, i) =>
+        (label === 'AD' || label === 'ADI') &&
+        labels.slice(i + 1).some((next) => next === 'SOYAD' || next === 'SOYADI'));
+      if (first < 0) continue;
+      xStart = ordered[first].x - row.h * 1.5;
+      const lastLabel = labels.findIndex((label, i) => i > first &&
+        /^(?:CINSIYET|CINSIYETI|SUBE|SINIF|IMZA|VELI|ACIKLAMA)$/.test(label));
+      if (lastLabel > 0) xEnd = ordered[lastLabel].x - row.h * 0.55;
+      headerY = row.y;
+      break;
+    }
+    const names = [];
+    const seen = new Set();
+    let rejected = 0;
+    let confidenceTotal = 0;
+    const letters = /^[a-zA-ZÇĞİÖŞÜçğıöşü]{2,}$/;
+    const heading = /\b(?:OGRENCI|SOYADI|SOYAD|SINIF|LISTESI|ILKOKULU|ORTAOKULU|MUDURLUGU|TARIH|SAYFA|TOPLAM|CINSIYET|NUMARA|E-OKUL|ACIKLAMA|VELI|IMZA|DONEMI)\b/;
+    for (const row of rows) {
+      const ordered = row.words.sort((a, b) => a.x - b.x);
+      const raw = ordered.map((word) => word.text).join(' ');
+      if (row.y <= headerY || heading.test(fold(raw))) continue;
+      const tokens = ordered.filter((word) => word.x + word.w / 2 >= xStart && word.x + word.w / 2 < xEnd);
+      while (tokens.length && /^[\d\s#().,:–—\-|]+$/.test(tokens[0].text)) tokens.shift();
+      while (tokens.length && /^(?:[\d\s#().,:–—\-|]+|[KE]|Kız|Erkek)$/.test(tokens[tokens.length - 1].text)) tokens.pop();
+      if (!tokens.length) continue;
+      const normalized = tokens.map((word) => word.text.normalize('NFC').replace(/^[|.,:]+|[|.,:]+$/g, ''));
+      const avg = tokens.reduce((sum, word) => sum + word.confidence, 0) / tokens.length;
+      if (tokens.length < 2 || tokens.length > 5 || avg < 59 ||
+          tokens.some((word) => word.confidence < 35) ||
+          normalized.some((word) => !letters.test(word) || /^(.)\1+$/i.test(word)) ||
+          new Set(normalized.map((word) => word.toLocaleLowerCase('tr-TR'))).size < 2) {
+        rejected++;
+        continue;
+      }
+      const name = cleanStudentLine(normalized.join(' '));
+      const key = name.toLocaleLowerCase('tr-TR');
+      if (name && !seen.has(key)) {
+        names.push(name);
+        seen.add(key);
+        confidenceTotal += avg;
+      }
+    }
+    return { names, rejected, confidence: names.length ? confidenceTotal / names.length : 0 };
   }
 
   function setOcrProgressUI(visible, statusText, percent) {
@@ -1637,50 +1623,53 @@
   async function handlePhotoFileSelected(file) {
     if (!file || state.ocrLoading) return;
     state.ocrLoading = true;
-    setOcrProgressUI(true, '🔍 Fotoğraf netleştiriliyor (Türkçe harf kontrastı artırılıyor)...', 10);
+    let worker;
+    const preview = document.getElementById('moliOcrPreview');
+    const draft = document.getElementById('moliOcrDraft');
+    const summary = document.getElementById('moliOcrSummary');
+    preview.hidden = true;
+    draft.value = '';
+    setOcrProgressUI(true, '🔍 Fotoğraf hazırlanıyor…', 10);
 
     try {
-      const [Tesseract, processedImage] = await Promise.all([
-        ensureTesseractLoaded(),
-        preprocessImageForTurkishOcr(file)
+      const [Tesseract, image] = await Promise.all([
+        ensureTesseractLoaded(), preprocessImageForTurkishOcr(file)
       ]);
-      setOcrProgressUI(true, '🔍 Fotoğraftaki Türkçe öğrenci isimleri taranıyor...', 25);
-
-      const result = await Tesseract.recognize(processedImage, 'tur', {
-        logger: (m) => {
-          if (m && typeof m.progress === 'number') {
-            const pct = 22 + Math.round(m.progress * 76);
-            const msg = m.status === 'recognizing text'
-              ? `🔍 Türkçe liste okunuyor... (%${Math.round(m.progress * 100)})`
-              : '🔍 Türkçe dil paketi (tur) hazırlanıyor...';
-            setOcrProgressUI(true, msg, pct);
+      worker = await Tesseract.createWorker('tur', 1, {
+        logger: (progress) => {
+          if (progress.status === 'recognizing text') {
+            setOcrProgressUI(true, '🔍 Türkçe isimler okunuyor…', 25 + progress.progress * 67);
           }
         }
       });
-
-      const rawText = (result && result.data && result.data.text) ? result.data.text : '';
-      const extractedNames = parseStudentTextarea(rawText);
-
-      if (extractedNames.length > 0) {
-        const textarea = document.getElementById('moliPickerTextarea');
-        if (textarea) {
-          textarea.value = extractedNames.join('\n');
+      const scan = async (mode) => {
+        await worker.setParameters({ tessedit_pageseg_mode: mode, user_defined_dpi: '220' });
+        const result = await worker.recognize(image, {}, { text: false, tsv: true });
+        return extractRosterFromTsv(result.data.tsv);
+      };
+      let result = await scan('3');
+      if (result.names.length < 5 || result.rejected >= 3 || result.confidence < 79) {
+        const block = await scan('6');
+        if (block.names.length > result.names.length ||
+            (block.names.length === result.names.length && block.confidence > result.confidence)) {
+          result = block;
         }
-        state.students = extractedNames;
-        state.drawnSet.clear();
-        state.editingIndex = -1;
-        persistStudentsAndRefreshUI(`✅ Fotoğraftan ${extractedNames.length} öğrenci ismi başarıyla aktarıldı!`);
-        setOcrProgressUI(true, `✅ Fotoğraftan ${extractedNames.length} öğrenci ismi Türkçe karakterleriyle aktarıldı!`, 100);
-        setTimeout(() => setOcrProgressUI(false, '', 0), 3400);
-      } else {
-        setOcrProgressUI(true, '⚠️ Fotoğrafta okunaklı isim bulunamadı. Daha net bir fotoğraf deneyin veya elle ekleyin.', 100);
-        setTimeout(() => setOcrProgressUI(false, '', 0), 4200);
       }
+      if (!result.names.length) {
+        setOcrProgressUI(true, 'İsimler güvenle okunamadı. Yalnızca ad-soyad sütununu kırpıp tekrar dene. Mevcut liste değişmedi.', 100);
+        return;
+      }
+      draft.value = result.names.join('\n');
+      summary.textContent = result.names.length + ' isim okundu.' +
+        (result.rejected ? ' ' + result.rejected + ' belirsiz satır atlandı.' : '') +
+        ' Fotoğrafla karşılaştır, eksikleri düzelt ve sonra kaydet.';
+      preview.hidden = false;
+      setOcrProgressUI(false);
     } catch (err) {
-      setOcrProgressUI(true, '⚠️ Fotoğraf okunurken bağlantı hatası oluştu. İsimleri kutuya yapıştırabilirsiniz.', 100);
-      setTimeout(() => setOcrProgressUI(false, '', 0), 4200);
+      setOcrProgressUI(true, 'Fotoğraf okunamadı. Daha net bir JPG/PNG ile tekrar deneyin. Mevcut liste değişmedi.', 100);
     } finally {
       state.ocrLoading = false;
+      if (worker) await worker.terminate().catch(() => {});
     }
   }
 
@@ -2276,6 +2265,16 @@
         color: #475569;
       }
 
+      #${MODAL_ID} #moliOcrPreview[hidden] {
+        display: none;
+      }
+      #${MODAL_ID} #moliOcrPreview { width: 100%; max-width: 86vw; min-width: 0; }
+      #${MODAL_ID} #moliOcrDraft, #${MODAL_ID} #moliOcrConfirm {
+        box-sizing: border-box;
+        max-width: 100%;
+        white-space: normal;
+      }
+      #${MODAL_ID} #moliOcrHeading { margin: 0; }
       /* Toplu Metin Kutusu (Açılır/Her Zaman Rahat Düzenlenir) */
       #${MODAL_ID} .msp-bulk-box {
         display: flex;
@@ -2970,6 +2969,13 @@
             </div>
           </div>
 
+          <section class="msp-bulk-box" id="moliOcrPreview" hidden aria-labelledby="moliOcrHeading">
+            <h4 id="moliOcrHeading">Fotoğraftan Okunan İsimler</h4>
+            <p class="msp-textarea-hint" id="moliOcrSummary" role="status"></p>
+            <textarea id="moliOcrDraft" class="msp-textarea" rows="7" aria-label="Fotoğraftan okunan isimleri düzenle" spellcheck="false"></textarea>
+            <button type="button" class="msp-save-btn" id="moliOcrConfirm">Kontrol ettim, listeyi kaydet</button>
+          </section>
+
           <!-- 3) ÜSTTE HIZLI ➕ YENİ ÖĞRENCİ EKLE KUTUSU -->
           <div class="msp-quick-add-box">
             <input type="text" class="msp-quick-add-input" id="moliPickerQuickAddInput" placeholder="Yeni öğrenci adı yazın..." aria-label="Yeni Öğrenci Adı">
@@ -3149,6 +3155,20 @@
     if (saveBtn) {
       saveBtn.addEventListener('click', () => saveStudentsToStorage(true));
     }
+
+    document.getElementById('moliOcrConfirm').addEventListener('click', () => {
+      const draft = document.getElementById('moliOcrDraft');
+      const parsed = parseStudentTextarea(draft.value);
+      if (!parsed.length) {
+        document.getElementById('moliOcrSummary').textContent = 'Kaydetmek için en az bir öğrenci adı yaz.';
+        return;
+      }
+      state.students = parsed;
+      state.editingIndex = -1;
+      persistStudentsAndRefreshUI('✅ ' + parsed.length + ' isim kaydedildi.');
+      document.getElementById('moliOcrPreview').hidden = true;
+      setOcrProgressUI(true, parsed.length + ' isim kaydedildi.', 100);
+    });
 
     // 4) Tahtaya Aktar / İçe Aktar butonları
     const copySyncBtn = document.getElementById('moliPickerCopySyncBtn');
