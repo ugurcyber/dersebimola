@@ -57,6 +57,8 @@
     students: [],
     archivedStudents: [],
     linkedRoster: false,
+    trackerOrder: "roster",
+    trackerQuery: "",
     fishBodies: new Map(), // id -> physics state
     foods: [], // { id, targetId, x, y, targetY, speed, color, el }
     particles: [],
@@ -118,6 +120,20 @@
     return EVOLUTION_LEVELS[0];
   }
 
+  function fishSize(feeds) {
+    const stage = getLevelInfo(feeds);
+    const next = EVOLUTION_LEVELS[stage.level];
+    const scale = next ? (feeds - stage.minFeeds) / (next.minFeeds - stage.minFeeds) * 0.60 : 0;
+    return {
+      width: Math.round(stage.width + (next ? (next.width - stage.width) * scale : 0)),
+      height: Math.round(stage.height + (next ? (next.height - stage.height) * scale : 0))
+    };
+  }
+
+  function pendingRewards(student) {
+    return Math.max(0, getLevelInfo(student.feeds).level - 1 - (student.claimedRewards || 0));
+  }
+
   function makeId(name, idx) {
     const slug = String(name || 'ogr')
       .toLocaleLowerCase('tr-TR')
@@ -169,6 +185,7 @@
       id: st.id || makeId(st.name, idx),
       name: st.name.trim(),
       feeds: Math.max(0, parseInt(st.feeds, 10) || 0),
+      claimedRewards: Math.min(Math.max(0, parseInt(st.claimedRewards, 10) || 0), getLevelInfo(st.feeds).level - 1),
       present: st.present !== false,
       photo: typeof st.photo === 'string' ? st.photo : '',
       colorIdx: typeof st.colorIdx === 'number' ? st.colorIdx : (idx % AVATAR_COLORS.length)
@@ -223,19 +240,34 @@
   // ------------------------------------------------------------------------
   // 5 SEVİYELİ BALIK SVG TASARIMLARI (KUYRUK AYRI SALLANIR, YÜZÜ NEŞELİ)
   // ------------------------------------------------------------------------
+  function buildFishPaint() {
+    const palettes = [...AVATAR_COLORS, ['#ffae5c', '#bd481a'], ['#6eeafa', '#1969a1'], ['#ffdf60', '#a65b16'], ['#95ecff', '#186cc0']];
+    return `<svg class="mmq-paint-bank" width="0" height="0" aria-hidden="true"><defs>
+      ${palettes.map(([light, dark], i) => `
+        <radialGradient id="mmqBodyPaint${i}" cx="38%" cy="23%" r="78%">
+          <stop stop-color="#fff9f4"/><stop offset=".34" stop-color="${light}"/><stop offset=".76" stop-color="${light}"/><stop offset="1" stop-color="${dark}"/>
+        </radialGradient>
+        <linearGradient id="mmqFinPaint${i}" x2="35%" y2="100%">
+          <stop stop-color="${light}"/><stop offset="1" stop-color="${dark}"/>
+        </linearGradient>`).join('')}
+    </defs></svg>`;
+  }
+
   function buildFishSvg(levelInfo, colorIdx) {
     const lv = levelInfo.level;
-    const palette = AVATAR_COLORS[colorIdx % AVATAR_COLORS.length];
+    const paint = lv === 1 ? colorIdx % AVATAR_COLORS.length : AVATAR_COLORS.length + lv - 2;
+    const bodyPaint = `url(#mmqBodyPaint${paint})`;
+    const finPaint = `url(#mmqFinPaint${paint})`;
 
     if (lv === 1) {
       // Seviye 1: Minik Yavru Balık
       return `
         <svg class="mmq-fish-svg" viewBox="0 0 130 90" aria-hidden="true">
           <g class="mmq-fish-tail">
-            <path d="M28 45 L4 24 Q11 45 4 66 Z" fill="${palette[1]}" stroke="#0F172A" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M28 45 L4 24 Q11 45 4 66 Z" fill="${finPaint}" stroke="#0F172A" stroke-width="2.5" stroke-linejoin="round"/>
           </g>
-          <path d="M58 18 Q72 6 82 22 Z" fill="${palette[0]}" stroke="#0F172A" stroke-width="2.2"/>
-          <ellipse cx="70" cy="46" rx="44" ry="27" fill="${palette[0]}" stroke="#0F172A" stroke-width="2.8"/>
+          <path d="M58 18 Q72 6 82 22 Z" fill="${finPaint}" stroke="#0F172A" stroke-width="2.2"/>
+          <ellipse cx="70" cy="46" rx="44" ry="27" fill="${bodyPaint}" stroke="#0F172A" stroke-width="2.8"/>
           <ellipse cx="72" cy="39" rx="34" ry="14" fill="rgba(255,255,255,0.22)"/>
           <circle cx="98" cy="39" r="6.5" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
           <circle cx="100" cy="39" r="3" fill="#0F172A"/>
@@ -250,12 +282,12 @@
       return `
         <svg class="mmq-fish-svg" viewBox="0 0 140 96" aria-hidden="true">
           <g class="mmq-fish-tail">
-            <path d="M32 48 L6 23 Q15 48 6 73 Z" fill="#EA580C" stroke="#0F172A" stroke-width="2.6" stroke-linejoin="round"/>
+            <path d="M32 48 L6 23 Q15 48 6 73 Z" fill="${finPaint}" stroke="#0F172A" stroke-width="2.6" stroke-linejoin="round"/>
             <path d="M12 31 L12 65" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
           </g>
           <path d="M54 20 Q72 4 92 22 Z" fill="#FB923C" stroke="#0F172A" stroke-width="2.4"/>
           <path d="M58 74 Q72 88 86 74 Z" fill="#EA580C" stroke="#0F172A" stroke-width="2.2"/>
-          <ellipse cx="76" cy="48" rx="48" ry="30" fill="#F97316" stroke="#0F172A" stroke-width="2.8"/>
+          <ellipse cx="76" cy="48" rx="48" ry="30" fill="${bodyPaint}" stroke="#0F172A" stroke-width="2.8"/>
           <path d="M52 21 Q46 48 52 75" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round"/>
           <path d="M88 20 Q83 48 88 76" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/>
           <circle cx="108" cy="40" r="7" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.2"/>
@@ -271,11 +303,11 @@
       return `
         <svg class="mmq-fish-svg" viewBox="0 0 154 114" aria-hidden="true">
           <g class="mmq-fish-tail">
-            <path d="M34 57 L6 28 Q18 57 6 86 Z" fill="#EC4899" stroke="#0F172A" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M34 57 L6 28 Q18 57 6 86 Z" fill="${finPaint}" stroke="#0F172A" stroke-width="2.5" stroke-linejoin="round"/>
           </g>
           <path d="M58 28 Q76 -2 108 16 Q96 34 86 30 Z" fill="#F472B6" stroke="#0F172A" stroke-width="2.4" stroke-linejoin="round"/>
           <path d="M58 86 Q76 116 108 98 Q96 80 86 84 Z" fill="#A855F7" stroke="#0F172A" stroke-width="2.4" stroke-linejoin="round"/>
-          <path d="M32 57 Q74 14 128 57 Q74 100 32 57 Z" fill="#38BDF8" stroke="#0F172A" stroke-width="2.8" stroke-linejoin="round"/>
+          <path d="M32 57 Q74 14 128 57 Q74 100 32 57 Z" fill="${bodyPaint}" stroke="#0F172A" stroke-width="2.8" stroke-linejoin="round"/>
           <path d="M62 28 Q56 57 62 86" fill="none" stroke="#FEF08A" stroke-width="6.5" stroke-linecap="round"/>
           <path d="M88 26 Q83 57 88 88" fill="none" stroke="#EC4899" stroke-width="5.5" stroke-linecap="round"/>
           <circle cx="110" cy="50" r="7" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
@@ -291,11 +323,11 @@
       return `
         <svg class="mmq-fish-svg" viewBox="0 0 166 118" aria-hidden="true">
           <g class="mmq-fish-tail">
-            <path d="M36 62 L6 30 Q18 62 6 94 Z" fill="#D97706" stroke="#0F172A" stroke-width="2.8" stroke-linejoin="round"/>
+            <path d="M36 62 L6 30 Q18 62 6 94 Z" fill="${finPaint}" stroke="#0F172A" stroke-width="2.8" stroke-linejoin="round"/>
             <path d="M24 44 L10 62 L24 80" fill="none" stroke="#FEF08A" stroke-width="3.5" stroke-linecap="round"/>
           </g>
           <path d="M60 32 Q80 12 104 32 Z" fill="#F59E0B" stroke="#0F172A" stroke-width="2.4"/>
-          <ellipse cx="86" cy="64" rx="55" ry="33" fill="#FBBF24" stroke="#0F172A" stroke-width="3"/>
+          <ellipse cx="86" cy="64" rx="55" ry="33" fill="${bodyPaint}" stroke="#0F172A" stroke-width="3"/>
           <ellipse cx="88" cy="54" rx="44" ry="18" fill="#FEF08A" opacity="0.55"/>
           <!-- Altın Taç -->
           <path d="M68 32 L72 13 L84 24 L94 10 L104 24 L115 13 L118 32 Z" fill="#FACC15" stroke="#92400E" stroke-width="2.4" stroke-linejoin="round"/>
@@ -312,10 +344,10 @@
     return `
       <svg class="mmq-fish-svg" viewBox="0 0 186 126" aria-hidden="true">
         <g class="mmq-fish-tail">
-          <path d="M36 66 L6 38 Q22 64 18 66 Q22 68 6 94 Z" fill="#0284C7" stroke="#0F172A" stroke-width="2.8" stroke-linejoin="round"/>
+          <path d="M36 66 L6 38 Q22 64 18 66 Q22 68 6 94 Z" fill="${finPaint}" stroke="#0F172A" stroke-width="2.8" stroke-linejoin="round"/>
         </g>
         <path d="M74 34 Q88 8 106 28 Q98 38 92 36 Z" fill="#0EA5E9" stroke="#0F172A" stroke-width="2.5"/>
-        <path d="M32 66 Q50 28 112 30 Q154 32 174 62 Q178 72 162 76 Q142 78 134 86 Q88 102 32 66 Z" fill="#38BDF8" stroke="#0F172A" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M32 66 Q50 28 112 30 Q154 32 174 62 Q178 72 162 76 Q142 78 134 86 Q88 102 32 66 Z" fill="${bodyPaint}" stroke="#0F172A" stroke-width="3" stroke-linejoin="round"/>
         <path d="M52 72 Q96 92 146 74 Q122 88 80 86 Z" fill="#E0F2FE"/>
         <!-- Parıltı Yıldızları -->
         <polygon points="104,14 107,21 114,22 109,27 110,34 104,30 98,34 99,27 94,22 101,21" fill="#FDE047" stroke="#D97706" stroke-width="1.2"/>
@@ -510,17 +542,22 @@
   function ensureFishPhysicsEntries() {
     const { width, height } = getTankMetrics();
     const presentIds = new Set();
-    const minY = 78;
-    const maxY = Math.max(minY + 120, height - 150);
+    const swimming = state.students.filter((st) => st.present);
+    const columns = Math.max(2, Math.min(swimming.length, Math.floor(width / 177)));
+    const rows = Math.max(1, Math.ceil(swimming.length / columns));
+    const usableHeight = Math.max(55, height - 235);
 
-    state.students.forEach((st, idx) => {
-      if (!st.present) return;
+    swimming.forEach((st, idx) => {
       presentIds.add(st.id);
       if (!state.fishBodies.has(st.id)) {
         const dir = idx % 2 === 0 ? 1 : -1;
         const speed = 48 + Math.random() * 44;
-        const startX = 90 + Math.random() * Math.max(120, width - 240);
-        const startY = minY + Math.random() * Math.max(60, maxY - minY);
+        const size = fishSize(st.feeds);
+        const row = Math.floor(idx / columns);
+        const column = idx % columns;
+        const startX = Math.min(Math.max(18, width - size.width - 26),
+          Math.max(18, 24 + column * (width - 48) / columns + (Math.random() - .5) * 24));
+        const startY = 64 + (row + .15) * usableHeight / rows + Math.random() * 12;
         state.fishBodies.set(st.id, {
           id: st.id,
           x: startX,
@@ -553,6 +590,7 @@
 
     layer.innerHTML = presentStudents.map((st) => {
       const lv = getLevelInfo(st.feeds);
+      const size = fishSize(st.feeds);
       const colors = AVATAR_COLORS[st.colorIdx % AVATAR_COLORS.length];
       const phys = state.fishBodies.get(st.id);
       const facingClass = phys && !phys.facingRight ? 'is-facing-left' : 'is-facing-right';
@@ -565,7 +603,7 @@
         <button type="button"
                 class="mmq-fish-entity lv-${lv.level} ${facingClass} ${state.settings.showNames ? '' : 'hide-names'}"
                 data-fish-id="${escapeHtml(st.id)}"
-                style="width:${lv.width}px;height:${lv.height}px;transform:translate3d(${phys ? phys.x.toFixed(1) : 100}px,${phys ? phys.y.toFixed(1) : 150}px,0);"
+                style="width:${size.width}px;height:${size.height}px;transform:translate3d(${phys ? phys.x.toFixed(1) : 100}px,${phys ? phys.y.toFixed(1) : 150}px,0);"
                 title="${escapeHtml(st.name)} — ${escapeHtml(lv.name)} (${st.feeds} yem). Tıklayıp besle!">
           <div class="mmq-fish-sprite-flip">
             ${buildFishSvg(lv, st.colorIdx)}
@@ -575,7 +613,7 @@
           </div>
           <div class="mmq-fish-label">
             <span class="mmq-fish-name">${escapeHtml(getShortName(st.name))}</span>
-            <span class="mmq-fish-lvl-star">${lv.icon} Lv.${lv.level}</span>
+            <span class="mmq-fish-lvl-star">${lv.icon} S${lv.level}</span><span class="mmq-fish-feed">${st.feeds} yem</span>
           </div>
         </button>
       `;
@@ -600,15 +638,18 @@
     }
     const lv = getLevelInfo(student.feeds);
     el.className = `mmq-fish-entity lv-${lv.level} ${el.classList.contains('is-facing-left') ? 'is-facing-left' : 'is-facing-right'} ${state.settings.showNames ? '' : 'hide-names'}`;
-    el.style.width = `${lv.width}px`;
-    el.style.height = `${lv.height}px`;
+    const size = fishSize(student.feeds);
+    el.style.width = `${size.width}px`;
+    el.style.height = `${size.height}px`;
     el.title = `${student.name} — ${lv.name} (${student.feeds} yem). Tıklayıp besle!`;
 
     const flipWrap = el.querySelector('.mmq-fish-sprite-flip');
     if (flipWrap) flipWrap.innerHTML = buildFishSvg(lv, student.colorIdx);
 
     const badge = el.querySelector('.mmq-fish-lvl-star');
-    if (badge) badge.textContent = `${lv.icon} Lv.${lv.level}`;
+    if (badge) badge.textContent = `${lv.icon} S${lv.level}`;
+    const counter = el.querySelector('.mmq-fish-feed');
+    if (counter) counter.textContent = `${student.feeds} yem`;
   }
 
   function spawnSparklesAt(x, y, isLevelUp) {
@@ -748,7 +789,7 @@
         continue;
       }
 
-      const lv = getLevelInfo(st.feeds);
+      const lv = fishSize(st.feeds);
       const fishCenterX = fish.x + lv.width * 0.5;
       const fishCenterY = fish.y + lv.height * 0.5;
       const dx = f.x - fishCenterX;
@@ -770,7 +811,7 @@
       if (!st.present) return;
       const fish = state.fishBodies.get(st.id);
       if (!fish) return;
-      const lv = getLevelInfo(st.feeds);
+      const lv = fishSize(st.feeds);
       const domEl = document.querySelector(`#mmqFishLayer .mmq-fish-entity[data-fish-id="${CSS.escape(st.id)}"]`);
 
       // Hedef yem var mı?
@@ -1004,13 +1045,26 @@
     document.getElementById('mmqLinkedList').hidden = !state.linkedRoster;
 
     if (!state.students.length) {
+      document.getElementById('mmqTrackingSummary').textContent = '0 öğrenci · 0 yem';
       listEl.innerHTML = state.linkedRoster
         ? '<div class="mmq-empty-note">Sınıf listesi boş. Sınıf Listesini Düzenle düğmesinden öğrenci ekleyin.</div>'
         : '<div class="mmq-empty-note">Henüz öğrenci yok. Yukarıdan yeni öğrenci ekleyin.</div>';
       return;
     }
 
-    listEl.innerHTML = state.students.map((st) => {
+    const total = state.students.reduce((sum, st) => sum + st.feeds, 0);
+    const rewards = state.students.reduce((sum, st) => sum + pendingRewards(st), 0);
+    document.getElementById('mmqTrackingSummary').textContent = `${state.students.length} öğrenci · ${total} toplam yem` +
+      (rewards ? ` · ${rewards} ödül bekliyor` : '');
+    const query = state.trackerQuery.trim().toLocaleLowerCase('tr-TR');
+    const students = state.students.filter((st) => !query || st.name.toLocaleLowerCase('tr-TR').includes(query));
+    if (state.trackerOrder === 'feeds') students.sort((a, b) => b.feeds - a.feeds);
+    if (state.trackerOrder === 'rewards') students.sort((a, b) => pendingRewards(b) - pendingRewards(a) || b.feeds - a.feeds);
+    if (!students.length) {
+      listEl.innerHTML = '<div class="mmq-empty-note">Bu isimle öğrenci bulunamadı.</div>';
+      return;
+    }
+    listEl.innerHTML = students.map((st) => {
       const lv = getLevelInfo(st.feeds);
       const colors = AVATAR_COLORS[st.colorIdx % AVATAR_COLORS.length];
       const thumb = st.photo
@@ -1023,7 +1077,7 @@
             <div class="mmq-row-avatar">${thumb}</div>
             <div class="mmq-row-meta">
               <div class="mmq-row-name">${escapeHtml(st.name)}</div>
-              <div class="mmq-row-sub">${lv.icon} Lv.${lv.level} • ${st.feeds} yem</div>
+              <div class="mmq-row-sub">${lv.icon} Seviye ${lv.level} / 5</div>
             </div>
             <button type="button"
                     class="mmq-presence-toggle ${st.present ? 'is-on' : 'is-off'}"
@@ -1033,6 +1087,12 @@
               ${st.present ? 'Akvaryumda' : 'Beklemede'}
             </button>
           </div>
+          <div class="mmq-growth-readout">
+            <strong>${st.feeds} <small>yem</small></strong>
+            <span>${EVOLUTION_LEVELS[lv.level] ? `Sonraki aşamaya ${EVOLUTION_LEVELS[lv.level].minFeeds - st.feeds} yem` : 'Son aşamaya ulaştı'}</span>
+          </div>
+          <progress class="mmq-growth-progress" max="${EVOLUTION_LEVELS[lv.level]?.minFeeds || lv.minFeeds}" value="${st.feeds}" aria-label="Sonraki büyüme aşamasına yem ilerlemesi"></progress>
+          ${pendingRewards(st) ? `<button type="button" class="mmq-row-btn mmq-reward" data-action="reward" data-id="${escapeHtml(st.id)}">🎁 ${pendingRewards(st)} ödül bekliyor · Ödül verdim</button>` : ''}
           <div class="mmq-row-actions">
             <button type="button" class="mmq-row-btn is-photo" data-action="photo" data-id="${escapeHtml(st.id)}">📷 Fotoğraf</button>
             <button type="button" class="mmq-row-btn is-feed" data-action="feed" data-id="${escapeHtml(st.id)}">🍤 +1 Yem</button>
@@ -1060,6 +1120,18 @@
           triggerPhotoUpload(id);
         } else if (action === 'feed') {
           feedStudent(id, 1);
+        } else if (action === 'reward') {
+          const st = state.students.find((s) => s.id === id);
+          if (!st || !pendingRewards(st)) return;
+          const before = st.claimedRewards || 0;
+          st.claimedRewards = before + 1;
+          if (!saveStudentsData()) {
+            st.claimedRewards = before;
+            showToast('Ödül kaydedilemedi. Tarayıcı depolamasını kontrol edin.', false);
+            return;
+          }
+          renderSidePanelList();
+          showToast(`🎁 ${st.name} için ödül verildi olarak işaretlendi.`, false);
         } else if (action === 'delete' && !state.linkedRoster) {
           const st = state.students.find((s) => s.id === id);
           if (st && window.confirm(`${st.name} listeden çıkarılsın mı?`)) {
@@ -1075,6 +1147,7 @@
 
   function toggleSidePanel(forceState) {
     state.panelOpen = typeof forceState === 'boolean' ? forceState : !state.panelOpen;
+    document.getElementById(MODAL_ID)?.classList.toggle('is-tracking', state.panelOpen);
     const panel = document.getElementById('mmqSidePanel');
     const btn = document.getElementById('mmqTogglePanelBtn');
     if (panel) panel.classList.toggle('is-open', state.panelOpen);
@@ -1163,49 +1236,36 @@
   // SU ALTI ATMOSFERİ (KABARCIKLAR, MERCANLAR, YOSUNLAR, IŞIK HUZMELERİ)
   // ------------------------------------------------------------------------
   function buildSeaweedAndCoralsSvg() {
+    const plants = [[78,232,1.1],[242,242,.7],[414,239,.88],[959,232,.91],[1210,243,.79],[1391,241,1.09]];
+    const rocks = [[146,240,.92],[502,248,.56],[1116,245,1.18],[1354,251,.59]];
     return `
       <div class="mmq-seafloor-wrap" aria-hidden="true">
-        <svg class="mmq-seafloor-svg" viewBox="0 0 1440 210" preserveAspectRatio="none">
+        <svg class="mmq-seafloor-svg" viewBox="0 0 1440 270" preserveAspectRatio="none">
           <defs>
-            <linearGradient id="mmqSandGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#FDE68A" stop-opacity="0.92"/>
-              <stop offset="100%" stop-color="#D97706" stop-opacity="0.96"/>
-            </linearGradient>
+            <linearGradient id="mmqSandGrad" x2="8%" y2="100%"><stop stop-color="#c9e5bd"/><stop offset=".34" stop-color="#d2b77f"/><stop offset="1" stop-color="#826348"/></linearGradient>
+            <linearGradient id="mmqReefMist" x2="0" y2="100%"><stop stop-color="#55c0b8" stop-opacity=".53"/><stop offset="1" stop-color="#12737e" stop-opacity="0"/></linearGradient>
+            <linearGradient id="mmqKelp" x2="85%" y2="95%"><stop stop-color="#abf4a3"/><stop offset=".43" stop-color="#34bd85"/><stop offset="1" stop-color="#0b6e66"/></linearGradient>
+            <linearGradient id="mmqRock" x2="40%" y2="100%"><stop stop-color="#a2bdce"/><stop offset=".48" stop-color="#5d8792"/><stop offset="1" stop-color="#263c54"/></linearGradient>
+            <linearGradient id="mmqCoral" x2="65%" y2="100%"><stop stop-color="#ffd4a5"/><stop offset="1" stop-color="#c95883"/></linearGradient>
           </defs>
-          <!-- Arka Kum Tepesi -->
-          <path d="M0 165 Q240 120 490 155 T980 148 T1440 162 L1440 210 L0 210 Z" fill="#F59E0B" opacity="0.45"/>
-          <!-- Ön Kum Zemini -->
-          <path d="M0 172 Q310 145 640 176 T1150 158 T1440 174 L1440 210 L0 210 Z" fill="url(#mmqSandGrad)"/>
-          <!-- Renkli Mercanlar -->
-          <g transform="translate(86, 128)">
-            <path d="M22 52 C14 34 6 24 12 10 C18 2 24 12 24 26 C28 8 36 -2 44 6 C48 16 38 28 38 36 C46 22 58 22 56 34 C54 44 42 46 38 52 Z" fill="#FB7185" stroke="#9F1239" stroke-width="2"/>
-          </g>
-          <g transform="translate(460, 134)">
-            <path d="M18 46 C10 30 4 16 14 8 C22 4 26 20 28 28 C34 10 46 6 50 16 C52 26 42 36 38 46 Z" fill="#F472B6" stroke="#9D174D" stroke-width="2"/>
-          </g>
-          <g transform="translate(940, 126)">
-            <path d="M26 54 C14 36 2 24 12 10 C20 2 28 16 30 28 C36 6 48 -2 54 10 C58 20 44 32 42 40 C52 26 66 28 62 40 C58 50 44 50 40 54 Z" fill="#FB923C" stroke="#9A3412" stroke-width="2"/>
-          </g>
-          <g transform="translate(1285, 132)">
-            <ellipse cx="22" cy="40" rx="18" ry="12" fill="#A78BFA" stroke="#5B21B6" stroke-width="2"/>
-            <ellipse cx="42" cy="36" rx="14" ry="15" fill="#C084FC" stroke="#5B21B6" stroke-width="2"/>
-          </g>
-          <!-- Sallanan Yosunlar -->
-          <g class="mmq-seaweed-sway" style="transform-origin: 48px 185px;">
-            <path d="M48 185 Q34 140 52 105 Q64 78 46 46 Q68 78 58 112 Q46 146 58 185 Z" fill="#10B981" stroke="#065F46" stroke-width="2"/>
-          </g>
-          <g class="mmq-seaweed-sway is-alt" style="transform-origin: 185px 188px;">
-            <path d="M185 188 Q200 144 182 110 Q170 84 188 54 Q164 88 176 122 Q188 154 176 188 Z" fill="#059669" stroke="#064E3B" stroke-width="2"/>
-          </g>
-          <g class="mmq-seaweed-sway" style="transform-origin: 730px 188px;">
-            <path d="M730 188 Q716 146 734 114 Q744 92 728 64 Q748 94 738 124 Q728 156 738 188 Z" fill="#34D399" stroke="#065F46" stroke-width="2"/>
-          </g>
-          <g class="mmq-seaweed-sway is-alt" style="transform-origin: 1150px 186px;">
-            <path d="M1150 186 Q1166 138 1148 102 Q1136 74 1154 44 Q1128 78 1142 114 Q1154 148 1142 186 Z" fill="#10B981" stroke="#065F46" stroke-width="2"/>
-          </g>
-          <g class="mmq-seaweed-sway" style="transform-origin: 1382px 185px;">
-            <path d="M1382 185 Q1368 142 1384 108 Q1394 82 1378 52 Q1400 84 1390 116 Q1378 150 1390 185 Z" fill="#059669" stroke="#064E3B" stroke-width="2"/>
-          </g>
+          <path d="M0 160Q90 95 187 148T388 153Q503 197 552 126Q597 70 651 145T854 157Q988 102 1129 153T1440 148V270H0Z" fill="url(#mmqReefMist)"/>
+          <path d="M0 216Q245 184 468 222T897 218Q1172 193 1440 211V270H0Z" fill="#649789"/>
+          <path d="M0 229Q225 208 469 235T949 230Q1220 210 1440 230V270H0Z" fill="url(#mmqSandGrad)"/>
+          <g opacity=".32" fill="none" stroke="#fff5d2" stroke-width="2"><path d="M0 241Q210 222 494 248T972 243T1440 243"/><path d="M77 259Q295 245 526 260T1095 254T1422 257"/></g>
+          ${rocks.map(([x,y,k])=>`<g transform="translate(${x} ${y}) scale(${k})">
+            <ellipse cy="4" rx="79" ry="12" fill="#233247" opacity=".32"/>
+            <path d="M-74 2-66-20-42-34-21-31 7-64 49-58 73-24 80 0Q4 12-74 2Z" fill="url(#mmqRock)" stroke="#234e60" stroke-width="2"/>
+            <path d="M-21-31 7-64 49-58 25-40-7-31Z" fill="#c2d8d6" opacity=".54"/>
+            <path d="M25-40 49-58 73-24 50-11 14-8Z" fill="#2e596b" opacity=".56"/>
+            <path d="M-62-17Q-46-32-35-23M-10-26Q6-33 25-28" fill="none" stroke="#63c6a8" stroke-width="5" stroke-linecap="round"/>
+          </g>`).join('')}
+          ${plants.map(([x,y,k],i)=>`<g transform="translate(${x} ${y}) scale(${k})"><g class="mmq-seaweed-sway ${i%2?'is-alt':''}" style="animation-delay:-${i*.8}s">
+            <path d="M-7 0C-32-29-16-65-34-96C-48-118-39-143-47-163C-9-139-27-116-11-89C4-65 0-22 3 0Z" fill="url(#mmqKelp)"/>
+            <path d="M-5 0C18-38-1-64 16-95C28-117 15-139 25-186C49-145 31-114 38-96C47-65 20-31 11 0Z" fill="url(#mmqKelp)"/>
+            <path d="M6 0C20-32 46-39 50-75C52-97 64-101 70-123C87-85 63-62 57-45C48-19 32-14 21 0Z" fill="url(#mmqKelp)"/>
+            <path d="M15-15Q35-70 28-139M-6-14Q-16-59-19-93" fill="none" stroke="#ebffcd" opacity=".49" stroke-width="2" stroke-linecap="round"/>
+          </g></g>`).join('')}
+          ${[[337,237],[805,244],[1295,244]].map(([x,y],i)=>`<g transform="translate(${x} ${y}) scale(${i===1?.65:1})"><path d="M0 2C-6-19-24-21-22-40C-21-48-9-48-5-26C-8-47-1-63 6-51L10-26C17-42 30-47 32-34C29-21 20-10 15 3Z" fill="url(#mmqCoral)" stroke="#a84e69" stroke-width="2"/></g>`).join('')}
         </svg>
       </div>
     `;
@@ -1283,7 +1343,7 @@
         width: 100vw;
         height: 100dvh;
         overflow: hidden;
-        background: linear-gradient(180deg, #38BDF8 0%, #0284C7 28%, #0369A1 65%, #0C4A6E 100%);
+        background: radial-gradient(ellipse at 52% -5%, #78ebdf 0%, transparent 48%), linear-gradient(180deg,#14798d 0%,#155a83 38%,#0e355c 78%,#082744 100%);
         font-family: 'Nunito', 'Fredoka', sans-serif;
         user-select: none;
         -webkit-user-select: none;
@@ -1350,7 +1410,7 @@
         left: 0;
         right: 0;
         bottom: 0;
-        height: 185px;
+        height: clamp(155px, 36vh, 305px);
         pointer-events: none;
         z-index: 3;
       }
@@ -1360,6 +1420,8 @@
         display: block;
       }
       #${MODAL_ID} .mmq-seaweed-sway {
+        transform-box: fill-box;
+        transform-origin: center bottom;
         animation: mmqSeaweed 4.8s ease-in-out infinite alternate;
       }
       #${MODAL_ID} .mmq-seaweed-sway.is-alt {
@@ -1474,6 +1536,27 @@
         z-index: 14;
       }
 
+      #${MODAL_ID} .mmq-paint-bank { position:absolute; pointer-events:none; }
+      #${MODAL_ID} .mmq-tracker-controls { padding: 7px 12px; background:#e8f5f6; color:#122b41; }
+      #${MODAL_ID} .mmq-tracker-controls p { margin:0 0 5px; font-size:.83rem; font-weight:800; }
+      #${MODAL_ID} .mmq-tracker-fields { display:flex; gap:5px; }
+      #${MODAL_ID} .mmq-tracker-fields select { max-width:49%; border:1px solid #8dabb9; border-radius:10px; padding:4px; background:#fff; color:#123148; font:inherit; font-size:.8rem; }
+      #${MODAL_ID} .mmq-growth-readout { display:flex; justify-content:space-between; align-items:center; gap:7px; color:#164e63; }
+      #${MODAL_ID} .mmq-growth-readout strong { font-size:1.3rem; white-space:nowrap; font-variant-numeric:tabular-nums; }
+      #${MODAL_ID} .mmq-growth-readout span { font-size:.78rem; text-align:right; }
+      #${MODAL_ID} .mmq-growth-progress { height:8px; width:100%; accent-color:#137e7a; }
+      #${MODAL_ID} .mmq-row-btn.mmq-reward { background:#fff0bc; border-color:#d7aa4d; color:#633806; min-height:36px; }
+      #${MODAL_ID} .mmq-fish-feed { color:#bff7f3; font-weight:900; font-variant-numeric:tabular-nums; }
+      @media (prefers-reduced-motion: reduce) {
+        #${MODAL_ID} .mmq-seaweed-sway, #${MODAL_ID} .mmq-ambient-bubble, #${MODAL_ID} .mmq-beam, #${MODAL_ID} .mmq-fish-tail { animation:none; }
+        #${MODAL_ID} .mmq-fish-entity { transition:none; }
+      }
+      body.mmq-aquarium-active #moli-floating-kura-fab { visibility:hidden !important; }
+      #${MODAL_ID}.is-tracking .mmq-round-timer-dock { visibility:hidden; }
+      #${MODAL_ID} .mmq-tracker-fields input { min-height:36px; }
+      @media (max-width: 768px) {
+        #${MODAL_ID} .mmq-side-panel { top:72px; bottom:73px; width:min(355px,calc(100vw - 12px)); }
+      }
       /* Yüzen Öğrenci Balığı */
       #${MODAL_ID} .mmq-fish-entity {
         position: absolute;
@@ -1490,7 +1573,8 @@
         transform-origin: center center;
         will-change: transform;
         touch-action: manipulation;
-        filter: drop-shadow(0 8px 14px rgba(15, 23, 42, 0.28));
+        filter: drop-shadow(0 5px 8px rgba(0, 16, 37, .55));
+        transition: width .38s ease, height .38s ease;
       }
       #${MODAL_ID} .mmq-fish-entity.lv-4 {
         filter: drop-shadow(0 0 14px rgba(250, 204, 21, 0.72));
@@ -1577,7 +1661,7 @@
         gap: 5px;
         padding: 3px 9px;
         border-radius: 999px;
-        background: rgba(15, 23, 42, 0.72);
+        background: rgba(5, 28, 51, 0.92);
         border: 1px solid rgba(255, 255, 255, 0.35);
         color: #FFFFFF;
         font-size: 0.76rem;
@@ -2046,6 +2130,7 @@
     modal.setAttribute('aria-label', 'Sınıf Akvaryumu');
 
     modal.innerHTML = `
+      ${buildFishPaint()}
       <div class="mmq-sunbeams" aria-hidden="true">
         <div class="mmq-beam b1"></div>
         <div class="mmq-beam b2"></div>
@@ -2065,7 +2150,7 @@
           </div>
         </div>
         <div class="mmq-top-right">
-          <button type="button" class="mmq-btn-pill" id="mmqTogglePanelBtn">👥 Sınıf Listesi</button>
+          <button type="button" class="mmq-btn-pill" id="mmqTogglePanelBtn" aria-label="Sınıf Listesi ve Yem Takibi">🍤 Yem Takibi</button>
           <button type="button" class="mmq-btn-pill" id="mmqFullscreenBtn" title="Tam Ekran Aç/Kapat">⛶ Tam Ekran</button>
         </div>
       </header>
@@ -2081,7 +2166,7 @@
 
       <aside class="mmq-side-panel" id="mmqSidePanel" aria-label="Yoklama ve Balık Yönetimi">
         <div class="mmq-panel-head">
-          <h3>👥 Yoklama &amp; Balık Yönetimi</h3>
+          <h3>🍤 Yem ve Ödül Takibi</h3>
           <button type="button" class="mmq-row-btn" id="mmqClosePanelBtn" style="flex:0 0 auto;padding:4px 10px;">✕</button>
         </div>
         <div class="mmq-add-row" id="mmqDirectAdd">
@@ -2100,6 +2185,13 @@
             <summary>Atlanan dosyalar</summary>
             <ul id="mmqBulkPhotoDetailList"></ul>
           </details>
+        </div>
+        <div class="mmq-tracker-controls">
+          <p id="mmqTrackingSummary"></p>
+          <div class="mmq-tracker-fields">
+            <input type="search" id="mmqTrackerQuery" class="mmq-add-input" aria-label="Öğrenci ara" placeholder="Öğrenci ara">
+            <select id="mmqTrackerOrder" aria-label="Öğrenci sıralaması"><option value="roster">Sınıf sırası</option><option value="feeds">En çok yem</option><option value="rewards">Ödül bekleyenler üstte</option></select>
+          </div>
         </div>
         <div class="mmq-panel-list" id="mmqSideStudentList"></div>
         <div class="mmq-panel-footer">
@@ -2139,6 +2231,14 @@
     document.getElementById('mmqExitBtn').addEventListener('click', closeAquarium);
     document.getElementById('mmqTogglePanelBtn').addEventListener('click', () => toggleSidePanel());
     document.getElementById('mmqClosePanelBtn').addEventListener('click', () => toggleSidePanel(false));
+    document.getElementById('mmqTrackerQuery').addEventListener('input', (event) => {
+      state.trackerQuery = event.target.value;
+      renderSidePanelList();
+    });
+    document.getElementById('mmqTrackerOrder').addEventListener('change', (event) => {
+      state.trackerOrder = event.target.value;
+      renderSidePanelList();
+    });
 
     document.getElementById('mmqFullscreenBtn').addEventListener('click', () => {
       try {
@@ -2188,7 +2288,7 @@
     document.getElementById('mmqFeedAllBtn').addEventListener('click', feedAllPresentStudents);
     document.getElementById('mmqResetGrowthBtn').addEventListener('click', () => {
       if (!window.confirm('Tüm öğrencilerin yem sayısı ve balık seviyesi sıfırlansın mı?')) return;
-      state.students.forEach((s) => { s.feeds = 0; });
+      state.students.forEach((s) => { s.feeds = 0; s.claimedRewards = 0; });
       saveStudentsData();
       renderAquariumFishLayer();
       renderSidePanelList();
@@ -2277,6 +2377,7 @@
     loadStudentsData();
     buildModal();
     state.isOpen = true;
+    document.body.classList.add('mmq-aquarium-active');
     const modal = document.getElementById(MODAL_ID);
     if (modal) modal.classList.add('is-open');
 
@@ -2312,6 +2413,8 @@
 
   function closeAquarium() {
     state.isOpen = false;
+    document.body.classList.remove('mmq-aquarium-active');
+    toggleSidePanel(false);
     stopWaterSound();
     if (state.rafId) {
       cancelAnimationFrame(state.rafId);
