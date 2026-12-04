@@ -200,7 +200,7 @@
       id: st.id || makeId(st.name, idx),
       name: st.name.trim(),
       feeds: Math.max(0, parseInt(st.feeds, 10) || 0),
-      claimedRewards: Math.min(Math.max(0, parseInt(st.claimedRewards, 10) || 0), getLevelInfo(st.feeds).level - 1),
+      claimedRewards: Math.min(Math.max(0, parseInt(st.claimedRewards, 10) || 0), EVOLUTION_LEVELS.length - 1),
       present: st.present !== false,
       photo: typeof st.photo === 'string' ? st.photo : '',
       colorIdx: typeof st.colorIdx === 'number' ? st.colorIdx : (idx % AVATAR_COLORS.length)
@@ -908,6 +908,38 @@
         phys.targetFoodId = foodObj.id;
       }
     }
+    const undo = document.querySelector(`#mmqSideStudentList [data-action="undo-feed"][data-id="${CSS.escape(studentId)}"]`);
+    if (undo) undo.disabled = false;
+  }
+
+  function undoStudentFeed(studentId) {
+    const st = state.students.find((item) => item.id === studentId);
+    if (!st) return;
+
+    // Henüz yenmemiş en yeni yemi kaldır; sayılmış yeme dokunma.
+    for (let i = state.foods.length - 1; i >= 0; i--) {
+      const food = state.foods[i];
+      if (food.targetId !== studentId || food.consumed) continue;
+      state.foods.splice(i, 1);
+      food.el?.remove();
+      const fish = state.fishBodies.get(studentId);
+      if (fish?.targetFoodId === food.id) fish.targetFoodId = null;
+      renderSidePanelList();
+      showToast('Suya atılan yem geri alındı.', false);
+      return;
+    }
+
+    if (st.feeds <= 0) return;
+    st.feeds--;
+    if (!saveStudentsData()) {
+      st.feeds++;
+      showToast('Yem geri alınamadı. Tarayıcı depolamasını kontrol edin.', false);
+      return;
+    }
+    // Çocuğa zaten verilmiş ödülü ikinci kez kazanılabilir hâle getirme.
+    updateSingleFishDOM(st);
+    renderSidePanelList();
+    showToast('1 yem geri alındı.', false);
   }
 
   function feedAllPresentStudents() {
@@ -933,7 +965,12 @@
     const nextLevelObj = getLevelInfo(st.feeds);
     const leveledUp = nextLevelObj.level > prevLevel;
 
-    saveStudentsData();
+    if (!saveStudentsData()) {
+      st.feeds--;
+      renderSidePanelList();
+      showToast('Yem kaydedilemedi. Tarayıcı depolamasını kontrol edin.', false);
+      return;
+    }
     updateSingleFishDOM(st);
     renderSidePanelList();
     spawnSparklesAt(hitX, hitY, leveledUp);
@@ -948,7 +985,7 @@
         window.MoliFX.confetti();
       }
       if (nextLevelObj.level === 2) {
-        showToast(`🐠 ${st.name}: Yavru balık çıktı! İlk ödül hazır.`, true);
+        showToast(`🐠 ${st.name}: Yavru balık çıktı!${pendingRewards(st) ? ' İlk ödül hazır.' : ''}`, true);
         return;
       }
       showToast(`🎉 ${st.name} Seviye ${nextLevelObj.level} (${nextLevelObj.name}) oldu!`, true);
@@ -1287,9 +1324,13 @@
           </div>
           <progress class="mmq-growth-progress" max="${EVOLUTION_LEVELS[lv.level]?.minFeeds || lv.minFeeds}" value="${st.feeds}" aria-label="Sonraki büyüme aşamasına yem ilerlemesi"></progress>
           ${pendingRewards(st) ? `<button type="button" class="mmq-row-btn mmq-reward" data-action="reward" data-id="${escapeHtml(st.id)}">🎁 ${pendingRewards(st)} ödül bekliyor · Ödül verdim</button>` : ''}
+          <div class="mmq-row-actions mmq-feed-adjust" role="group" aria-label="${escapeHtml(st.name)} yem ayarı">
+            <button type="button" class="mmq-row-btn is-undo-feed" data-action="undo-feed" data-id="${escapeHtml(st.id)}"
+              title="Yanlışlıkla verilen bir yemi geri al" ${st.feeds > 0 || state.foods.some((food) => food.targetId === st.id && !food.consumed) ? '' : 'disabled'}>−1 Yem</button>
+            <button type="button" class="mmq-row-btn is-feed" data-action="feed" data-id="${escapeHtml(st.id)}">🍤 +1 Yem</button>
+          </div>
           <div class="mmq-row-actions">
             <button type="button" class="mmq-row-btn is-photo" data-action="photo" data-id="${escapeHtml(st.id)}">📷 Fotoğraf</button>
-            <button type="button" class="mmq-row-btn is-feed" data-action="feed" data-id="${escapeHtml(st.id)}">🍤 +1 Yem</button>
             ${st.present ? `<button type="button" class="mmq-row-btn" data-action="toggle-waiting" data-id="${escapeHtml(st.id)}">${state.waitingFish.has(st.id) ? 'Akvaryuma bırak' : 'Bölmeye al'}</button>` : ''}
             ${state.linkedRoster ? '' : `<button type="button" class="mmq-row-btn is-del" data-action="delete" data-id="${escapeHtml(st.id)}" title="Öğrenciyi çıkar">🗑️</button>`}
           </div>
@@ -1317,6 +1358,13 @@
           triggerPhotoUpload(id);
         } else if (action === 'feed') {
           feedStudent(id, 1);
+        } else if (action === 'undo-feed') {
+          undoStudentFeed(id);
+          if (!btn.isConnected) {
+            const row = listEl.querySelector(`[data-row-id="${CSS.escape(id)}"]`);
+            const next = row?.querySelector('[data-action="undo-feed"]:not(:disabled)') || row?.querySelector('[data-action="feed"]');
+            next?.focus({ preventScroll: true });
+          }
         } else if (action === 'reward') {
           const st = state.students.find((s) => s.id === id);
           if (!st || !pendingRewards(st)) return;
@@ -2257,6 +2305,13 @@
         background: #FFFBEB;
         border-color: #FCD34D;
         color: #B45309;
+      }
+      #${MODAL_ID} .mmq-feed-adjust .mmq-row-btn { min-height:40px; }
+      #${MODAL_ID} .mmq-row-btn.is-undo-feed {
+        background:#f7fafc; border-color:#a1b5c6; color:#25394a;
+      }
+      #${MODAL_ID} .mmq-row-btn.is-undo-feed:disabled {
+        opacity:.45; cursor:not-allowed;
       }
       #${MODAL_ID} .mmq-row-btn.is-photo {
         background: #F0F9FF;
