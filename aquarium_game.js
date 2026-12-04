@@ -62,6 +62,8 @@
     linkedRoster: false,
     trackerOrder: "roster",
     trackerQuery: "",
+    waitingFish: new Set(), // Yalnızca açık Akvaryum oturumunda; kaydedilmez.
+    fishDrag: null,
     fishBodies: new Map(), // id -> physics state
     foods: [], // { id, targetId, x, y, targetY, speed, color, el }
     particles: [],
@@ -633,12 +635,97 @@
     }
   }
 
+  function renderWaitingArea() {
+    const list = document.getElementById('mmqWaitingFish');
+    if (!list) return;
+    const waiting = state.students.filter((st) => st.present && state.waitingFish.has(st.id));
+    list.innerHTML = waiting.length ? waiting.map((st) => `
+      <button type="button" class="mmq-waiting-fish" data-release-fish="${escapeHtml(st.id)}"
+        aria-label="${escapeHtml(st.name)}: akvaryuma bırak" title="Akvaryuma bırak">
+        ${buildFishSvg(getLevelInfo(st.feeds), st.colorIdx, st.feeds)}
+        ${state.settings.showNames ? `<span>${escapeHtml(getInitials(st.name))}</span>` : ''}
+      </button>`).join('') : '<span class="mmq-waiting-hint">Balığı buraya sürükle</span>';
+  }
+
+  function setFishWaiting(id, waiting, focusTarget = false) {
+    const st = state.students.find((item) => item.id === id && item.present);
+    if (!st || waiting === state.waitingFish.has(id)) return;
+    if (waiting) state.waitingFish.add(id);
+    else state.waitingFish.delete(id);
+
+    const fish = state.fishBodies.get(id);
+    if (fish && !waiting) {
+      const { width, height } = getTankMetrics();
+      const bounds = swimBounds(width, height, fishSize(st.feeds));
+      fish.x = bounds.minX + .48 * (bounds.maxX - bounds.minX);
+      fish.y = bounds.minY + .48 * (bounds.maxY - bounds.minY);
+      fish.waypoint = null;
+    }
+    renderAquariumFishLayer();
+    renderSidePanelList();
+    if (focusTarget) {
+      const selector = state.panelOpen ? `[data-action="toggle-waiting"][data-id="${CSS.escape(id)}"]`
+        : waiting ? `[data-release-fish="${CSS.escape(id)}"]` : `[data-fish-id="${CSS.escape(id)}"]`;
+      document.querySelector(`#${MODAL_ID} ${selector}`)?.focus();
+    }
+  }
+
+  function clearFishDrag() {
+    const drag = state.fishDrag;
+    if (!drag) return;
+    state.fishDrag = null;
+    drag.button.classList.remove('is-dragging');
+    const area = document.getElementById('mmqWaitingArea');
+    area?.classList.remove('is-drop-target', 'is-drop-over');
+    if (drag.button.hasPointerCapture?.(drag.pointerId)) drag.button.releasePointerCapture(drag.pointerId);
+  }
+
+  function bindFishDrag(layer) {
+    const area = document.getElementById('mmqWaitingArea');
+    const isAboveArea = (e) => {
+      const rect = area.getBoundingClientRect();
+      return e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
+    };
+    layer.addEventListener('pointerdown', (e) => {
+      const button = e.target.closest('.mmq-fish-entity');
+      if (!button || e.button !== 0 || !e.isPrimary || state.fishDrag) return;
+      const rect = button.getBoundingClientRect();
+      state.fishDrag = { button, id: button.dataset.fishId, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY,
+        offsetX: e.clientX - rect.left, offsetY: e.clientY - rect.top, moved: false };
+      button.setPointerCapture(e.pointerId);
+    });
+    layer.addEventListener('pointermove', (e) => {
+      const drag = state.fishDrag;
+      if (!drag || drag.pointerId !== e.pointerId) return;
+      if (!drag.moved && Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < 9) return;
+      drag.moved = true;
+      drag.button.classList.add('is-dragging');
+      area.classList.add('is-drop-target');
+      area.classList.toggle('is-drop-over', isAboveArea(e));
+      const rect = layer.getBoundingClientRect();
+      drag.button.style.transform = `translate3d(${e.clientX - rect.left - drag.offsetX}px,${e.clientY - rect.top - drag.offsetY}px,0)`;
+    });
+    const finish = (e) => {
+      const drag = state.fishDrag;
+      if (!drag || drag.pointerId !== e.pointerId) return;
+      const released = e.type === 'pointerup';
+      const drop = drag.moved && released && isAboveArea(e);
+      if (drag.moved || released) drag.button.dataset.skipClickUntil = String(performance.now() + 450);
+      clearFishDrag();
+      if (drop) setFishWaiting(drag.id, true);
+      else if (released && !drag.moved) feedStudent(drag.id, 1);
+    };
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) layer.addEventListener(type, finish);
+  }
+
   function renderAquariumFishLayer() {
     const layer = document.getElementById('mmqFishLayer');
     if (!layer) return;
 
+    clearFishDrag();
     ensureFishPhysicsEntries();
-    const presentStudents = state.students.filter((st) => st.present);
+    for (const id of state.waitingFish) if (!state.fishBodies.has(id)) state.waitingFish.delete(id);
+    const presentStudents = state.students.filter((st) => st.present && !state.waitingFish.has(st.id));
 
     layer.innerHTML = presentStudents.map((st) => {
       const lv = getLevelInfo(st.feeds);
@@ -674,16 +761,22 @@
     layer.querySelectorAll('.mmq-fish-entity').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
+        if (e.detail > 0 && Number(btn.dataset.skipClickUntil) > performance.now()) return;
         const id = btn.getAttribute('data-fish-id');
         if (id) feedStudent(id, 1);
       });
     });
 
+    renderWaitingArea();
     updateHeaderCounters();
   }
 
   function updateSingleFishDOM(student) {
     const el = document.querySelector(`#mmqFishLayer .mmq-fish-entity[data-fish-id="${CSS.escape(student.id)}"]`);
+    if (state.waitingFish.has(student.id)) {
+      renderWaitingArea();
+      return;
+    }
     if (!el) {
       renderAquariumFishLayer();
       return;
@@ -732,6 +825,13 @@
       saveStudentsData();
       renderAquariumFishLayer();
       renderSidePanelList();
+    }
+
+    if (state.waitingFish.has(studentId)) {
+      const area = document.getElementById('mmqWaitingArea');
+      const count = Math.max(1, pelletsCount || 1);
+      for (let i = 0; i < count; i++) applyFoodEaten(studentId, area.offsetLeft + area.offsetWidth / 2, area.offsetTop + area.offsetHeight / 2);
+      return;
     }
 
     const phys = state.fishBodies.get(studentId);
@@ -870,7 +970,7 @@
 
     // 2. Balık yüzme hareketi
     state.students.forEach((st) => {
-      if (!st.present) return;
+      if (!st.present || state.waitingFish.has(st.id)) return;
       const fish = state.fishBodies.get(st.id);
       if (!fish) return;
       const lv = fishSize(st.feeds);
@@ -926,7 +1026,7 @@
       fish.x = Math.max(minX, Math.min(maxX, fish.x));
       fish.y = Math.max(minY, Math.min(maxY, fish.y));
 
-      if (domEl) {
+      if (domEl && !(state.fishDrag?.moved && state.fishDrag.button === domEl)) {
         const bobScale = fish.eatAnimUntil > ts ? 1.12 : 1;
         domEl.style.transform = `translate3d(${fish.x.toFixed(1)}px, ${fish.y.toFixed(1)}px, 0) scale(${bobScale})`;
         domEl.classList.toggle('is-facing-left', !fish.facingRight);
@@ -1087,7 +1187,7 @@
     const presentCount = state.students.filter((s) => s.present).length;
     const countEl = document.getElementById('mmqSwimmingCount');
     if (countEl) {
-      countEl.textContent = `${presentCount} balık yüzüyor`;
+      countEl.textContent = `${presentCount - state.waitingFish.size} balık yüzüyor`;
     }
   }
 
@@ -1150,6 +1250,7 @@
           <div class="mmq-row-actions">
             <button type="button" class="mmq-row-btn is-photo" data-action="photo" data-id="${escapeHtml(st.id)}">📷 Fotoğraf</button>
             <button type="button" class="mmq-row-btn is-feed" data-action="feed" data-id="${escapeHtml(st.id)}">🍤 +1 Yem</button>
+            ${st.present ? `<button type="button" class="mmq-row-btn" data-action="toggle-waiting" data-id="${escapeHtml(st.id)}">${state.waitingFish.has(st.id) ? 'Akvaryuma bırak' : 'Bölmeye al'}</button>` : ''}
             ${state.linkedRoster ? '' : `<button type="button" class="mmq-row-btn is-del" data-action="delete" data-id="${escapeHtml(st.id)}" title="Öğrenciyi çıkar">🗑️</button>`}
           </div>
         </div>
@@ -1170,6 +1271,8 @@
             renderAquariumFishLayer();
             renderSidePanelList();
           }
+        } else if (action === 'toggle-waiting') {
+          setFishWaiting(id, !state.waitingFish.has(id), true);
         } else if (action === 'photo') {
           triggerPhotoUpload(id);
         } else if (action === 'feed') {
@@ -1622,6 +1725,34 @@
       @media (max-width: 768px) {
         #${MODAL_ID} .mmq-side-panel { top:72px; bottom:73px; width:min(355px,calc(100vw - 12px)); }
       }
+      #${MODAL_ID} #mmqWaitingArea {
+        position: absolute; z-index: 16; left: 9px; top: 7px;
+        width: 143px; box-sizing: border-box; border: 2px solid #ade9dd;
+        border-radius: 13px; background: #08384c; color: #f0fffb;
+        box-shadow: 0 5px 15px #091d3866; overflow: hidden;
+      }
+      #${MODAL_ID} #mmqWaitingArea h3 {
+        margin: 0; padding: 4px 7px; font: 800 .72rem/1.1 system-ui, sans-serif; background: #125268;
+      }
+      #${MODAL_ID} #mmqWaitingFish {
+        min-height: 42px; max-height: min(126px, 32vh); overflow-y: auto;
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px;
+        background: repeating-linear-gradient(90deg,transparent 0 14px,#abebdd35 14px 16px), #082b42;
+      }
+      #${MODAL_ID} .mmq-waiting-hint { font: 700 .65rem/1.2 system-ui, sans-serif; padding: 3px; color: #d0f1ed; }
+      #${MODAL_ID} #mmqWaitingArea.is-drop-target { border-style: dashed; }
+      #${MODAL_ID} #mmqWaitingArea.is-drop-over { border-color: #96ffbb; box-shadow: 0 0 0 3px #99ffbb70; }
+      #${MODAL_ID} .mmq-waiting-fish {
+        width: 44px; height: 42px; border: 0; border-radius: 7px;
+        background: #0f4a5a; color: white; position: relative; cursor: pointer; padding: 0;
+      }
+      #${MODAL_ID} .mmq-waiting-fish .mmq-fish-svg { width: 40px; height: 29px; display: block; margin: 0 auto; }
+      #${MODAL_ID} .mmq-waiting-fish span { display: block; font: 700 .62rem/1 system-ui, sans-serif; }
+      #${MODAL_ID} .mmq-waiting-fish:focus-visible { outline: 2px solid #fff19d; outline-offset: -2px; }
+      #${MODAL_ID} #mmqFishLayer:has(.is-dragging) { z-index: 17; }
+      #${MODAL_ID} .mmq-fish-entity.is-dragging { z-index: 1; cursor: grabbing; opacity: .8; }
+      #${MODAL_ID} .mmq-fish-entity img { pointer-events: none; }
+
       /* Yüzen Öğrenci Balığı */
       #${MODAL_ID} .mmq-fish-entity {
         position: absolute;
@@ -1637,7 +1768,8 @@
         justify-content: center;
         transform-origin: center center;
         will-change: transform;
-        touch-action: manipulation;
+        touch-action: none;
+        user-select: none;
         filter: drop-shadow(0 5px 8px rgba(0, 16, 37, .55));
         transition: width .38s ease, height .38s ease;
       }
@@ -2232,6 +2364,10 @@
 
       <main class="mmq-stage" id="mmqTankStage">
         <div class="mmq-fish-layer" id="mmqFishLayer"></div>
+        <section id="mmqWaitingArea" aria-labelledby="mmqWaitingTitle">
+          <h3 id="mmqWaitingTitle">Bekleme bölmesi</h3>
+          <div id="mmqWaitingFish"></div>
+        </section>
         <div class="mmq-food-layer" id="mmqFoodLayer"></div>
         <div class="mmq-fx-layer" id="mmqFxLayer"></div>
         ${buildSeaweedAndCoralsSvg()}
@@ -2303,6 +2439,15 @@
     `;
 
     document.body.appendChild(modal);
+    bindFishDrag(document.getElementById('mmqFishLayer'));
+    const waitingList = document.getElementById('mmqWaitingFish');
+    const releaseWaiting = (e) => {
+      if (e.type === 'pointerup' && e.pointerType !== 'touch') return;
+      const button = e.target.closest('[data-release-fish]');
+      if (button) setFishWaiting(button.dataset.releaseFish, false, e.type === 'click' && e.detail === 0);
+    };
+    waitingList.addEventListener('pointerup', releaseWaiting);
+    waitingList.addEventListener('click', releaseWaiting);
 
     document.getElementById('mmqExitBtn').addEventListener('click', closeAquarium);
     document.getElementById('mmqTogglePanelBtn').addEventListener('click', () => toggleSidePanel());
@@ -2489,6 +2634,8 @@
 
   function closeAquarium() {
     state.isOpen = false;
+    clearFishDrag();
+    state.waitingFish.clear();
     document.body.classList.remove('mmq-aquarium-active');
     toggleSidePanel(false);
     stopWaterSound();
