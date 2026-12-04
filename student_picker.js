@@ -401,19 +401,16 @@
   }
 
   function loadStoredState() {
+    let savedStudents = null;
     try {
       const savedRaw = localStorage.getItem(STORAGE_KEY_LIST);
-      if (savedRaw) {
+      if (savedRaw !== null) {
         const parsed = JSON.parse(savedRaw);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          state.students = parsed;
-        }
+        if (Array.isArray(parsed)) savedStudents = parsed;
       }
     } catch (e) {}
 
-    if (!state.students || state.students.length === 0) {
-      state.students = DEFAULT_SAMPLE_STUDENTS.slice();
-    }
+    state.students = savedStudents === null ? DEFAULT_SAMPLE_STUDENTS.slice() : savedStudents;
 
     try {
       const savedScores = localStorage.getItem(STORAGE_KEY_SCORES);
@@ -502,7 +499,10 @@
     });
 
     try {
-      localStorage.setItem(STORAGE_KEY_LIST, JSON.stringify(state.students));
+      const savedRoster = JSON.stringify(state.students);
+      const rosterChanged = localStorage.getItem(STORAGE_KEY_LIST) !== savedRoster;
+      localStorage.setItem(STORAGE_KEY_LIST, savedRoster);
+      if (rosterChanged) window.dispatchEvent(new Event('moli:class-roster-saved'));
       localStorage.setItem(STORAGE_KEY_DRAWN, JSON.stringify(Array.from(state.drawnSet)));
       localStorage.setItem(STORAGE_KEY_NO_REPEAT, state.noRepeat ? '1' : '0');
     } catch (e) {}

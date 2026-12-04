@@ -55,6 +55,8 @@
     isOpen: false,
     panelOpen: false,
     students: [],
+    archivedStudents: [],
+    linkedRoster: false,
     fishBodies: new Map(), // id -> physics state
     foods: [], // { id, targetId, x, y, targetY, speed, color, el }
     particles: [],
@@ -125,7 +127,8 @@
   }
 
   function loadStudentsData() {
-    let savedStudents = [];
+    let savedStudents = null;
+    let savedArchive = [];
     let savedSettings = null;
     try {
       const raw = localStorage.getItem(STORAGE_KEY_AQUARIUM);
@@ -134,6 +137,7 @@
         if (parsed && Array.isArray(parsed.students)) {
           savedStudents = parsed.students;
         }
+        if (parsed && Array.isArray(parsed.archivedStudents)) savedArchive = parsed.archivedStudents;
         if (parsed && parsed.settings) {
           savedSettings = parsed.settings;
         }
@@ -146,62 +150,54 @@
       state.settings.motionMode = savedSettings.motionMode === 'calm' ? 'calm' : 'fun';
     }
 
-    // student_picker.js listesini otomatik çek ve senkronize et
-    let pickerNames = [];
+    // null: henüz sınıf listesi kaydedilmemiş; []: bilinçli kaydedilmiş boş liste.
+    let pickerNames = null;
     try {
-      const pickerRaw = localStorage.getItem(STORAGE_KEY_PICKER_LIST);
-      if (pickerRaw) {
-        const arr = JSON.parse(pickerRaw);
-        if (Array.isArray(arr)) {
-          pickerNames = arr.map((s) => String(s || '').trim()).filter(Boolean);
-        }
+      const raw = localStorage.getItem(STORAGE_KEY_PICKER_LIST);
+      if (raw !== null) {
+        const list = JSON.parse(raw);
+        if (Array.isArray(list)) pickerNames = list.filter((name) => typeof name === 'string')
+          .map((name) => name.trim().replace(/\s+/g, ' ')).filter(Boolean);
       }
     } catch (e) {}
 
-    const byKey = new Map();
-    savedStudents.forEach((st, idx) => {
-      if (!st || !st.name) return;
-      const key = st.name.trim().toLocaleLowerCase('tr-TR');
-      byKey.set(key, {
-        id: st.id || makeId(st.name, idx),
-        name: st.name.trim(),
-        feeds: Math.max(0, parseInt(st.feeds, 10) || 0),
-        present: st.present !== false,
-        photo: typeof st.photo === 'string' ? st.photo : '',
-        colorIdx: typeof st.colorIdx === 'number' ? st.colorIdx : (idx % AVATAR_COLORS.length)
-      });
+    const keyFor = (name) => name.normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('tr-TR');
+    const newStudent = (name, idx, feeds = 0) => ({
+      id: makeId(name, idx), name, feeds, present: true, photo: '', colorIdx: idx % AVATAR_COLORS.length
     });
+    const normalizeStudent = (st, idx) => ({
+      id: st.id || makeId(st.name, idx),
+      name: st.name.trim(),
+      feeds: Math.max(0, parseInt(st.feeds, 10) || 0),
+      present: st.present !== false,
+      photo: typeof st.photo === 'string' ? st.photo : '',
+      colorIdx: typeof st.colorIdx === 'number' ? st.colorIdx : (idx % AVATAR_COLORS.length)
+    });
+    const valid = (st) => st && typeof st.name === 'string' && st.name.trim();
+    const active = (savedStudents || []).filter(valid).map(normalizeStudent);
+    const archive = savedArchive.filter(valid).map(normalizeStudent);
+    state.linkedRoster = pickerNames !== null;
 
-    if (pickerNames.length > 0) {
-      pickerNames.forEach((pName, idx) => {
-        const key = pName.toLocaleLowerCase('tr-TR');
-        if (!byKey.has(key)) {
-          byKey.set(key, {
-            id: makeId(pName, byKey.size + idx),
-            name: pName,
-            feeds: 0,
-            present: true,
-            photo: '',
-            colorIdx: (byKey.size + idx) % AVATAR_COLORS.length
-          });
-        }
+    if (state.linkedRoster) {
+      const byName = new Map();
+      [...archive, ...active].forEach((st) => { byName.set(keyFor(st.name), st); });
+      const next = new Map();
+      pickerNames.forEach((name) => {
+        const key = keyFor(name);
+        if (next.has(key)) return;
+        const existing = byName.get(key);
+        next.set(key, existing ? { ...existing, name } : newStudent(name, next.size));
       });
+      state.students = Array.from(next.values());
+      // Yeni listeyle ekranda gösterilmez; tekrar listeye alınırsa yerel fotoğraf/yem geri gelir.
+      state.archivedStudents = Array.from(byName).filter(([key, st]) =>
+        !next.has(key) && (st.photo || st.feeds || !st.present)).map(([, st]) => st);
+    } else {
+      state.students = savedStudents === null
+        ? DEFAULT_STUDENTS.map((name, idx) => newStudent(name, idx, idx % 4 === 0 ? 3 : 0))
+        : active;
+      state.archivedStudents = archive;
     }
-
-    if (byKey.size === 0) {
-      DEFAULT_STUDENTS.forEach((dName, idx) => {
-        byKey.set(dName.toLocaleLowerCase('tr-TR'), {
-          id: makeId(dName, idx),
-          name: dName,
-          feeds: idx % 4 === 0 ? 3 : 0,
-          present: true,
-          photo: '',
-          colorIdx: idx % AVATAR_COLORS.length
-        });
-      });
-    }
-
-    state.students = Array.from(byKey.values());
     saveStudentsData();
   }
 
@@ -209,6 +205,7 @@
     try {
       const payload = {
         students: state.students,
+        archivedStudents: state.archivedStudents,
         settings: {
           rewardSound: state.settings.rewardSound,
           showNames: state.settings.showNames,
@@ -1003,8 +1000,13 @@
     const listEl = document.getElementById('mmqSideStudentList');
     if (!listEl) return;
 
+    document.getElementById('mmqDirectAdd').hidden = state.linkedRoster;
+    document.getElementById('mmqLinkedList').hidden = !state.linkedRoster;
+
     if (!state.students.length) {
-      listEl.innerHTML = `<div class="mmq-empty-note">Henüz öğrenci yok. Yukarıdan yeni öğrenci ekleyin.</div>`;
+      listEl.innerHTML = state.linkedRoster
+        ? '<div class="mmq-empty-note">Sınıf listesi boş. Sınıf Listesini Düzenle düğmesinden öğrenci ekleyin.</div>'
+        : '<div class="mmq-empty-note">Henüz öğrenci yok. Yukarıdan yeni öğrenci ekleyin.</div>';
       return;
     }
 
@@ -1034,7 +1036,7 @@
           <div class="mmq-row-actions">
             <button type="button" class="mmq-row-btn is-photo" data-action="photo" data-id="${escapeHtml(st.id)}">📷 Fotoğraf</button>
             <button type="button" class="mmq-row-btn is-feed" data-action="feed" data-id="${escapeHtml(st.id)}">🍤 +1 Yem</button>
-            <button type="button" class="mmq-row-btn is-del" data-action="delete" data-id="${escapeHtml(st.id)}" title="Öğrenciyi çıkar">🗑️</button>
+            ${state.linkedRoster ? '' : `<button type="button" class="mmq-row-btn is-del" data-action="delete" data-id="${escapeHtml(st.id)}" title="Öğrenciyi çıkar">🗑️</button>`}
           </div>
         </div>
       `;
@@ -1058,7 +1060,7 @@
           triggerPhotoUpload(id);
         } else if (action === 'feed') {
           feedStudent(id, 1);
-        } else if (action === 'delete') {
+        } else if (action === 'delete' && !state.linkedRoster) {
           const st = state.students.find((s) => s.id === id);
           if (st && window.confirm(`${st.name} listeden çıkarılsın mı?`)) {
             state.students = state.students.filter((s) => s.id !== id);
@@ -1692,6 +1694,15 @@
         gap: 7px;
         border-bottom: 1px solid #E2E8F0;
       }
+      #${MODAL_ID} #mmqDirectAdd[hidden], #${MODAL_ID} #mmqLinkedList[hidden] { display: none; }
+      #${MODAL_ID} #mmqLinkedList {
+        padding: 8px 12px;
+        border-bottom: 1px solid #E2E8F0;
+        color: #334155;
+        font-size: 0.78rem;
+      }
+      #${MODAL_ID} #mmqLinkedList p { margin: 0 0 5px; }
+      #${MODAL_ID} #mmqEditLinkedRoster { width: 100%; min-height: 40px; }
       #${MODAL_ID} .mmq-add-input {
         flex: 1;
         min-width: 0;
@@ -2073,9 +2084,13 @@
           <h3>👥 Yoklama &amp; Balık Yönetimi</h3>
           <button type="button" class="mmq-row-btn" id="mmqClosePanelBtn" style="flex:0 0 auto;padding:4px 10px;">✕</button>
         </div>
-        <div class="mmq-add-row">
+        <div class="mmq-add-row" id="mmqDirectAdd">
           <input type="text" class="mmq-add-input" id="mmqAddStudentInput" placeholder="Yeni öğrenci adı..." maxlength="40">
           <button type="button" class="mmq-add-btn" id="mmqAddStudentBtn">+ Ekle</button>
+        </div>
+        <div id="mmqLinkedList" hidden>
+          <p>Akvaryum, kaydedilen sınıf listesini gösterir.</p>
+          <button type="button" class="mmq-row-btn" id="mmqEditLinkedRoster">✏️ Sınıf Listesini Düzenle</button>
         </div>
         <div class="mmq-bulk-photo">
           <button type="button" class="mmq-row-btn" id="mmqBulkPhotoBtn" aria-describedby="mmqBulkPhotoHint">📷 Toplu Fotoğraf Ekle</button>
@@ -2136,7 +2151,13 @@
     });
 
     const addInput = document.getElementById('mmqAddStudentInput');
+    document.getElementById('mmqEditLinkedRoster').addEventListener('click', () => {
+      if (typeof window.openMoliStudentPicker !== 'function') return;
+      closeAquarium();
+      window.openMoliStudentPicker();
+    });
     const addStudentAction = () => {
+      if (state.linkedRoster) return;
       const val = (addInput.value || '').trim();
       if (!val) return;
       const exists = state.students.some((s) => s.name.toLocaleLowerCase('tr-TR') === val.toLocaleLowerCase('tr-TR'));
@@ -2310,6 +2331,19 @@
     if (modal) modal.classList.remove('is-open');
   }
 
+  function refreshLinkedRoster() {
+    if (!state.isOpen) return;
+    loadStudentsData();
+    renderAquariumFishLayer();
+    renderSidePanelList();
+  }
+
+  window.addEventListener('moli:class-roster-saved', refreshLinkedRoster);
+  window.addEventListener('storage', (e) => {
+    if (e.storageArea === localStorage && (e.key === STORAGE_KEY_PICKER_LIST || e.key === null)) {
+      refreshLinkedRoster();
+    }
+  });
   window.openMoliAquarium = openAquarium;
   window.closeMoliAquarium = closeAquarium;
 
