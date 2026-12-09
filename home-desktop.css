@@ -1,0 +1,194 @@
+@media (min-width: 1024px) and (min-height: 600px) {
+  #homeShowcaseSection {
+    --board-ink: #102c4a;
+    --board-teal: #07796f;
+    --board-surface: #f3fbfa;
+    --board-border: #d1e9e6;
+    --board-heading: Nunito, system-ui, sans-serif;
+  }
+
+  body:has(#viewLobby.active #homeShowcaseSection:not(.hide)) #appHeader {
+    width: min(96%, 1512px) !important;
+    margin: 12px auto 0 !important;
+    padding: 8px clamp(12px, 2vw, 26px) !important;
+    border: 1px solid #d1e9e6 !important;
+    border-radius: 22px !important;
+    box-shadow: 0 6px 20px rgb(16 44 74 / 8%) !important;
+  }
+
+  body:has(#viewLobby.active #homeShowcaseSection:not(.hide)) #appHeader .topbar-unified-actions {
+    gap: clamp(4px, .62vw, 12px);
+  }
+
+  body:has(#viewLobby.active #homeShowcaseSection:not(.hide)) #appHeader #btnDesktopGameMode {
+    color: #fff !important;
+    background: #07796f !important;
+    border-color: #07796f !important;
+  }
+
+  body:has(#viewLobby.active #homeShowcaseSection:not(.hide)) :is(.app-layout, .app-main-wrapper, #viewLobby),
+  #homeShowcaseSection:not(.hide) {
+    background: #edf8f7 !important;
+  }
+
+  #homeShowcaseSection:not(.hide) {
+    padding: clamp(12px, 2vh, 24px) clamp(18px, 3vw, 52px) 30px !important;
+  }
+
+  #homeShowcaseSection .home-v2 {
+    gap: clamp(12px, 1.8vh, 22px);
+    max-width: 1450px;
+  }
+
+  #homeShowcaseSection .home-compact-copy { display: none; }
+  #homeShowcaseSection .home-desktop-copy { display: inline; }
+  #homeShowcaseSection .home-desktop-aquarium { display: block; min-width: 0; }
+
+  #homeShowcaseSection .home-v2-hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+    min-height: clamp(225px, 32vh, 350px);
+    padding: 18px clamp(30px, 5vw, 84px);
+    border: 1px solid #c2e7e6;
+    border-radius: 28px;
+    background: linear-gradient(90deg, #ecfbfa 0%, rgb(226 250 249 / 88%) 34%, transparent 76%),
+      url('assets/background/sky-hills-bg.webp') center bottom / cover no-repeat #b3edf2;
+    box-shadow: 0 12px 26px rgb(16 44 74 / 9%);
+  }
+
+  #homeShowcaseSection .home-v2-hero::before,
+  #homeShowcaseSection .home-v2-hero::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    width: 120px;
+    height: 27px;
+    border-radius: 50px;
+    background: linear-gradient(#fff, #e1f4fb);
+    box-shadow: 20px -12px 0 -3px #f7feff, -16px 2px 0 -4px #f2fbff;
+    opacity: .68;
+    animation: home-cloud-drift 36s ease-in-out infinite alternate;
+  }
+
+  #homeShowcaseSection .home-v2-hero::before { top: 16%; left: 52%; }
+  #homeShowcaseSection .home-v2-hero::after { top: 34%; left: 85%; animation-delay: -20s; }
+
+  #homeShowcaseSection .home-v2 :is(h1, h2) {
+    font-family: var(--board-heading);
+    color: var(--board-ink);
+  }
+
+  #homeShowcaseSection .home-v2 h1 {
+    max-width: 18ch;
+    font-size: clamp(2.65rem, 5vw, 5.2rem);
+    line-height: 1.07;
+    letter-spacing: -.035em;
+    text-wrap: balance;
+  }
+
+  #homeShowcaseSection .home-desktop-copy > span { color: var(--board-teal); }
+
+  #homeShowcaseSection .home-v2-intro p {
+    color: var(--board-ink);
+    font-size: clamp(1rem, 1.65vw, 1.45rem);
+    font-weight: 600;
+    margin: 10px 0 14px;
+  }
+
+  #homeShowcaseSection .home-v2-primary {
+    min-height: 48px;
+    background: var(--board-teal);
+    border-color: var(--board-teal);
+    border-radius: 14px;
+    box-shadow: 0 4px 0 #095c55;
+  }
+
+  #homeShowcaseSection .home-v2-primary:hover { background: var(--board-ink); }
+
+  #homeShowcaseSection .home-v2-mascot {
+    --mascot-height: clamp(190px, 29vh, 310px);
+  }
+
+  #homeShowcaseSection .home-v2-mascot::before {
+    width: min(90%, 240px);
+    background: rgb(235 255 251 / 40%);
+    border-color: rgb(255 255 255 / 65%);
+  }
+
+  #homeShowcaseSection .home-v2 :is(.home-v2-grades, .home-v2-explore) { gap: clamp(8px, 1vw, 16px) !important; }
+  #homeShowcaseSection .home-v2 .home-v2-grades { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  #homeShowcaseSection .home-v2 .home-v2-explore { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+
+  #homeShowcaseSection .home-v2 .stage-grade-card {
+    min-height: clamp(68px, 9.6vh, 105px) !important;
+    padding: clamp(9px, 1vw, 16px) !important;
+    border: 1px solid var(--board-border) !important;
+    border-radius: 18px !important;
+    background: #fff !important;
+    box-shadow: 0 4px 0 #c9e2df, 0 9px 15px rgb(16 44 74 / 7%) !important;
+  }
+
+  #homeShowcaseSection .home-v2 .home-v2-grades .stage-grade-card {
+    background: linear-gradient(150deg, #fff, var(--card-tint)) !important;
+  }
+
+  #homeShowcaseSection .home-v2 .stage-grade-card:hover {
+    border-color: var(--board-teal) !important;
+    box-shadow: 0 4px 0 #7dc8bf, 0 10px 18px rgb(16 44 74 / 12%) !important;
+  }
+
+  #homeShowcaseSection .home-v2 .grade-icon-cube {
+    width: clamp(36px, 4vw, 62px) !important;
+    height: clamp(36px, 4vw, 62px) !important;
+    border-radius: 14px !important;
+  }
+
+  #homeShowcaseSection .home-v2-explore .grade-icon-cube {
+    width: clamp(32px, 3.4vw, 50px) !important;
+    height: clamp(32px, 3.4vw, 50px) !important;
+  }
+
+  #homeShowcaseSection .home-v2 .grade-icon-cube img {
+    width: 72% !important;
+    height: 72% !important;
+    object-fit: contain;
+  }
+
+  #homeShowcaseSection .home-v2 .grade-card-label {
+    font: 800 clamp(.85rem, 1.18vw, 1.22rem)/1.22 var(--board-heading) !important;
+    color: var(--board-ink) !important;
+  }
+
+  #homeShowcaseSection .home-desktop-aquarium .stage-grade-card { --card-tint: #d9f6f2; }
+
+  @media (max-width: 1560px) {
+    #homeShowcaseSection:not(.hide) {
+      padding-inline-start: clamp(18px, 3vw, 52px) !important;
+      padding-inline-end: 148px !important;
+    }
+  }
+
+  #homeShowcaseSection .home-v2-explore .grade-card-chevron { display: none !important; }
+  #homeShowcaseSection .home-v2-explore .stage-grade-card { grid-template-columns: auto minmax(0, 1fr); }
+
+  #homeShowcaseSection .home-v2 :is(.home-v2-shortcut, .riddle-action-btn) {
+    background: var(--board-surface) !important;
+  }
+
+  #homeShowcaseSection .home-v2 :is(button, a):focus-visible {
+    outline-color: var(--board-teal) !important;
+  }
+}
+
+@keyframes home-cloud-drift {
+  from { transform: translateX(-36px); }
+  to { transform: translateX(36px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #homeShowcaseSection .home-v2-hero::before,
+  #homeShowcaseSection .home-v2-hero::after { animation: none; }
+}
