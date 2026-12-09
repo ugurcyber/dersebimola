@@ -1,7 +1,7 @@
 /* ==========================================================================
    DERSE Bİ' MOLA 2.0 — KONSEPT C: MACERA VE KEŞİF DÜNYASI (PİLOT)
    Kapsam: Yalnızca [data-adventure-pilot="math_unit2_3"] aktifken çalışır.
-   Ana sayfa, öğretmen paneli, akvaryum ve diğer oyunlara hiçbir etkisi yoktur.
+   Akıllı Tahta, Masaüstü, Tablet ve Telefon uyumlu tam-ekran dengeli yerleşim.
    ========================================================================== */
 
 #viewDuel[data-adventure-pilot="math_unit2_3"] {
@@ -19,8 +19,7 @@
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background:
-    radial-gradient(circle at 50% 48%, rgba(15, 29, 69, 0.08) 0%, rgba(7, 13, 36, 0.34) 100%);
+  background: radial-gradient(circle at 50% 48%, rgba(15, 29, 69, 0.06) 0%, rgba(7, 13, 36, 0.28) 100%);
 }
 
 #viewDuel[data-adventure-pilot="math_unit2_3"] #moliQuizShowStage {
@@ -29,23 +28,24 @@
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  padding-bottom: 16px;
+  justify-content: space-between;
+  padding-bottom: 14px;
   font-family: 'Nunito', system-ui, sans-serif;
 }
 
 /* ==========================================================================
-   1) ÜST KONTROL ÇUBUĞU (3D GERİ, AHŞAP LOGO, MOR BAŞLIK, PUAN, SES, TAM EKRAN)
+   1) ÜST KONTROL ÇUBUĞU (REFERANS GÖRSELE SADIK SADE & FERAH YAPI)
    ========================================================================== */
 #viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-topbar {
   background: transparent !important;
   border-bottom: 0 !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  padding: 12px clamp(12px, 2.4vw, 28px) 6px !important;
-  gap: 10px !important;
+  padding: 14px clamp(14px, 2.5vw, 34px) 6px !important;
+  gap: 12px !important;
   align-items: center !important;
   justify-content: space-between !important;
-  max-width: 1380px;
+  max-width: 1660px;
   width: 100%;
   margin: 0 auto;
   box-sizing: border-box;
@@ -54,24 +54,34 @@
 #viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-topbar-left {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 10px;
-  flex: 1 1 auto;
-  min-width: 0;
+  flex: 0 0 auto;
 }
 
-/* Parlak 3D Mor Geri Dön Butonu */
+/* Parlak 3D Mor Yuvarlak Geri Dön Butonu */
 #viewDuel[data-adventure-pilot="math_unit2_3"] #btnMqsExit.mqs-exit-btn {
-  min-height: 46px;
-  padding: 8px 14px;
-  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 50px;
+  height: 50px;
+  min-width: 50px;
+  padding: 0 !important;
+  border-radius: 50% !important;
   background: linear-gradient(180deg, #A855F7 0%, #7E22CE 100%) !important;
-  border: 2.5px solid #F3E8FF !important;
+  border: 3px solid #F3E8FF !important;
   box-shadow: 0 4px 0 #581C87, 0 8px 18px rgba(15, 23, 42, 0.35) !important;
   color: #FFFFFF !important;
-  font-family: 'Fredoka', 'Nunito', sans-serif !important;
-  font-weight: 700 !important;
-  font-size: 0.92rem !important;
+}
+
+#viewDuel[data-adventure-pilot="math_unit2_3"] #btnMqsExit.mqs-exit-btn span {
+  display: none;
+}
+
+#viewDuel[data-adventure-pilot="math_unit2_3"] #btnMqsExit.mqs-exit-btn svg {
+  width: 24px;
+  height: 24px;
 }
 
 #viewDuel[data-adventure-pilot="math_unit2_3"] #btnMqsExit.mqs-exit-btn:hover {
@@ -81,23 +91,21 @@
 
 #viewDuel[data-adventure-pilot="math_unit2_3"] #btnMqsExit.mqs-exit-btn:active {
   transform: translateY(2px);
-  box-shadow: 0 2px 0 #581C87 !important;
 }
 
 /* Ahşap 3D Marka Tabelası */
 .adv-brand-plaque {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 42px;
-  padding: 5px 13px;
-  border-radius: 14px;
+  min-height: 46px;
+  padding: 6px 18px;
+  border-radius: 16px;
   background: linear-gradient(180deg, #F5A94C 0%, #C9711E 100%);
   border: 2.5px solid #FFE2A8;
   box-shadow: 0 4px 0 #8A460D, 0 8px 18px rgba(15, 23, 42, 0.32);
   color: #FFFFFF;
   font-family: 'Fredoka', 'Nunito', sans-serif;
-  font-size: 0.96rem;
+  font-size: clamp(1rem, 1.4vw, 1.28rem);
   font-weight: 700;
   text-shadow: 0 2px 0 rgba(120, 53, 15, 0.6);
   white-space: nowrap;
@@ -107,22 +115,22 @@
   color: #FEF08A;
 }
 
-/* Mor Konu Başlığı Hapı */
+/* Mor Konu Başlığı Bannerı */
 .adv-topic-plaque {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  min-height: 42px;
-  padding: 5px 14px;
-  border-radius: 14px;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px clamp(16px, 2vw, 28px);
+  border-radius: 18px;
   background: linear-gradient(180deg, #9333EA 0%, #6D28D9 100%);
   border: 2.5px solid #E9D5FF;
-  box-shadow: 0 4px 0 #4C1D95, 0 8px 18px rgba(15, 23, 42, 0.32);
+  box-shadow: 0 4px 0 #4C1D95, 0 8px 18px rgba(15, 23, 42, 0.34);
   color: #FFFFFF;
   font-family: 'Fredoka', 'Nunito', sans-serif;
-  font-size: 0.9rem;
+  font-size: clamp(1rem, 1.5vw, 1.35rem);
   font-weight: 700;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
   white-space: nowrap;
 }
 
@@ -130,12 +138,12 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: #FACC15;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #FDE047 0%, #F59E0B 100%);
   color: #1E293B;
-  font-size: 0.95rem;
+  font-size: 1rem;
   font-weight: 900;
   box-shadow: inset 0 -2px 0 rgba(180, 83, 9, 0.35);
 }
@@ -144,42 +152,24 @@
   display: none !important;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-mode-selector {
-  background: rgba(15, 29, 69, 0.72) !important;
-  border: 2px solid rgba(255, 255, 255, 0.35) !important;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.28) !important;
-}
-
-#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-mode-pill {
-  color: #E2E8F0 !important;
-  font-size: 0.8rem !important;
-  padding: 5px 11px !important;
-}
-
-#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-mode-pill.is-active {
-  background: linear-gradient(180deg, #38BDF8 0%, #0284C7 100%) !important;
-  color: #FFFFFF !important;
-  box-shadow: 0 2px 6px rgba(2, 132, 199, 0.45) !important;
-}
-
 /* Sağ Üst Puan & Ses & Tam Ekran Kontrolleri */
 .adv-topbar-right {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   flex-shrink: 0;
 }
 
 #viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-score-badge {
-  min-height: 44px;
-  padding: 6px 16px !important;
+  min-height: 48px;
+  padding: 6px 20px !important;
   border-radius: 999px !important;
   background: #FFFFFF !important;
   border: 2.5px solid #FDE047 !important;
   box-shadow: 0 4px 0 #EAB308, 0 8px 18px rgba(15, 23, 42, 0.25) !important;
   color: #1E293B !important;
   font-family: 'Fredoka', 'Nunito', sans-serif !important;
-  font-size: 0.98rem !important;
+  font-size: clamp(0.98rem, 1.3vw, 1.2rem) !important;
   font-weight: 700 !important;
 }
 
@@ -187,9 +177,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 15px;
+  width: 50px;
+  height: 50px;
+  border-radius: 16px;
   border: 2.5px solid #FFFFFF;
   color: #FFFFFF;
   cursor: pointer;
@@ -221,27 +211,19 @@
   box-shadow: 0 4px 0 #334155, 0 8px 16px rgba(15, 23, 42, 0.28);
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-share-wa-btn {
-  min-height: 42px;
-  border-radius: 999px !important;
-  border: 2px solid #BBF7D0 !important;
-  box-shadow: 0 4px 0 #15803D, 0 6px 14px rgba(15, 23, 42, 0.25) !important;
-  font-weight: 800 !important;
-}
-
 /* ==========================================================================
-   2) ALT-HUD ÇUBUĞU (YILDIZ İLERLEMESİ + TURUNCU SAAT SÜRE ÇUBUĞU)
+   2) ALT-HUD ÇUBUĞU (YILDIZ İLERLEMESİ + SÜRE + MOD GEÇİŞİ)
    ========================================================================== */
 .adv-subhud {
   display: flex;
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 14px;
-  max-width: 1120px;
+  gap: 12px;
+  max-width: 1480px;
   width: 100%;
-  margin: 2px auto 8px;
-  padding: 0 clamp(12px, 2.4vw, 24px);
+  margin: 2px auto 6px;
+  padding: 0 clamp(14px, 2.5vw, 32px);
   box-sizing: border-box;
 }
 
@@ -250,7 +232,7 @@
   align-items: center;
   gap: 10px;
   min-height: 44px;
-  padding: 6px 16px;
+  padding: 6px 18px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.96);
   border: 2.5px solid #BAE6FD;
@@ -264,7 +246,7 @@
 }
 
 .adv-star-dot {
-  font-size: 1.05rem;
+  font-size: clamp(1rem, 1.3vw, 1.24rem);
   line-height: 1;
   color: #CBD5E1;
   transition: transform 0.2s ease, color 0.2s ease;
@@ -283,13 +265,12 @@
 
 .adv-progress-text {
   font-family: 'Fredoka', 'Nunito', sans-serif;
-  font-size: 0.94rem;
+  font-size: clamp(0.92rem, 1.2vw, 1.12rem);
   font-weight: 700;
   color: #1E293B;
   white-space: nowrap;
 }
 
-/* Mevcut Zamanlayıcı Çubuğunu Konsept C Hapına Dönüştür */
 #viewDuel[data-adventure-pilot="math_unit2_3"] #mqsTimerSection.mqs-timer-section {
   display: inline-flex !important;
   align-items: center !important;
@@ -314,11 +295,11 @@
   color: #1E293B !important;
   font-family: 'Fredoka', 'Nunito', sans-serif !important;
   font-weight: 700 !important;
-  font-size: 0.95rem !important;
+  font-size: clamp(0.92rem, 1.2vw, 1.1rem) !important;
 }
 
 #viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-timer-track {
-  width: 84px !important;
+  width: 82px !important;
   height: 10px !important;
   background: #E2E8F0 !important;
   border-radius: 999px !important;
@@ -354,16 +335,35 @@
   color: #FFFFFF !important;
 }
 
+#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-mode-selector {
+  background: rgba(15, 29, 69, 0.78) !important;
+  border: 2px solid rgba(255, 255, 255, 0.35) !important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25) !important;
+  min-height: 44px;
+}
+
+#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-mode-pill {
+  color: #E2E8F0 !important;
+  font-size: 0.82rem !important;
+  padding: 6px 12px !important;
+}
+
+#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-mode-pill.is-active {
+  background: linear-gradient(180deg, #38BDF8 0%, #0284C7 100%) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 2px 6px rgba(2, 132, 199, 0.45) !important;
+}
+
 /* ==========================================================================
-   3) ORTA OYUN SAHNESİ (TURUNCU MOLİ MASKOTU + BÜYÜK SORU PANOSU)
+   3) ORTA OYUN SAHNESİ (AKILLI TAHTA & MASAÜSTÜ TAM DENGELİ ALAN)
    ========================================================================== */
 #viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-body {
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 6px clamp(12px, 2.5vw, 28px) 14px !important;
-  max-width: 1260px;
+  padding: 8px clamp(14px, 2.8vw, 38px) 16px !important;
+  max-width: 1580px;
   width: 100%;
   margin: 0 auto;
   box-sizing: border-box;
@@ -371,31 +371,31 @@
 
 .adv-stage-grid {
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
+  grid-template-columns: clamp(220px, 19vw, 310px) minmax(0, 1fr);
   align-items: end;
-  gap: clamp(12px, 2vw, 24px);
+  gap: clamp(14px, 2.2vw, 30px);
   width: 100%;
 }
 
-/* Sol Moli Maskot Kolonu */
+/* Sol Turuncu Moli Kolonu */
 .adv-mascot-col {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-  padding-bottom: 6px;
+  gap: 12px;
+  padding-bottom: 10px;
 }
 
 .adv-speech-bubble {
   position: relative;
-  padding: 12px 14px;
-  border-radius: 20px;
+  padding: 14px 18px;
+  border-radius: 22px;
   background: #FFFFFF;
   border: 2.5px solid #BAE6FD;
   box-shadow: 0 6px 0 #93C5FD, 0 12px 24px rgba(15, 23, 42, 0.28);
   color: #1E3A5F;
   font-family: 'Nunito', sans-serif;
-  font-size: 0.9rem;
+  font-size: clamp(0.95rem, 1.25vw, 1.15rem);
   font-weight: 800;
   line-height: 1.35;
   text-align: center;
@@ -440,10 +440,10 @@
 }
 
 .adv-moli-figure {
-  width: 185px;
-  height: 185px;
+  width: clamp(205px, 18vw, 285px);
+  height: clamp(205px, 18vw, 285px);
   object-fit: contain;
-  filter: drop-shadow(0 12px 20px rgba(7, 14, 42, 0.45));
+  filter: drop-shadow(0 14px 24px rgba(7, 14, 42, 0.45));
   animation: advMoliFloat 3.6s ease-in-out infinite;
   will-change: transform;
 }
@@ -453,29 +453,31 @@
   50% { transform: translateY(-6px); }
 }
 
-/* Büyük Ahşap-Altın Çerçeveli Soru Panosu */
+/* Büyük Ahşap-Altın Çerçeveli Pano */
 .adv-board {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 24px clamp(18px, 2.8vw, 32px) 22px;
-  border-radius: 30px;
+  justify-content: space-between;
+  gap: clamp(14px, 2dvh, 22px);
+  min-height: clamp(470px, 65dvh, 660px);
+  padding: clamp(24px, 3dvh, 34px) clamp(22px, 3vw, 40px) clamp(18px, 2.4dvh, 26px);
+  border-radius: 32px;
   background: linear-gradient(180deg, #FFFDF7 0%, #FFF9EC 100%);
-  border: 7px solid #E59B43;
-  box-shadow: 0 11px 0 #AE6218, 0 24px 52px rgba(7, 14, 42, 0.52);
+  border: 8px solid #E59B43;
+  box-shadow: 0 12px 0 #AE6218, 0 26px 56px rgba(7, 14, 42, 0.52);
   color: #1E293B;
 }
 
 /* Üst Mor Pano Klipsi */
 .adv-board-clip {
   position: absolute;
-  top: -18px;
+  top: -20px;
   left: 50%;
   transform: translateX(-50%);
-  width: 118px;
-  height: 28px;
-  border-radius: 14px;
+  width: 132px;
+  height: 30px;
+  border-radius: 15px;
   background: linear-gradient(180deg, #C084FC 0%, #7E22CE 100%);
   border: 3px solid #F3E8FF;
   box-shadow: 0 4px 0 #581C87;
@@ -493,94 +495,39 @@
   border: 2px solid #7E22CE;
 }
 
-/* Sağ Üst Altın Madalya Süsü */
+/* Sağ Üst Altın Madalya */
 .adv-board-medal {
   position: absolute;
-  top: -16px;
-  right: 18px;
-  width: 56px;
-  height: 56px;
+  top: -18px;
+  right: 22px;
+  width: 64px;
+  height: 64px;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #FEF08A 0%, #F59E0B 68%, #D97706 100%);
-  border: 3px solid #FFFBEB;
-  box-shadow: 0 4px 0 #B45309, 0 8px 18px rgba(15, 23, 42, 0.25);
+  border: 3.5px solid #FFFBEB;
+  box-shadow: 0 4px 0 #B45309, 0 10px 20px rgba(15, 23, 42, 0.28);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.7rem;
+  font-size: 2rem;
   pointer-events: none;
 }
 
-/* Jokerler Barı (Sade & Kompakt) */
-#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-jokers-bar {
-  display: flex !important;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px !important;
-  margin: 4px 0 0 !important;
-}
-
-#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-joker-btn {
-  min-height: 40px !important;
-  padding: 6px 14px !important;
-  border-radius: 999px !important;
-  background: #F1F5F9 !important;
-  border: 2px solid #CBD5E1 !important;
-  box-shadow: 0 3px 0 #94A3B8 !important;
-  color: #1E293B !important;
-  font-family: 'Nunito', sans-serif !important;
-  font-size: 0.85rem !important;
-  font-weight: 800 !important;
-}
-
-#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-joker-btn:hover:not(:disabled) {
-  background: #E0F2FE !important;
-  border-color: #38BDF8 !important;
-  transform: translateY(-1px);
-}
-
-#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-joker-btn.is-used {
-  opacity: 0.45 !important;
-  box-shadow: none !important;
-}
-
-/* Soru Kartı İçi */
+/* Soru Kartı İçi (Üstteki gereksiz etiket gizli, dev soru ortada) */
 #viewDuel[data-adventure-pilot="math_unit2_3"] #mqsQuestionCard.mqs-question-card {
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
-  padding: 4px 0 6px !important;
+  padding: 6px 0 0 !important;
   margin: 0 !important;
-}
-
-#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-question-top {
+  flex: 1 1 auto;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 10px;
+  flex-direction: column;
+  justify-content: center;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] #mqsCategoryTag.mqs-category-tag {
-  background: #FEF3C7 !important;
-  border: 1.5px solid #FDE68A !important;
-  color: #92400E !important;
-  font-weight: 800 !important;
-  font-size: 0.82rem !important;
-  padding: 4px 12px !important;
-  border-radius: 999px !important;
-}
-
-#viewDuel[data-adventure-pilot="math_unit2_3"] #btnMqsListen.mqs-listen-btn,
-#viewDuel[data-adventure-pilot="math_unit2_3"] #btnMqsDuelListen.mqs-listen-btn {
-  min-height: 38px !important;
-  padding: 5px 14px !important;
-  border-radius: 999px !important;
-  background: #E0F2FE !important;
-  border: 2px solid #7DD3FC !important;
-  color: #0369A1 !important;
-  font-weight: 800 !important;
+#viewDuel[data-adventure-pilot="math_unit2_3"] #mqsQuestionCard .mqs-question-top {
+  display: none !important;
 }
 
 #viewDuel[data-adventure-pilot="math_unit2_3"] #mqsQuestionText.mqs-question-text {
@@ -588,49 +535,56 @@
   text-align: center !important;
   padding: 0 !important;
   font-family: 'Fredoka', 'Nunito', sans-serif !important;
-  font-size: clamp(1.35rem, 2.5vw, 2rem) !important;
-  line-height: 1.3 !important;
-  text-shadow: none !important;
 }
 
 .adv-prompt-lead {
   font-family: 'Fredoka', 'Nunito', sans-serif;
-  font-size: clamp(1.25rem, 2.2vw, 1.85rem);
+  font-size: clamp(1.5rem, 2.5vw, 2.4rem);
   font-weight: 700;
   color: #16294A;
-  margin-bottom: 12px;
+  margin-bottom: clamp(10px, 1.8dvh, 18px);
 }
 
 .adv-equation-box {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: center;
-  min-width: min(100%, 480px);
-  padding: clamp(14px, 2vw, 22px) clamp(20px, 3vw, 36px);
-  border-radius: 22px;
+  width: min(100%, 820px);
+  margin: 0 auto;
+  padding: clamp(16px, 2.8dvh, 28px) clamp(20px, 3vw, 40px);
+  border-radius: 26px;
   background: linear-gradient(180deg, #F0F9FF 0%, #E0F2FE 100%);
   border: 3px dashed #7DD3FC;
   box-shadow: inset 0 2px 6px rgba(14, 165, 233, 0.12);
   font-family: 'Fredoka', 'Nunito', sans-serif;
-  font-size: clamp(2.1rem, 4.4vw, 3.6rem);
-  font-weight: 700;
   color: #172554;
+}
+
+.adv-equation-box.is-equation {
+  font-size: clamp(2.6rem, 5vw, 4.5rem);
+  font-weight: 700;
   letter-spacing: 0.02em;
+}
+
+.adv-equation-box.is-text {
+  font-size: clamp(1.45rem, 2.5vw, 2.35rem);
+  font-weight: 700;
+  line-height: 1.32;
 }
 
 .adv-equation-qmark {
   color: #9333EA;
-  margin-left: 8px;
+  margin-left: 10px;
 }
 
 /* ==========================================================================
-   4) 4 BÜYÜK, RENKLİ, 3D PARLAK CEVAP BUTONU
+   4) 4 BÜYÜK, RENKLİ, 3D PARLAK CEVAP BUTONU (UZAKTAN OKUNAKLI)
    ========================================================================== */
 #viewDuel[data-adventure-pilot="math_unit2_3"] #mqsOptionsGrid.mqs-options-grid {
   display: grid !important;
   grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-  gap: 14px !important;
-  margin-top: 6px !important;
+  gap: clamp(12px, 1.5vw, 20px) !important;
+  margin: 0 !important;
 }
 
 #viewDuel[data-adventure-pilot="math_unit2_3"] #mqsOptionsGrid .mqs-option-btn {
@@ -640,9 +594,9 @@
   align-items: center !important;
   justify-content: center !important;
   gap: 4px !important;
-  min-height: 82px !important;
-  padding: 12px 10px !important;
-  border-radius: 22px !important;
+  min-height: clamp(114px, 16dvh, 162px) !important;
+  padding: 14px 12px !important;
+  border-radius: 26px !important;
   color: #FFFFFF !important;
   font-family: 'Fredoka', 'Nunito', sans-serif !important;
   text-align: center !important;
@@ -652,42 +606,41 @@
   overflow: visible !important;
 }
 
-/* Üst Parlak Şerit */
+/* Üst Parlak Cam Yansıması */
 #viewDuel[data-adventure-pilot="math_unit2_3"] #mqsOptionsGrid .mqs-option-btn::before {
   content: "";
   position: absolute;
-  top: 6px;
-  left: 14px;
-  right: 14px;
-  height: 10px;
+  top: 7px;
+  left: 16px;
+  right: 16px;
+  height: 12px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.32);
+  background: rgba(255, 255, 255, 0.34);
   pointer-events: none;
 }
 
-/* 4 Renkli 3D Tema */
 #viewDuel[data-adventure-pilot="math_unit2_3"] #mqsOptionsGrid .mqs-option-btn[data-mqs-index="0"] {
   background: linear-gradient(180deg, #38BDF8 0%, #2563EB 100%) !important;
-  border: 3px solid #BAE6FD !important;
-  box-shadow: 0 7px 0 #1D4ED8, 0 12px 22px rgba(37, 99, 235, 0.35) !important;
+  border: 3.5px solid #BAE6FD !important;
+  box-shadow: 0 8px 0 #1D4ED8, 0 14px 24px rgba(37, 99, 235, 0.35) !important;
 }
 
 #viewDuel[data-adventure-pilot="math_unit2_3"] #mqsOptionsGrid .mqs-option-btn[data-mqs-index="1"] {
   background: linear-gradient(180deg, #FCD34D 0%, #F59E0B 100%) !important;
-  border: 3px solid #FEF08A !important;
-  box-shadow: 0 7px 0 #B45309, 0 12px 22px rgba(245, 158, 11, 0.35) !important;
+  border: 3.5px solid #FEF08A !important;
+  box-shadow: 0 8px 0 #B45309, 0 14px 24px rgba(245, 158, 11, 0.35) !important;
 }
 
 #viewDuel[data-adventure-pilot="math_unit2_3"] #mqsOptionsGrid .mqs-option-btn[data-mqs-index="2"] {
   background: linear-gradient(180deg, #C084FC 0%, #9333EA 100%) !important;
-  border: 3px solid #F3E8FF !important;
-  box-shadow: 0 7px 0 #6B21A8, 0 12px 22px rgba(147, 51, 234, 0.35) !important;
+  border: 3.5px solid #F3E8FF !important;
+  box-shadow: 0 8px 0 #6B21A8, 0 14px 24px rgba(147, 51, 234, 0.35) !important;
 }
 
 #viewDuel[data-adventure-pilot="math_unit2_3"] #mqsOptionsGrid .mqs-option-btn[data-mqs-index="3"] {
   background: linear-gradient(180deg, #2DD4BF 0%, #0D9488 100%) !important;
-  border: 3px solid #CCFBF1 !important;
-  box-shadow: 0 7px 0 #115E59, 0 12px 22px rgba(13, 148, 136, 0.35) !important;
+  border: 3.5px solid #CCFBF1 !important;
+  box-shadow: 0 8px 0 #115E59, 0 14px 24px rgba(13, 148, 136, 0.35) !important;
 }
 
 #viewDuel[data-adventure-pilot="math_unit2_3"] #mqsOptionsGrid .mqs-option-btn:hover:not(:disabled) {
@@ -703,9 +656,9 @@
   display: inline-flex !important;
   align-items: center;
   justify-content: center;
-  width: 24px !important;
-  height: 24px !important;
-  font-size: 0.75rem !important;
+  width: 26px !important;
+  height: 26px !important;
+  font-size: 0.78rem !important;
   font-weight: 800 !important;
   border-radius: 50% !important;
   background: rgba(255, 255, 255, 0.28) !important;
@@ -714,51 +667,119 @@
 }
 
 #viewDuel[data-adventure-pilot="math_unit2_3"] #mqsOptionsGrid .mqs-opt-text {
-  font-size: clamp(1.35rem, 2.3vw, 2rem) !important;
+  font-size: clamp(2rem, 3.6vw, 3.1rem) !important;
   font-weight: 700 !important;
   color: #FFFFFF !important;
-  text-shadow: 0 2px 0 rgba(15, 23, 42, 0.28) !important;
+  text-shadow: 0 3px 0 rgba(15, 23, 42, 0.26) !important;
   line-height: 1.15;
 }
 
-/* Doğru ve Yanlış Cevap Geri Bildirimleri */
+#viewDuel[data-adventure-pilot="math_unit2_3"] #mqsOptionsGrid .mqs-option-btn.is-long-opt .mqs-opt-text {
+  font-size: clamp(1.15rem, 1.75vw, 1.65rem) !important;
+  line-height: 1.22;
+}
+
 #viewDuel[data-adventure-pilot="math_unit2_3"] #mqsOptionsGrid .mqs-option-btn.is-correct {
   background: linear-gradient(180deg, #34D399 0%, #059669 100%) !important;
   border-color: #FEF08A !important;
-  box-shadow: 0 7px 0 #047857, 0 0 26px rgba(52, 211, 153, 0.75) !important;
+  box-shadow: 0 8px 0 #047857, 0 0 28px rgba(52, 211, 153, 0.78) !important;
   transform: scale(1.04) !important;
 }
 
 #viewDuel[data-adventure-pilot="math_unit2_3"] #mqsOptionsGrid .mqs-option-btn.is-wrong {
   background: linear-gradient(180deg, #FB7185 0%, #E11D48 100%) !important;
   border-color: #FFE4E6 !important;
-  box-shadow: 0 5px 0 #9F1239 !important;
+  box-shadow: 0 6px 0 #9F1239 !important;
   opacity: 0.92;
 }
 
 #viewDuel[data-adventure-pilot="math_unit2_3"] #mqsOptionsGrid .mqs-option-btn.is-eliminated {
-  opacity: 0.25 !important;
+  opacity: 0.24 !important;
   filter: grayscale(0.75);
 }
 
-/* Hafif Yıldız Patlaması */
 .adv-star-burst {
   position: absolute;
-  top: -14px;
+  top: -16px;
   left: 50%;
   transform: translateX(-50%);
   pointer-events: none;
-  font-size: 1.45rem;
+  font-size: 1.6rem;
   animation: advStarPop 0.9s ease-out forwards;
 }
 
 @keyframes advStarPop {
   0% { opacity: 1; transform: translate(-50%, 6px) scale(0.7); }
-  60% { opacity: 1; transform: translate(-50%, -22px) scale(1.2); }
-  100% { opacity: 0; transform: translate(-50%, -36px) scale(1); }
+  60% { opacity: 1; transform: translate(-50%, -24px) scale(1.25); }
+  100% { opacity: 0; transform: translate(-50%, -40px) scale(1); }
 }
 
-/* Yanlış Cevap Çözüm Kutusu ve Bildirim Kartları */
+/* ==========================================================================
+   5) PANO ALT ARAÇ ŞERİDİ (SADE JOKERLER + DİNLE + PAYLAŞ) & ÇÖZÜM KUTUSU
+   ========================================================================== */
+.adv-board-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1.5px solid #FDE68A;
+}
+
+#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-jokers-bar {
+  display: inline-flex !important;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px !important;
+  margin: 0 !important;
+}
+
+#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-joker-btn {
+  min-height: 38px !important;
+  padding: 5px 13px !important;
+  border-radius: 999px !important;
+  background: #F1F5F9 !important;
+  border: 1.5px solid #CBD5E1 !important;
+  box-shadow: 0 2px 0 #94A3B8 !important;
+  color: #1E293B !important;
+  font-family: 'Nunito', sans-serif !important;
+  font-size: 0.84rem !important;
+  font-weight: 800 !important;
+}
+
+#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-joker-btn:hover:not(:disabled) {
+  background: #E0F2FE !important;
+  border-color: #38BDF8 !important;
+}
+
+#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-joker-btn.is-used {
+  opacity: 0.45 !important;
+  box-shadow: none !important;
+}
+
+#viewDuel[data-adventure-pilot="math_unit2_3"] #btnMqsListen.mqs-listen-btn,
+#viewDuel[data-adventure-pilot="math_unit2_3"] #btnMqsDuelListen.mqs-listen-btn {
+  min-height: 38px !important;
+  padding: 5px 14px !important;
+  border-radius: 999px !important;
+  background: #E0F2FE !important;
+  border: 1.5px solid #7DD3FC !important;
+  color: #0369A1 !important;
+  font-weight: 800 !important;
+  font-size: 0.84rem !important;
+}
+
+#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-share-wa-btn {
+  min-height: 38px !important;
+  padding: 5px 13px !important;
+  border-radius: 999px !important;
+  border: 1.5px solid #86EFAC !important;
+  box-shadow: 0 2px 0 #15803D !important;
+  font-weight: 800 !important;
+  font-size: 0.84rem !important;
+}
+
 #viewDuel[data-adventure-pilot="math_unit2_3"] #mqsSolutionBox.mqs-solution-box {
   background: #FFFBEB !important;
   border: 2.5px solid #FCD34D !important;
@@ -799,7 +820,7 @@
   color: #1E3A5F !important;
 }
 
-/* 2 KİŞİLİK DÜELLO MODU UYUMU */
+/* 2 KİŞİLİK DÜELLO MODU */
 #viewDuel[data-adventure-pilot="math_unit2_3"] #moliQuizShowStage.is-duel-active .adv-stage-grid {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -821,7 +842,7 @@
 }
 
 #viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-duel-player-panel {
-  background: rgba(255, 255, 255, 0.94) !important;
+  background: rgba(255, 255, 255, 0.95) !important;
   border-radius: 24px !important;
   color: #1E293B !important;
 }
@@ -831,26 +852,53 @@
 }
 
 /* ==========================================================================
-   5) TABLET, TELEFON VE AKILLI TAHTA UYUMLULUĞU
+   6) TABLET (721px–1024px) VE TELEFON (<= 720px) UYARLAMASI
    ========================================================================== */
 @media (max-width: 1024px) {
+  .adv-brand-plaque {
+    display: none;
+  }
+
   .adv-stage-grid {
-    grid-template-columns: 165px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .adv-mascot-col {
+    flex-direction: row-reverse;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 0;
   }
 
   .adv-moli-figure {
-    width: 145px;
-    height: 145px;
+    width: 112px;
+    height: 112px;
+    flex-shrink: 0;
+  }
+
+  .adv-speech-bubble::after {
+    display: none;
+  }
+
+  .adv-board {
+    min-height: 520px;
   }
 
   #viewDuel[data-adventure-pilot="math_unit2_3"] #mqsOptionsGrid.mqs-options-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
+
+  #viewDuel[data-adventure-pilot="math_unit2_3"] #mqsOptionsGrid .mqs-option-btn {
+    min-height: 98px !important;
+  }
 }
 
 @media (max-width: 720px) {
   #viewDuel[data-adventure-pilot="math_unit2_3"] #moliQuizShowStage {
-    padding-bottom: 72px;
+    justify-content: flex-start;
+    padding-bottom: 74px;
   }
 
   body:has(#viewDuel[data-adventure-pilot="math_unit2_3"].active) #moli-floating-kura-fab {
@@ -865,49 +913,39 @@
     gap: 6px !important;
   }
 
-  .adv-brand-plaque {
-    display: none;
+  #viewDuel[data-adventure-pilot="math_unit2_3"] #btnMqsExit.mqs-exit-btn {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
   }
 
   .adv-topic-plaque {
+    min-height: 38px;
     padding: 4px 10px;
     font-size: 0.78rem;
-    min-height: 36px;
+    gap: 6px;
   }
 
-  #viewDuel[data-adventure-pilot="math_unit2_3"] #btnMqsExit.mqs-exit-btn {
-    min-height: 36px;
-    padding: 5px 10px;
-    font-size: 0.8rem !important;
+  .adv-topic-icon {
+    width: 24px;
+    height: 24px;
+    font-size: 0.8rem;
   }
 
-  #viewDuel[data-adventure-pilot="math_unit2_3"] #btnMqsExit.mqs-exit-btn span {
-    display: none;
+  .adv-topbar-right {
+    gap: 6px;
   }
 
   #viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-score-badge {
-    min-height: 36px;
+    min-height: 38px;
     padding: 4px 10px !important;
     font-size: 0.82rem !important;
   }
 
   .adv-circle-ctrl {
-    width: 36px;
-    height: 36px;
-    border-radius: 11px;
-  }
-
-  #viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-share-wa-btn {
-    min-height: 36px;
-    padding: 4px 10px !important;
-  }
-
-  #viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-share-wa-btn span:not(.wa-share-icon) {
-    display: none;
-  }
-
-  #viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-mode-selector {
-    display: none !important;
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
   }
 
   .adv-subhud {
@@ -936,28 +974,22 @@
     width: 44px !important;
   }
 
+  #viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-mode-selector {
+    display: none !important;
+  }
+
   #viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-body {
     justify-content: flex-start;
     padding: 4px 10px 10px !important;
   }
 
-  .adv-stage-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
-  }
-
   .adv-mascot-col {
-    flex-direction: row-reverse;
-    justify-content: center;
-    align-items: center;
     gap: 8px;
-    padding-bottom: 0;
   }
 
   .adv-moli-figure {
-    width: 64px;
-    height: 64px;
-    flex-shrink: 0;
+    width: 68px;
+    height: 68px;
   }
 
   .adv-speech-bubble {
@@ -966,77 +998,75 @@
     text-align: left;
   }
 
-  .adv-speech-bubble::after {
-    display: none;
-  }
-
   .adv-board {
+    min-height: auto;
     padding: 16px 12px 14px;
     border-width: 5px;
     border-radius: 22px;
-    gap: 8px;
+    gap: 10px;
   }
 
   .adv-board-clip {
-    width: 78px;
+    width: 82px;
     height: 20px;
     top: -13px;
   }
 
   .adv-board-medal {
-    width: 38px;
-    height: 38px;
-    font-size: 1.15rem;
-    top: -11px;
+    width: 40px;
+    height: 40px;
+    font-size: 1.2rem;
+    top: -12px;
     right: 10px;
   }
 
-  #viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-jokers-bar {
-    gap: 5px !important;
-  }
-
-  #viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-joker-btn {
-    min-height: 32px !important;
-    padding: 4px 9px !important;
-    font-size: 0.74rem !important;
-  }
-
-  #viewDuel[data-adventure-pilot="math_unit2_3"] #mqsQuestionCard.mqs-question-card {
-    padding: 0 !important;
-  }
-
-  #viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-question-top {
-    margin-bottom: 6px;
-  }
-
-  #viewDuel[data-adventure-pilot="math_unit2_3"] #mqsQuestionText.mqs-question-text {
-    font-size: clamp(1.12rem, 4.6vw, 1.4rem) !important;
-  }
-
   .adv-prompt-lead {
-    font-size: 1.05rem;
+    font-size: 1.08rem;
     margin-bottom: 6px;
   }
 
   .adv-equation-box {
-    padding: 10px 12px;
-    font-size: clamp(1.55rem, 6.8vw, 2.05rem);
-    min-width: 100%;
+    padding: 12px 12px;
+    border-radius: 18px;
+  }
+
+  .adv-equation-box.is-equation {
+    font-size: clamp(1.7rem, 7.5vw, 2.25rem);
+  }
+
+  .adv-equation-box.is-text {
+    font-size: clamp(1.08rem, 4.4vw, 1.35rem);
   }
 
   #viewDuel[data-adventure-pilot="math_unit2_3"] #mqsOptionsGrid.mqs-options-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 9px !important;
   }
 
   #viewDuel[data-adventure-pilot="math_unit2_3"] #mqsOptionsGrid .mqs-option-btn {
-    min-height: 60px !important;
+    min-height: 66px !important;
     padding: 8px 6px !important;
-    border-radius: 16px !important;
+    border-radius: 17px !important;
   }
 
   #viewDuel[data-adventure-pilot="math_unit2_3"] #mqsOptionsGrid .mqs-opt-text {
-    font-size: clamp(1.15rem, 4.6vw, 1.5rem) !important;
+    font-size: clamp(1.35rem, 5.5vw, 1.85rem) !important;
+  }
+
+  #viewDuel[data-adventure-pilot="math_unit2_3"] #mqsOptionsGrid .mqs-option-btn.is-long-opt .mqs-opt-text {
+    font-size: clamp(0.88rem, 3.6vw, 1.1rem) !important;
+  }
+
+  .adv-board-footer {
+    gap: 5px;
+    padding-top: 6px;
+  }
+
+  #viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-joker-btn,
+  #viewDuel[data-adventure-pilot="math_unit2_3"] #btnMqsListen.mqs-listen-btn,
+  #viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-share-wa-btn {
+    min-height: 32px !important;
+    padding: 4px 8px !important;
+    font-size: 0.74rem !important;
   }
 }
 
