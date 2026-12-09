@@ -120,8 +120,8 @@
   }
 
   #homeShowcaseSection .home-v2 {
-    gap: clamp(12px, 2.4vh, 30px);
-    max-width: 1530px;
+    gap: clamp(12px, 1.8vh, 20px);
+    max-width: 1420px;
   }
 
   #homeShowcaseSection .home-compact-copy { display: none; }
@@ -133,7 +133,7 @@
     isolation: isolate;
     display: grid;
     grid-template-columns: minmax(155px, 1fr) minmax(0, 3.3fr) minmax(70px, .65fr);
-    min-height: clamp(176px, 29vh, 316px);
+    min-height: clamp(176px, 25vh, 260px);
     padding: 0;
     border: 0;
     background: transparent;
@@ -167,7 +167,7 @@
 
   #homeShowcaseSection .home-v2 h1 {
     max-width: none;
-    font: 900 clamp(2.5rem, 4.8vw, 5.6rem)/1.08 var(--board-heading);
+    font: 900 clamp(2.5rem, 4.2vw, 4.7rem)/1.08 var(--board-heading);
     letter-spacing: -.04em;
     color: var(--board-navy);
     text-wrap: balance;
@@ -188,7 +188,7 @@
     border-radius: 50px;
     background: #ffdf69;
     color: var(--board-navy);
-    font: 900 clamp(1.02rem, 1.85vw, 1.85rem)/1.25 var(--board-heading);
+    font: 900 clamp(1.02rem, 1.55vw, 1.6rem)/1.25 var(--board-heading);
     box-shadow: 0 5px 9px rgb(22 70 85 / 15%);
   }
 
@@ -205,7 +205,7 @@
   #homeShowcaseSection .home-v2-mascot {
     grid-area: 1 / 1;
     align-self: end;
-    --mascot-height: clamp(164px, 27vh, 295px);
+    --mascot-height: clamp(156px, 23vh, 238px);
   }
 
   #homeShowcaseSection .home-v2-mascot::before { display: none; }
@@ -236,7 +236,7 @@
     align-items: stretch;
     justify-content: space-between !important;
     gap: 2px !important;
-    min-height: clamp(124px, 22vh, 229px) !important;
+    min-height: clamp(124px, 19vh, 182px) !important;
     padding: clamp(6px, .9vw, 13px) !important;
     border: clamp(3px, .42vw, 7px) solid #fffffff0 !important;
     border-radius: clamp(20px, 2.35vw, 40px) !important;
@@ -264,24 +264,24 @@
   }
 
   .board-grade-visual img {
-    width: clamp(46px, 5.2vw, 89px);
+    width: clamp(46px, 4.8vw, 74px);
     height: auto;
     object-fit: contain;
     filter: drop-shadow(0 5px 4px rgb(49 37 28 / 23%));
   }
 
-  .card-kindergarten .board-grade-visual img { width: clamp(64px, 6.8vw, 115px); }
+  .card-kindergarten .board-grade-visual img { width: clamp(64px, 6.3vw, 90px); }
 
   .board-grade-glyph {
     color: var(--board-glyph, #0079bb);
-    font: 900 clamp(3.1rem, min(6.5vw, 10vh), 7rem)/.92 var(--board-heading);
+    font: 900 clamp(3.1rem, min(6.2vw, 9vh), 5.6rem)/.92 var(--board-heading);
     letter-spacing: -.085em;
     -webkit-text-stroke: 3px #fff;
     paint-order: stroke fill;
     text-shadow: 0 4px 0 rgb(8 59 82 / 28%);
   }
 
-  .board-english .board-grade-glyph { font-size: clamp(2.4rem, min(4.5vw, 8vh), 5.25rem); }
+  .board-english .board-grade-glyph { font-size: clamp(2.4rem, min(4.4vw, 7.8vh), 4.5rem); }
   .board-english b:first-child { color: #dd3345; }
   .board-english b:last-child { color: #29882b; }
 
@@ -295,7 +295,7 @@
     color: #fff !important;
     text-align: center;
     white-space: normal !important;
-    font: 900 clamp(1rem, 1.7vw, 2rem)/1.18 var(--board-heading) !important;
+    font: 900 clamp(1rem, 1.55vw, 1.7rem)/1.18 var(--board-heading) !important;
     text-shadow: 0 1px 1px rgb(0 0 0 / 18%);
   }
 
@@ -317,14 +317,14 @@
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: clamp(6px, .8vw, 13px);
-    min-height: clamp(78px, 13vh, 133px);
+    min-height: clamp(78px, 11vh, 106px);
     padding: 8px clamp(7px, 1.1vw, 18px);
     border: clamp(3px, .4vw, 6px) solid #fff;
     border-radius: clamp(18px, 2.25vw, 36px);
     background: var(--quick-bg);
     color: var(--board-navy);
     box-shadow: 0 5px 0 var(--quick-edge), 0 10px 16px rgb(14 58 29 / 24%);
-    font: 900 clamp(.94rem, 1.65vw, 1.86rem)/1.08 var(--board-heading);
+    font: 900 clamp(.94rem, 1.5vw, 1.58rem)/1.08 var(--board-heading);
     text-align: left;
     cursor: pointer;
     transition: translate .18s ease;
@@ -336,7 +336,7 @@
   #homeShowcaseSection .board-tools { --quick-bg: #d0f8e6; --quick-edge: #84ccb0; --quick-accent: #007b70; }
 
   .board-quick img {
-    width: clamp(34px, 5.05vw, 92px);
+    width: clamp(34px, 4.8vw, 72px);
     height: auto;
     filter: drop-shadow(0 3px 3px rgb(45 40 32 / 24%));
   }
@@ -354,7 +354,7 @@
   .board-fishbowl {
     display: grid;
     place-items: center;
-    width: clamp(35px, 5.1vw, 94px);
+    width: clamp(35px, 4.9vw, 74px);
     aspect-ratio: 1.05;
     border: 2px solid #f3ffff;
     border-top: 4px solid #ecfeff;
