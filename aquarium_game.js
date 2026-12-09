@@ -562,31 +562,69 @@
     };
   }
 
-  function chooseSwimTarget(fish, bounds, width, size) {
+  function chooseSwimTarget(fish, bounds, width, size, neighbors, ts) {
     const { minX, maxX, minY, maxY } = bounds;
-    const phase = fish.routeStep++ % 3;
-    const across = (maxX - minX) * (.48 + Math.random() * .44);
-    const left = fish.x - minX < (maxX - minX) / 2;
+    const spanX = maxX - minX;
+    const spanY = maxY - minY;
+    const currentX = spanX ? (fish.x - minX) / spanX : .5;
     const clampX = (x) => Math.max(minX, Math.min(maxX, x));
-    let x = clampX(left ? minX + across : maxX - across);
-    let y;
-    if (phase === 2) {
-      // En aşağıdaki rota kaya silüetinin arkasından geçer.
-      const preferred = left ? 2 : 0;
-      const [near, other] = [preferred, preferred === 2 ? 0 : 2].map((index) => {
-        const [rockX, , scale] = REEF_ROCKS[index];
-        const center = width * (rockX + 8 * scale) / 1440;
-        const wanted = center - size.width * .5;
-        return { x: clampX(wanted), offset: Math.abs(clampX(wanted) - wanted) / (width * scale / 1440) };
-      });
-      x = near.offset < 37 || near.offset <= other.offset ? near.x : other.x;
-      y = minY + (maxY - minY) * (.96 + Math.random() * .04);
-    } else {
-      y = minY + (maxY - minY) * (phase === 0
-        ? .03 + Math.random() * .24
-        : .40 + Math.random() * .36);
+    // A separate depth sequence and clock for every fish, not a shared lap.
+    fish.depthPhase = (fish.depthPhase + .38196601125) % 1;
+    let bestScore = -Infinity;
+    let best;
+    for (let i = 0; i < 5; i++) {
+      const depth = (fish.depthPhase + i * .113) % 1;
+      const across = currentX < .5 ? .52 + Math.random() * .40 : .08 + Math.random() * .40;
+      const x = minX + spanX * across;
+      const y = minY + spanY * (.08 + .80 * depth);
+      let score = -i * .09;
+      for (const other of neighbors) {
+        if (other.fish === fish) continue;
+        const aim = other.goal;
+        const sx = Math.max(50, (size.width + other.width) * .48);
+        const sy = Math.max(46, (size.height + other.height) * .42);
+        if (aim) score -= Math.max(0, 1 - Math.hypot((x - aim.x) / sx, (y - aim.y) / sy));
+        score -= .4 * Math.max(0, 1 - Math.hypot((x + size.width / 2 - other.cx) / sx, (y + size.height / 2 - other.cy) / sy));
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        best = { x, y };
+      }
     }
-    fish.waypoint = { x, y };
+    // An occasional visit behind a rock, with no common bottom waypoint.
+    if (fish.depthPhase > .84 && Math.random() < .45) {
+      const [rockX, , scale] = REEF_ROCKS[currentX < .5 ? 2 : 0];
+      const rock = { x: clampX(width * (rockX + (8 + (Math.random() - .5) * 34) * scale) / 1440 - size.width * .5),
+        y: minY + spanY * (.96 + Math.random() * .035) };
+      if (!neighbors.some((other) => other.fish !== fish && other.goal &&
+          Math.abs(other.goal.x - rock.x) < size.width && Math.abs(other.goal.y - rock.y) < size.height * .60)) {
+        best = rock;
+      }
+    }
+    fish.waypoint = best;
+    const travelTime = 1000 * Math.hypot(best.x - fish.x, best.y - fish.y) / fish.baseSpeed;
+    fish.nextTurnAt = ts + 7500 + travelTime * 1.55 + Math.random() * 4600;
+  }
+
+  function swimSeparation(body, neighbors, speed) {
+    let x = 0;
+    let y = 0;
+    for (const other of neighbors) {
+      if (other === body) continue;
+      const dx = (body.cx - other.cx) / ((body.width + other.width) * .49);
+      const dy = (body.cy - other.cy) / ((body.height + other.height) * .38);
+      const distance = Math.hypot(dx, dy);
+      if (distance >= 1) continue;
+      const pressure = (1 - distance) * speed * 1.3;
+      if (distance > .001) {
+        x += pressure * dx / distance;
+        y += pressure * dy / distance;
+      } else {
+        y += body.fish.id < other.fish.id ? -pressure : pressure;
+      }
+    }
+    const scale = Math.min(1, speed * .92 / (Math.hypot(x, y) || 1));
+    return { x: x * scale, y: y * scale };
   }
 
   function ensureFishPhysicsEntries() {
@@ -600,7 +638,7 @@
       presentIds.add(st.id);
       if (!state.fishBodies.has(st.id)) {
         const dir = idx % 2 === 0 ? 1 : -1;
-        const speed = 48 + Math.random() * 44;
+        const speed = 29 + Math.random() * 15;
         const size = fishSize(st.feeds);
         const row = Math.floor(idx / columns);
         const column = idx % columns;
@@ -613,10 +651,11 @@
           x: startX,
           y: startY,
           vx: dir * speed,
-          vy: (Math.random() - 0.5) * 18,
+          vy: (Math.random() - 0.5) * 8,
           baseSpeed: speed,
           phase: Math.random() * Math.PI * 2,
-          routeStep: idx % 3,
+          depthPhase: (idx * .61803398875 + Math.random() * .16) % 1,
+          nextTurnAt: 0,
           waypoint: null,
           facingRight: dir > 0,
           targetFoodId: null,
@@ -858,11 +897,11 @@
       return;
     }
     if (!state.lastFrameAt) state.lastFrameAt = ts;
-    const dt = Math.min(0.05, Math.max(0.008, (ts - state.lastFrameAt) / 1000));
+    const dt = Math.min(0.05, Math.max(0, (ts - state.lastFrameAt) / 1000));
     state.lastFrameAt = ts;
 
     const { width, height } = getTankMetrics();
-    const speedFactor = state.settings.motionMode === 'calm' ? 0.58 : 1.08;
+    const speedFactor = state.settings.motionMode === 'calm' ? .68 : 1;
     const panelOffset = state.panelOpen && window.innerWidth > 900 ? 350 : 0;
     const maxStageX = width - panelOffset;
 
@@ -905,12 +944,17 @@
       }
     }
 
-    // 2. Balık yüzme hareketi
-    state.students.forEach((st) => {
-      if (!st.present) return;
+    // Snapshot positions so every fish sees the same frame of its neighbors.
+    const neighbors = [];
+    for (const st of state.students) {
       const fish = state.fishBodies.get(st.id);
-      if (!fish) return;
-      const lv = fishSize(st.feeds);
+      if (!st.present || !fish) continue;
+      const size = fishSize(st.feeds);
+      neighbors.push({ st, fish, size, width: size.width, height: size.height, goal: fish.waypoint,
+        cx: fish.x + size.width * .5, cy: fish.y + size.height * .5 });
+    }
+    neighbors.forEach((body) => {
+      const { st, fish, size: lv } = body;
       const domEl = document.querySelector(`#mmqFishLayer .mmq-fish-entity[data-fish-id="${CSS.escape(st.id)}"]`);
 
       // Hedef yem var mı?
@@ -927,34 +971,43 @@
       const bounds = swimBounds(maxStageX, height, lv);
       const { minX, maxX, minY, maxY } = bounds;
 
+      let desiredX;
+      let desiredY;
+      let maxSpeed;
       if (targetFood) {
         fish.waypoint = null;
-        const cx = fish.x + lv.width * 0.5;
-        const cy = fish.y + lv.height * 0.5;
-        const dx = targetFood.x - cx;
-        const dy = targetFood.y - cy;
+        const dx = targetFood.x - body.cx;
+        const dy = targetFood.y - body.cy;
         const dist = Math.max(1, Math.hypot(dx, dy));
-        const rushSpeed = 235;
-        fish.vx = (dx / dist) * rushSpeed;
-        fish.vy = (dy / dist) * rushSpeed;
-        fish.facingRight = dx >= 0;
+        maxSpeed = Math.min(176, 42 + dist * 1.5);
+        desiredX = dx / dist * maxSpeed;
+        desiredY = dy / dist * maxSpeed;
       } else {
-        // Yüzey, açık su ve dip arasında değişen, yumuşak geçişli rotalar.
-        fish.phase += dt * 2.2;
+        fish.phase += dt * .85;
         const goal = fish.waypoint;
-        if (!goal || goal.x > maxX || goal.y > maxY ||
-            Math.hypot(goal.x - fish.x, goal.y - fish.y) < 17) {
-          chooseSwimTarget(fish, bounds, width, lv);
+        if (!goal || goal.x > maxX || goal.y > maxY || ts >= fish.nextTurnAt ||
+            Math.hypot(goal.x - fish.x, goal.y - fish.y) < 13) {
+          chooseSwimTarget(fish, bounds, width, lv, neighbors, ts);
         }
+        body.goal = fish.waypoint;
         const dx = fish.waypoint.x - fish.x;
         const dy = fish.waypoint.y - fish.y;
-        const speed = fish.baseSpeed * speedFactor;
-        const dist = Math.max(1, Math.hypot(dx, dy));
-        const turn = Math.min(1, dt * 3.4);
-        fish.vx += (dx / dist * speed - fish.vx) * turn;
-        fish.vy += (dy / dist * speed + Math.sin(fish.phase) * 7 - fish.vy) * turn;
-        if (Math.abs(fish.vx) > 6) fish.facingRight = fish.vx > 0;
+        const speed = fish.baseSpeed * speedFactor * (.94 + Math.sin(fish.phase) * .11);
+        const dist = Math.max(24, Math.hypot(dx, dy));
+        const space = swimSeparation(body, neighbors, speed);
+        const edge = 20;
+        const room = (coordinate, min, max) => Math.max(-1, Math.min(1,
+          (Math.max(0, edge - (coordinate - min)) - Math.max(0, edge - (max - coordinate))) / edge));
+        desiredX = dx / dist * speed + space.x + room(fish.x, minX, maxX) * speed * .75;
+        desiredY = dy / dist * speed + space.y + Math.sin(fish.phase) * 2 + room(fish.y, minY, maxY) * speed * .75;
+        maxSpeed = fish.baseSpeed * speedFactor * 1.14;
       }
+
+      const capped = Math.min(1, maxSpeed / (Math.hypot(desiredX, desiredY) || 1));
+      const turn = 1 - Math.exp(-dt * (targetFood ? 7 : 2.3));
+      fish.vx += (desiredX * capped - fish.vx) * turn;
+      fish.vy += (desiredY * capped - fish.vy) * turn;
+      if (Math.abs(fish.vx) > 5) fish.facingRight = fish.vx > 0;
 
       fish.x += fish.vx * dt;
       fish.y += fish.vy * dt;
