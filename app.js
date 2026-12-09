@@ -34607,6 +34607,22 @@
       }
     }, { capture: true });
 
+    const btnBoardFullscreen = document.getElementById('btnBoardFullscreen');
+    if (btnBoardFullscreen) {
+      function syncBoardFullscreen() {
+        const active = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+        const label = active ? 'Tam ekrandan çık' : 'Tam ekrana geç';
+        btnBoardFullscreen.setAttribute('aria-pressed', String(active));
+        btnBoardFullscreen.setAttribute('aria-label', label);
+        btnBoardFullscreen.title = label;
+      }
+
+      btnBoardFullscreen.addEventListener('click', toggleFullscreen);
+      document.addEventListener('fullscreenchange', syncBoardFullscreen);
+      document.addEventListener('webkitfullscreenchange', syncBoardFullscreen);
+      syncBoardFullscreen();
+    }
+
     const btnBoardDuel = document.getElementById('btnBoardDuel');
     if (btnBoardDuel && modalSelectGrade) {
       addTapListener(btnBoardDuel, () => {
