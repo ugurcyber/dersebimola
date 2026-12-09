@@ -12,7 +12,7 @@
 
   <meta charset="UTF-8">
   <meta name="referrer" content="no-referrer">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <title>Derse Bi' Mola | MEB Akıllı Tahta Sınıf Düellosu</title>
@@ -102,8 +102,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;700;800&subset=latin-ext&display=swap" rel="stylesheet">
-  <link rel="preload" as="image" href="assets/background/sky-hills-bg.webp" type="image/webp" fetchpriority="high">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=9.9.1">
+  <link rel="stylesheet" href="home-v2.css?v=3">
 </head>
 <body>
   <!-- ============================================================== -->
@@ -366,134 +367,124 @@
           <!-- ============================================== -->
           <section class="home-showcase-section" id="homeShowcaseSection">
 
-            <!-- ============================================================== -->
-            <!-- MASAÜSTÜ, AKILLI TAHTA & TABLET VİTRİNİ (FERAH EDTECH TEMASI)  -->
-            <!-- ============================================================== -->
-            <div class="widescreen-showcase-stage" id="widescreenShowcaseStage">
-              <!-- SOL SÜTUN: 7 ADET DOKUNSAL (TACTILE 3D) SINIF VE DERS KARTI -->
-              <aside class="stage-grades-sidebar" aria-label="Sınıf ve Mod Seçimi">
-                <div class="stage-grade-card card-kindergarten" data-grade="0" role="button" tabindex="0" title="Anasınıfı" onclick="window.selectGrade(0)">
-                  <div class="grade-icon-cube icon-theme-mint">
-                    <img src="assets/icons/3d/puzzle_piece.webp" class="grade-card-3d-img" alt="Anasınıfı" width="30" height="30" loading="lazy" decoding="async">
-                  </div>
-                  <div class="grade-card-text-group">
+            <div class="home-v2">
+              <div class="home-v2-hero">
+                <div class="home-v2-intro">
+                  <h1>Sınıf içi öğrenme oyunları</h1>
+                  <p>Sınıfını seç, dersine uygun etkinlikleri Moli ile keşfet.</p>
+                  <button class="home-v2-primary" id="btnDesktopHeroStart" type="button" aria-haspopup="dialog">Sınıfını seç <span aria-hidden="true">→</span></button>
+                </div>
+                <div class="home-v2-mascot">
+                  <button class="widescreen-moli-mascot" id="widescreenMoliRobot" type="button" aria-label="Moli ile konuş">
+                    <moly-mascot name="moly" state="wave" class="moly-mascot-component moli-mascot-img" data-mascot="moly" data-state="wave" role="img" aria-label="Moly robot el sallıyor">
+                      <img src="assets/mascot/moly/wave/el_sallama_000.webp" class="moly-mascot-fallback-img" id="moliHeroStaticImg" alt="Moly robot el sallıyor" width="480" height="763" loading="eager" fetchpriority="high" decoding="async">
+                      <canvas class="moly-mascot-canvas" width="480" height="763" aria-hidden="true"></canvas>
+                    </moly-mascot>
+                  </button>
+                </div>
+              </div>
+              <section class="home-v2-section" aria-labelledby="homeV2Grades">
+                <h2 id="homeV2Grades">Sınıflar</h2>
+                <div class="stage-grades-sidebar home-v2-grades">
+                <button class="stage-grade-card card-kindergarten" data-grade="0" type="button" title="Anasınıfı">
+                  <span class="grade-icon-cube icon-theme-mint">
+                    <img src="assets/icons/3d/puzzle_piece.webp" class="grade-card-3d-img" alt="" width="30" height="30" loading="lazy" decoding="async">
+                  </span>
+                  <span class="grade-card-text-group">
                     <span class="grade-card-label">Anasınıfı</span>
-                  </div>
+                  </span>
                   <span class="grade-card-chevron" aria-hidden="true">›</span>
-                </div>
+                </button>
 
-                <div class="stage-grade-card card-grade1" data-grade="1" role="button" tabindex="0" title="1. Sınıf" onclick="window.selectGrade(1)">
-                  <div class="grade-icon-cube icon-theme-coral">
-                    <img src="assets/icons/3d/abc_blocks.webp" class="grade-card-3d-img" alt="1. Sınıf" width="30" height="30" loading="lazy" decoding="async">
-                  </div>
-                  <div class="grade-card-text-group">
+                <button class="stage-grade-card card-grade1" data-grade="1" type="button" title="1. Sınıf">
+                  <span class="grade-icon-cube icon-theme-coral">
+                    <img src="assets/icons/3d/abc_blocks.webp" class="grade-card-3d-img" alt="" width="30" height="30" loading="lazy" decoding="async">
+                  </span>
+                  <span class="grade-card-text-group">
                     <span class="grade-card-label">1. Sınıf</span>
-                  </div>
+                  </span>
                   <span class="grade-card-chevron" aria-hidden="true">›</span>
-                </div>
+                </button>
 
-                <div class="stage-grade-card card-grade2" data-grade="2" role="button" tabindex="0" title="2. Sınıf" onclick="window.selectGrade(2)">
-                  <div class="grade-icon-cube icon-theme-sky">
-                    <img src="assets/icons/3d/abacus.webp" class="grade-card-3d-img" alt="2. Sınıf" width="30" height="30" loading="lazy" decoding="async">
-                  </div>
-                  <div class="grade-card-text-group">
+                <button class="stage-grade-card card-grade2" data-grade="2" type="button" title="2. Sınıf">
+                  <span class="grade-icon-cube icon-theme-sky">
+                    <img src="assets/icons/3d/abacus.webp" class="grade-card-3d-img" alt="" width="30" height="30" loading="lazy" decoding="async">
+                  </span>
+                  <span class="grade-card-text-group">
                     <span class="grade-card-label">2. Sınıf</span>
-                  </div>
+                  </span>
                   <span class="grade-card-chevron" aria-hidden="true">›</span>
-                </div>
+                </button>
 
-                <div class="stage-grade-card card-grade3" data-grade="3" role="button" tabindex="0" title="3. Sınıf" onclick="window.selectGrade(3)">
-                  <div class="grade-icon-cube icon-theme-amber">
-                    <img src="assets/icons/3d/open_book.webp" class="grade-card-3d-img" alt="3. Sınıf" width="30" height="30" loading="lazy" decoding="async">
-                  </div>
-                  <div class="grade-card-text-group">
+                <button class="stage-grade-card card-grade3" data-grade="3" type="button" title="3. Sınıf">
+                  <span class="grade-icon-cube icon-theme-amber">
+                    <img src="assets/icons/3d/open_book.webp" class="grade-card-3d-img" alt="" width="30" height="30" loading="lazy" decoding="async">
+                  </span>
+                  <span class="grade-card-text-group">
                     <span class="grade-card-label">3. Sınıf</span>
-                  </div>
+                  </span>
                   <span class="grade-card-chevron" aria-hidden="true">›</span>
-                </div>
+                </button>
 
-                <div class="stage-grade-card card-grade4" data-grade="4" role="button" tabindex="0" title="4. Sınıf" onclick="window.selectGrade(4)">
-                  <div class="grade-icon-cube icon-theme-violet">
-                    <img src="assets/icons/3d/books.webp" class="grade-card-3d-img" alt="4. Sınıf" width="30" height="30" loading="lazy" decoding="async">
-                  </div>
-                  <div class="grade-card-text-group">
+                <button class="stage-grade-card card-grade4" data-grade="4" type="button" title="4. Sınıf">
+                  <span class="grade-icon-cube icon-theme-violet">
+                    <img src="assets/icons/3d/books.webp" class="grade-card-3d-img" alt="" width="30" height="30" loading="lazy" decoding="async">
+                  </span>
+                  <span class="grade-card-text-group">
                     <span class="grade-card-label">4. Sınıf</span>
-                  </div>
+                  </span>
                   <span class="grade-card-chevron" aria-hidden="true">›</span>
-                </div>
+                </button>
 
                 <!-- Sınıflar ile Özel Butonlar Arasında Zarif Ayırıcı Çizgi -->
-                <div class="stage-sidebar-divider" aria-hidden="true"></div>
-
-                <!-- 🧠 BİLSEM AKADEMİSİ MENÜ KARTI (4. SINIF İLE İNGİLİZCE ARASINDA) -->
-                <div class="stage-grade-card card-bilsem" id="btnStageQuickBilsem" role="button" tabindex="0" title="BİLSEM Akademisi (1-4. Sınıf)" onclick="if(window.navigateTo){window.navigateTo('bilsem');}else if(typeof openBilsemHub==='function'){openBilsemHub();}">
-                  <div class="grade-icon-cube icon-theme-purple">
-                    <span class="stage-card-emoji-icon" aria-hidden="true">🧠</span>
-                  </div>
-                  <div class="grade-card-text-group">
-                    <span class="grade-card-label">BİLSEM</span>
-                  </div>
-                  <span class="badge-blinking-new mini-badge" aria-hidden="true">YENİ</span>
-                  <span class="grade-card-chevron" aria-hidden="true">›</span>
                 </div>
+              </section>
+              <section class="home-v2-section" aria-labelledby="homeV2Explore">
+                <h2 id="homeV2Explore">Keşfet</h2>
+                <div class="stage-grades-sidebar home-v2-explore">
+                <button class="stage-grade-card card-bilsem" id="btnStageQuickBilsem" type="button" title="BİLSEM Akademisi (1-4. Sınıf)" onclick="if(window.navigateTo){window.navigateTo('bilsem');}else if(typeof openBilsemHub==='function'){openBilsemHub();}">
+                  <span class="grade-icon-cube icon-theme-purple">
+                    <img src="assets/icons/3d/brain.webp" class="grade-card-3d-img" alt="" width="30" height="30" loading="lazy" decoding="async">
+                  </span>
+                  <span class="grade-card-text-group">
+                    <span class="grade-card-label">BİLSEM Akademisi</span>
+                  </span>
+                  <span class="grade-card-chevron" aria-hidden="true">›</span>
+                </button>
 
                 <a class="stage-grade-card card-english" id="btnStageQuickEnglish" href="#ingilizce" data-route="/ingilizce" role="button" tabindex="0" title="İngilizce (Fotoğraflı &amp; Görselli Kelime Düelloları)">
-                  <div class="grade-icon-cube icon-theme-indigo">
-                    <img src="assets/icons/3d/globe.webp" class="grade-card-3d-img" alt="İngilizce" width="30" height="30" loading="lazy" decoding="async">
-                  </div>
-                  <div class="grade-card-text-group">
+                  <span class="grade-icon-cube icon-theme-indigo">
+                    <img src="assets/icons/3d/globe.webp" class="grade-card-3d-img" alt="" width="30" height="30" loading="lazy" decoding="async">
+                  </span>
+                  <span class="grade-card-text-group">
                     <span class="grade-card-label">İngilizce</span>
-                  </div>
+                  </span>
                   <span class="grade-card-chevron" aria-hidden="true">›</span>
                 </a>
 
 
-                <div class="stage-grade-card card-duels" id="btnStageQuickDuels" role="button" tabindex="0" title="Popüler Oyunlar & Düellolar" onclick="if(window.navigateTo){window.navigateTo('populer-oyunlar');}else if(typeof openArcadeHub==='function'){openArcadeHub();}">
-                  <div class="grade-icon-cube icon-theme-duel">
-                    <img src="assets/icons/3d/lightning.webp" class="grade-card-3d-img" alt="Düellolar" width="30" height="30" loading="lazy" decoding="async">
-                  </div>
-                  <div class="grade-card-text-group">
+                <button class="stage-grade-card card-duels" id="btnStageQuickDuels" type="button" title="Popüler oyunlar" onclick="if(window.navigateTo){window.navigateTo('populer-oyunlar');}else if(typeof openArcadeHub==='function'){openArcadeHub();}">
+                  <span class="grade-icon-cube icon-theme-duel">
+                    <img src="assets/icons/3d/lightning.webp" class="grade-card-3d-img" alt="" width="30" height="30" loading="lazy" decoding="async">
+                  </span>
+                  <span class="grade-card-text-group">
                     <span class="grade-card-label">Popüler Oyunlar</span>
-                  </div>
+                  </span>
                   <span class="grade-card-chevron" aria-hidden="true">›</span>
-                </div>
-              </aside>
-
-              <!-- ORTA SÜTUN: SADE BAŞLIK, 3D MARKA VE BÜYÜK BUTON -->
-              <div class="stage-center-content">
-                <div class="stage-heading-block">
-                  <!-- Moli logosu -->
-                  <div class="hero-center-brand-logo" id="heroCenterBrandLogo" role="button" tabindex="0" title="Derse Bi' Mola" onclick="window.openHomePage ? window.openHomePage() : (window.navigateTo && window.navigateTo('home'))">
-                    <span class="logo-mo">Mo</span><span class="logo-li">li</span>
-                    <span class="logo-star" aria-hidden="true">
-                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M12 2L14.9 8.6L22 9.4L16.7 14.2L18.2 21.2L12 17.6L5.8 21.2L7.3 14.2L2 9.4L9.1 8.6L12 2Z" fill="#F59E0B" stroke="#D97706" stroke-width="1.6" stroke-linejoin="round"/>
-                      </svg>
-                    </span>
-                  </div>
-                  <h1 class="stage-main-title">
-                    <span>Sınıf içi öğrenme</span>
-                    <span>oyunları</span>
-                  </h1>
-                  <div class="stage-bubbly-3d" aria-label="Derse Bi' Mola">
-                    <span class="word-derse">DERSE</span>
-                    <span class="word-bi">Bİ'</span>
-                    <span class="word-mola">MOLA!</span>
-                  </div>
-                </div>
-
-                <div class="stage-cta-container">
-                  <button class="stage-btn-start-3d" id="btnDesktopHeroStart" type="button" aria-haspopup="dialog">
-                    <span class="btn-start-svg-icon" aria-hidden="true">
-                      <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14z"/>
-                      </svg>
-                    </span>
-                    <span class="btn-text">Sınıfını seç</span>
+                </button>
+                  <button class="stage-grade-card home-v2-duel" type="button" onclick="document.getElementById('btnDesktopGameMode').click()">
+                    <span class="grade-icon-cube"><img src="assets/icons/3d/bullseye.webp" alt="" width="30" height="30" loading="lazy"></span>
+                    <span class="grade-card-label">Sınıf düelloları</span>
+                    <span class="grade-card-chevron" aria-hidden="true">›</span>
+                  </button>
+                  <button class="stage-grade-card home-v2-tools" type="button" onclick="document.getElementById('btnSidebarTeacherTools').click()">
+                    <span class="grade-icon-cube"><img src="assets/icons/3d/alarm_clock.webp" alt="" width="30" height="30" loading="lazy"></span>
+                    <span class="grade-card-label">Öğretmen araçları</span>
+                    <span class="grade-card-chevron" aria-hidden="true">›</span>
                   </button>
                 </div>
-
-                <!-- 💡 GÜNÜN BİLMECESİ (İNTERAKTİF SABAH ETKİNLİĞİ KARTI) -->
+              </section>
+              <div class="home-v2-extras">
                 <div class="daily-riddle-card" id="dailyRiddleCard" aria-label="Günün Bilmecesi">
                   <div class="daily-riddle-header">
                     <span class="daily-riddle-badge">
@@ -520,72 +511,17 @@
                     </button>
                   </div>
                 </div>
-
-
-              </div>
-
-              <!-- SAĞ SÜTUN: MOLI SAHNE PORTALI VE SADE ETKİLEŞİM ROZETLERİ -->
-              <div class="stage-moli-showcase">
-                <div class="widescreen-moli-arena">
-                  <!-- Arka Plan 3D Sahne Halkası & Podyum -->
-                  <div class="moli-stage-backdrop-ring" aria-hidden="true"></div>
-                  <div class="moli-stage-pedestal" aria-hidden="true"></div>
-
-                  <!-- Matematik Rozeti (Sol Üst) -->
-                  <div class="moli-floating-pill pill-math" id="btnPillMath" role="button" tabindex="0" title="Matematik Oyunları">
-                    <span class="pill-ico-badge badge-blue">+ −</span>
-                    <span class="pill-txt">4 + 5 = 9</span>
+                <section class="home-v2-shortcuts" aria-labelledby="homeV2Shortcuts">
+                  <h2 id="homeV2Shortcuts">Moli ile keşfet</h2>
+                  <div class="home-v2-shortcut-grid">
+                    <button class="home-v2-shortcut" id="btnPillMath" type="button" aria-label="Matematik Oyunları">Matematik Oyunları</button>
+                    <button class="home-v2-shortcut" id="btnPillLetters" type="button" aria-label="Okuma ve Türkçe">Okuma ve Türkçe</button>
+                    <button class="home-v2-shortcut" id="btnStageCircleTrophy" type="button" aria-label="Sınıf Ligi Lider Tablosu">Sınıf Ligi Lider Tablosu</button>
+                    <button class="home-v2-shortcut" id="btnStageCircleBalloon" type="button" aria-label="Kutlama Konfetisi">Kutlama Konfetisi</button>
+                    <button class="home-v2-shortcut" id="btnPillPoints" type="button" aria-label="Puan Sistemi">Puan Sistemi</button>
+                    <button class="home-v2-shortcut" id="btnPillReady" type="button" aria-label="Moli ile konuş"><span class="pill-txt">Moli ile konuş</span></button>
                   </div>
-
-                  <!-- Harfler Rozeti (Sağ Üst) -->
-                  <div class="moli-floating-pill pill-letters" id="btnPillLetters" role="button" tabindex="0" title="Okuma ve Türkçe">
-                    <span class="pill-ico-badge badge-blue">abc</span>
-                    <span class="pill-txt-abc">A B C</span>
-                  </div>
-
-                  <!-- Sınıf Ligi Kupa Rozeti (Sol Orta) -->
-                  <div class="moli-floating-circle circle-trophy" id="btnStageCircleTrophy" role="button" tabindex="0" title="Sınıf Ligi Lider Tablosu">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
-                      <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
-                      <path d="M4 22h16"></path>
-                      <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path>
-                      <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path>
-                      <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
-                    </svg>
-                  </div>
-
-                  <!-- Kutlama / Yıldız Rozeti (Sağ Orta) -->
-                  <div class="moli-floating-circle circle-balloon" id="btnStageCircleBalloon" role="button" tabindex="0" title="Kutlama Konfetisi">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0284C7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-                    </svg>
-                  </div>
-
-                  <!-- Puan Rozeti (Sol Alt) -->
-                  <div class="moli-floating-pill pill-points" id="btnPillPoints" role="button" tabindex="0" title="Puan Sistemi">
-                    <span class="pill-ico-badge badge-amber">★</span>
-                    <span class="pill-txt">+10 Puan</span>
-                  </div>
-
-                  <!-- Moli Konuşma Balonu (Alt Merkez) -->
-                  <div class="moli-floating-pill pill-ready" id="btnPillReady" role="button" tabindex="0" title="Moli ile Konuş">
-                    <span class="pill-svg-icon pill-icon-wave" aria-hidden="true">
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-                      </svg>
-                    </span>
-                    <span class="pill-txt">Hazır mısın?</span>
-                  </div>
-
-                  <!-- Moly Maskot Görseli (30 Kare 20 FPS El Sallama Animasyonlu Bileşen) -->
-                  <div class="widescreen-moli-mascot" id="widescreenMoliRobot">
-                    <moly-mascot name="moly" state="wave" class="moly-mascot-component moli-mascot-img" data-mascot="moly" data-state="wave" role="img" aria-label="Moly robot el sallıyor">
-                      <img src="assets/mascot/moly/wave/el_sallama_000.webp" class="moly-mascot-fallback-img" id="moliHeroStaticImg" alt="Moly robot el sallıyor" width="480" height="763" loading="eager" fetchpriority="high" decoding="async">
-                      <canvas class="moly-mascot-canvas" width="480" height="763" aria-hidden="true"></canvas>
-                    </moly-mascot>
-                  </div>
-                </div>
+                </section>
               </div>
             </div>
 
