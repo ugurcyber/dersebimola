@@ -37484,6 +37484,16 @@
     if (state.currentQuestion) {
       mqsRenderCurrentQuestion();
     }
+    if (window.AdventurePilot && typeof window.AdventurePilot.sync === 'function') {
+      window.AdventurePilot.sync({
+        grade: state.currentGrade,
+        gameType: state.currentGameType,
+        questionNumber: state.questionNumber,
+        totalQuestions: mqsState.totalQuestions,
+        score: mqsState.score,
+        mode: mqsState.mode
+      });
+    }
   }
 
   function mqsInitIfApplicable() {
@@ -37523,6 +37533,16 @@
       mqsUpdateJokerButtonsUI();
       mqsSetMode(initialMode);
     }
+    if (window.AdventurePilot && typeof window.AdventurePilot.sync === 'function') {
+      window.AdventurePilot.sync({
+        grade: state.currentGrade,
+        gameType: state.currentGameType,
+        questionNumber: state.questionNumber,
+        totalQuestions: mqsState.totalQuestions,
+        score: mqsState.score,
+        mode: mqsState.mode
+      });
+    }
   }
 
   function mqsCleanup() {
@@ -37531,6 +37551,9 @@
     if (DOM.viewDuel) DOM.viewDuel.classList.remove('mqs-mode-active');
     const stage = document.getElementById('moliQuizShowStage');
     if (stage) stage.classList.add('hide');
+    if (window.AdventurePilot && typeof window.AdventurePilot.cleanup === 'function') {
+      window.AdventurePilot.cleanup();
+    }
   }
 
   function mqsUpdateJokerButtonsUI() {
@@ -37840,6 +37863,17 @@
 
     mqsStartTimer();
 
+    if (window.AdventurePilot && typeof window.AdventurePilot.sync === 'function') {
+      window.AdventurePilot.sync({
+        grade: state.currentGrade,
+        gameType: state.currentGameType,
+        questionNumber: state.questionNumber,
+        totalQuestions: mqsState.totalQuestions,
+        score: mqsState.score,
+        mode: mqsState.mode
+      });
+    }
+
     if (state.autoReadQuestion && state.soundEnabled) {
       setDuelTimeout(() => {
         if (state.currentView === 'duel' && !state.isQuestionAnswered) {
@@ -37947,6 +37981,9 @@
         particles.burst(rect.left + rect.width / 2, rect.top + rect.height / 2, 'stars');
         spawnFloatingScore(rect.left + rect.width / 2, rect.top + rect.height / 2, '+10 Puan', false);
       }
+      if (window.AdventurePilot && typeof window.AdventurePilot.onAnswer === 'function') {
+        window.AdventurePilot.onAnswer(true, clickedBtn);
+      }
 
       setDuelTimeout(() => {
         if (state.currentView === 'duel') {
@@ -37964,6 +38001,9 @@
       triggerScreenShake();
       audio.playWrong();
       changeMoliExpression('wrong');
+      if (window.AdventurePilot && typeof window.AdventurePilot.onAnswer === 'function') {
+        window.AdventurePilot.onAnswer(false, clickedBtn);
+      }
 
       mqsShowSolutionBox(false);
     }
