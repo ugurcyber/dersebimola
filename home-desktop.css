@@ -12,13 +12,25 @@
   }
 
   body:has(#viewLobby.active #homeShowcaseSection:not(.hide)) .app-layout:has(#viewLobby) {
-    background: #61cfdf url('assets/background/board-meadow.webp') center top / cover fixed no-repeat !important;
+    isolation: isolate;
+    background: #61cfdf !important;
+  }
+
+  body:has(#viewLobby.active #homeShowcaseSection:not(.hide)) .app-layout::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: url('assets/background/board-meadow.webp') center top / cover no-repeat;
+    filter: saturate(.88);
   }
 
   body:has(#viewLobby.active #homeShowcaseSection:not(.hide)) #appHeader {
     display: flex !important;
     align-items: center;
     justify-content: space-between;
+    overflow: visible !important;
     gap: clamp(8px, 1vw, 22px);
     width: min(97%, 1740px) !important;
     margin: 10px auto 0 !important;
@@ -62,7 +74,8 @@
     min-width: 0;
   }
 
-  .board-nav button {
+  .board-nav > button,
+  .board-menu > summary {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -79,7 +92,40 @@
   }
 
   .board-nav img { width: clamp(20px, 2vw, 30px); height: auto; }
-  .board-nav button:is([aria-current], :hover) { background: var(--board-aqua); color: #006771; }
+  .board-nav > button:is([aria-current], :hover),
+  .board-menu:is([open], :hover) > summary { background: var(--board-aqua); color: #006771; }
+
+  .board-menu { position: relative; }
+  .board-menu > summary { list-style: none; }
+  .board-menu > summary::-webkit-details-marker { display: none; }
+
+  .board-menu-items {
+    position: absolute;
+    inset: calc(100% + 6px) auto auto 50%;
+    translate: -50% 0;
+    z-index: 10;
+    display: grid;
+    min-width: max-content;
+    padding: 5px;
+    border: 1px solid #b8e0df;
+    border-radius: 14px;
+    background: #fbffff;
+    box-shadow: 0 10px 21px rgb(6 49 75 / 18%);
+  }
+
+  .board-menu-items button {
+    min-height: 44px;
+    padding: 6px 12px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--board-navy);
+    font: 800 1rem var(--board-heading);
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .board-menu-items button:is(:hover, :focus-visible) { background: var(--board-aqua); }
 
   body:has(#viewLobby.active #homeShowcaseSection:not(.hide)) #appHeader .topbar-unified-actions {
     flex: 0 0 auto;
@@ -122,6 +168,7 @@
   #homeShowcaseSection .home-v2 {
     gap: clamp(12px, 1.8vh, 20px);
     max-width: 1420px;
+    margin-inline: auto;
   }
 
   #homeShowcaseSection .home-compact-copy { display: none; }
@@ -192,20 +239,12 @@
     box-shadow: 0 5px 9px rgb(22 70 85 / 15%);
   }
 
-  #homeShowcaseSection .home-v2-primary {
-    min-height: 39px;
-    padding: 5px 13px;
-    border: 2px solid #f5ffff;
-    border-radius: 22px;
-    background: #006c70;
-    box-shadow: 0 3px 0 rgb(8 63 68 / 32%);
-    font-family: var(--board-heading);
-  }
+  #homeShowcaseSection .home-v2-primary { display: none !important; }
 
   #homeShowcaseSection .home-v2-mascot {
     grid-area: 1 / 1;
-    align-self: end;
-    --mascot-height: clamp(156px, 23vh, 238px);
+    align-self: center;
+    --mascot-height: clamp(179px, 26.45vh, 274px);
   }
 
   #homeShowcaseSection .home-v2-mascot::before { display: none; }
@@ -365,34 +404,72 @@
 
   .board-fishbowl img { width: 76%; }
 
-  #homeShowcaseSection .board-more {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 14px;
+  #homeShowcaseSection .home-v2-extras { display: contents; }
+
+  #homeShowcaseSection .home-v2 .board-activity-panel:not(:popover-open) { display: none !important; }
+
+  #homeShowcaseSection .home-v2 .board-activity-panel:popover-open {
+    position: fixed !important;
+    inset: 0;
+    width: min(540px, calc(100vw - 40px)) !important;
+    height: max-content;
+    max-height: 80vh;
+    overflow: auto;
+    margin: auto !important;
+    padding: 52px 20px 20px !important;
+    box-shadow: 0 16px 46px rgb(6 49 75 / 26%) !important;
   }
 
-  #homeShowcaseSection .board-more button {
+  .board-activity-panel::backdrop { background: rgb(7 55 89 / 33%); }
+
+  #homeShowcaseSection .board-panel-close {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    min-width: 44px;
     min-height: 44px;
-    padding: 6px 14px;
-    border: 1px solid #b8e0df;
-    border-radius: 20px;
-    background: #fbffff;
+    border: 0;
+    border-radius: 50%;
+    background: var(--board-aqua);
     color: var(--board-navy);
-    font: 800 1rem var(--board-heading);
+    font: 900 1.45rem Inter, sans-serif;
     cursor: pointer;
   }
 
-  #homeShowcaseSection .home-v2-extras { margin-top: 3px; }
+  body:has(#viewLobby.active #homeShowcaseSection:not(.hide)) :is(#moli-floating-kura-fab, #btnFloatingBugReport, #btnHomeMusicToggle) {
+    display: none !important;
+  }
 
-  body:has(#viewLobby.active #homeShowcaseSection:not(.hide)) :is(#appHeader, #homeShowcaseSection) :is(button, a):focus-visible {
+  #homeShowcaseSection .board-utility {
+    display: block;
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 900;
+  }
+
+  #homeShowcaseSection .board-utility > summary {
+    padding: 5px 13px;
+    border: 1px solid #c4e6e5;
+    background: #fbffff;
+    box-shadow: 0 4px 14px rgb(6 49 75 / 18%);
+  }
+
+  #homeShowcaseSection .board-utility .board-menu-items {
+    inset: auto 0 calc(100% + 6px) auto;
+    translate: none;
+  }
+
+  body:has(#viewLobby.active #homeShowcaseSection:not(.hide)) :is(#appHeader, #homeShowcaseSection) :is(button, a, summary):focus-visible {
     outline: 3px solid var(--board-navy) !important;
     outline-offset: 3px;
   }
 
   @media (max-width: 1510px) {
-    #homeShowcaseSection:not(.hide) { padding-inline-end: 146px !important; }
-    .board-nav button { padding-inline: 6px; }
+    .board-nav > button,
+    .board-nav .board-menu > summary { padding-inline: 6px; }
   }
 
   @media (prefers-reduced-motion: reduce) {

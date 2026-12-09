@@ -105,7 +105,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=9.9.1">
   <link rel="stylesheet" href="home-v2.css?v=3">
-  <link rel="stylesheet" href="home-desktop.css?v=5">
+  <link rel="stylesheet" href="home-desktop.css?v=6">
 </head>
 <body>
   <!-- ============================================================== -->
@@ -287,18 +287,26 @@
           <button type="button" aria-current="page" onclick="window.openHomePage?.()">
             <img src="assets/illustrations/house.webp" alt="" width="27" height="27">Ana Sayfa
           </button>
-          <button type="button" onclick="document.getElementById('btnDesktopHeroStart').click()">
-            <img src="assets/icons/3d/books.webp" alt="" width="27" height="27">Dersler
-          </button>
+          <details class="board-menu">
+            <summary><img src="assets/icons/3d/books.webp" alt="" width="27" height="27">Dersler</summary>
+            <div class="board-menu-items">
+              <button type="button" onclick="document.getElementById('btnDesktopHeroStart').click()">Sınıflar</button>
+              <button type="button" onclick="window.navigateTo?.('bilsem')">BİLSEM Akademisi</button>
+            </div>
+          </details>
           <button type="button" onclick="window.navigateTo?.('populer-oyunlar')">
             <img src="assets/icons/3d/video_game.webp" alt="" width="27" height="27">Oyunlar
           </button>
           <button type="button" onclick="document.querySelector('.board-duel').click()">
             <img src="assets/icons/3d/trophy.webp" alt="" width="27" height="27">Düello
           </button>
-          <button type="button" onclick="document.getElementById('homeV2Explore').scrollIntoView({ block: 'center' })">
-            <img src="assets/icons/3d/alarm_clock.webp" alt="" width="27" height="27">Etkinlikler
-          </button>
+          <details class="board-menu">
+            <summary><img src="assets/icons/3d/alarm_clock.webp" alt="" width="27" height="27">Etkinlikler</summary>
+            <div class="board-menu-items">
+              <button type="button" popovertarget="dailyRiddleCard">Günün Bilmecesi</button>
+              <button type="button" popovertarget="boardMoliPanel">Moli ile keşfet</button>
+            </div>
+          </details>
         </nav>
 
         <div class="topbar-unified-actions">
@@ -549,13 +557,10 @@
                     <img src="assets/icons/3d/books.webp" alt="" width="74" height="74" loading="lazy" decoding="async"><span>Öğretmen Araçları</span><span class="board-arrow" aria-hidden="true">›</span>
                   </button>
                 </div>
-                <div class="board-more" hidden>
-                  <button type="button" onclick="window.navigateTo?.('bilsem')">BİLSEM Akademisi</button>
-                  <button type="button" onclick="document.getElementById('btnDesktopGameMode').click()">Oyun Modunu Değiştir</button>
-                </div>
               </section>
               <div class="home-v2-extras">
-                <div class="daily-riddle-card" id="dailyRiddleCard" aria-label="Günün Bilmecesi">
+                <div class="daily-riddle-card board-activity-panel" id="dailyRiddleCard" aria-label="Günün Bilmecesi">
+                  <button class="board-panel-close" type="button" hidden popovertarget="dailyRiddleCard" popovertargetaction="hide" aria-label="Günün Bilmecesi panelini kapat">×</button>
                   <div class="daily-riddle-header">
                     <span class="daily-riddle-badge">
                       <span class="riddle-bulb-icon" aria-hidden="true">💡</span>
@@ -581,7 +586,8 @@
                     </button>
                   </div>
                 </div>
-                <section class="home-v2-shortcuts" aria-labelledby="homeV2Shortcuts">
+                <section class="home-v2-shortcuts board-activity-panel" id="boardMoliPanel" aria-labelledby="homeV2Shortcuts">
+                  <button class="board-panel-close" type="button" hidden popovertarget="boardMoliPanel" popovertargetaction="hide" aria-label="Moli panelini kapat">×</button>
                   <h2 id="homeV2Shortcuts">Moli ile keşfet</h2>
                   <div class="home-v2-shortcut-grid">
                     <button class="home-v2-shortcut" id="btnPillMath" type="button" aria-label="Matematik Oyunları">Matematik Oyunları</button>
@@ -606,6 +612,16 @@
     <span class="game-music-icon">🎵</span>
     <span class="game-music-label">Müzik</span>
   </button>
+
+            <details class="board-menu board-utility" hidden>
+              <summary><span aria-hidden="true">⚙</span> Araçlar</summary>
+              <div class="board-menu-items">
+                <button type="button" onclick="document.getElementById('moli-floating-kura-fab')?.click()">Kura / Lig</button>
+                <button type="button" onclick="document.getElementById('btnFloatingBugReport').click()">Hata Bildir</button>
+                <button type="button" onclick="window.toggleHomeMusic?.()">Fon Müziğini Aç / Kapat</button>
+                <button type="button" onclick="window.openSettingsModal?.()">Ayarlar</button>
+              </div>
+            </details>
 
             <button class="home-music-fab is-playing" id="btnHomeMusicToggle" type="button" aria-label="Ana Sayfa Fon Müziği Aç / Kapat" title="Fon Müziğini Aç / Kapat">
               <span class="music-icon-wrap" id="homeMusicIcon" aria-hidden="true">
@@ -3653,7 +3669,7 @@
   <div class="mobile-drawer-backdrop" id="mobileDrawerBackdrop"></div>
 
   <!-- Uygulama Mantığı (Sıfır Harici Kütüphane, Defer ile Hızlı İlk Boyama) -->
-  <script src="app.js?v=9.7.8" defer></script>
+  <script src="app.js?v=9.7.9" defer></script>
   <script src="story_workshop.js?v=3"></script>
   <script src="wheel_game.js?v=7"></script>
   <script src="mendil_game.js?v=7"></script>

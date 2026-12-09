@@ -34568,6 +34568,45 @@
       });
     }
 
+    const boardLayout = window.matchMedia('(min-width: 1024px) and (min-height: 600px)');
+    const boardMenus = document.querySelectorAll('.board-menu');
+    const boardPanels = document.querySelectorAll('.board-activity-panel');
+
+    function closeBoardMenus(except) {
+      boardMenus.forEach(menu => {
+        if (menu !== except) menu.open = false;
+      });
+    }
+
+    function syncBoardPanels() {
+      closeBoardMenus();
+      boardPanels.forEach(panel => {
+        if (boardLayout.matches) panel.setAttribute('popover', 'auto');
+        else panel.removeAttribute('popover');
+      });
+    }
+
+    syncBoardPanels();
+    boardLayout.addEventListener('change', syncBoardPanels);
+    document.addEventListener('click', e => {
+      if (!boardLayout.matches) return;
+      const menu = e.target.closest('.board-menu');
+      const panelLink = e.target.closest('.board-menu button[popovertarget]');
+      if (!panelLink) closeBoardMenus(e.target.closest('summary') ? menu : null);
+    });
+    boardPanels.forEach(panel => {
+      panel.addEventListener('toggle', e => {
+        if (e.newState === 'open') closeBoardMenus();
+      });
+    });
+
+    const boardMoliPanel = document.getElementById('boardMoliPanel');
+    boardMoliPanel?.addEventListener('click', e => {
+      if (e.target.closest('.home-v2-shortcut') && boardMoliPanel.matches(':popover-open')) {
+        boardMoliPanel.hidePopover();
+      }
+    }, { capture: true });
+
     const btnBoardDuel = document.getElementById('btnBoardDuel');
     if (btnBoardDuel && modalSelectGrade) {
       addTapListener(btnBoardDuel, () => {
