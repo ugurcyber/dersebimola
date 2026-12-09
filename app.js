@@ -27554,6 +27554,15 @@
     updateAnnouncerUI();
     changeMoliExpression('start');
     if (typeof mqsInitIfApplicable === 'function') mqsInitIfApplicable();
+    if ((typeof mqsIsActive !== 'function' || !mqsIsActive()) && window.AdventurePilot && typeof window.AdventurePilot.syncDuelStage === 'function') {
+      window.AdventurePilot.syncDuelStage({
+        grade: state.currentGrade,
+        subject: state.currentSubject,
+        gameType: state.currentGameType,
+        gameTitle: gameTitle,
+        gameMode: state.gameMode
+      });
+    }
     if (typeof syncDeepLinkUrl === 'function') syncDeepLinkUrl();
     loadNextQuestion();
   }
@@ -27583,6 +27592,9 @@
     // 2) Bütün aktif zamanlayıcıları (clearTimeout, clearInterval) ve kilitleri temizle
     clearAllDuelTimers();
     if (typeof mqsCleanup === 'function') mqsCleanup();
+    if (window.AdventurePilot && typeof window.AdventurePilot.cleanup === 'function') {
+      window.AdventurePilot.cleanup();
+    }
     clearAllLockouts();
     if (moliResetTimer) {
       clearTimeout(moliResetTimer);
@@ -37487,7 +37499,9 @@
     if (window.AdventurePilot && typeof window.AdventurePilot.sync === 'function') {
       window.AdventurePilot.sync({
         grade: state.currentGrade,
+        subject: state.currentSubject,
         gameType: state.currentGameType,
+        gameTitle: typeof getCurrentGameTitle === 'function' ? getCurrentGameTitle() : '',
         questionNumber: state.questionNumber,
         totalQuestions: mqsState.totalQuestions,
         score: mqsState.score,
@@ -37536,7 +37550,9 @@
     if (window.AdventurePilot && typeof window.AdventurePilot.sync === 'function') {
       window.AdventurePilot.sync({
         grade: state.currentGrade,
+        subject: state.currentSubject,
         gameType: state.currentGameType,
+        gameTitle: typeof getCurrentGameTitle === 'function' ? getCurrentGameTitle() : '',
         questionNumber: state.questionNumber,
         totalQuestions: mqsState.totalQuestions,
         score: mqsState.score,
@@ -37866,7 +37882,9 @@
     if (window.AdventurePilot && typeof window.AdventurePilot.sync === 'function') {
       window.AdventurePilot.sync({
         grade: state.currentGrade,
+        subject: state.currentSubject,
         gameType: state.currentGameType,
+        gameTitle: typeof getCurrentGameTitle === 'function' ? getCurrentGameTitle() : '',
         questionNumber: state.questionNumber,
         totalQuestions: mqsState.totalQuestions,
         score: mqsState.score,

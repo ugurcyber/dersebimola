@@ -1,18 +1,101 @@
 /**
  * ==========================================================================
- * DERSE Bİ' MOLA 2.0 — KONSEPT C: MACERA VE KEŞİF DÜNYASI (PİLOT)
- * Pilot Kapsam: Yalnızca 3. Sınıf Matematik -> Ünite 2 (math_unit2_3)
- * Mevcut soru havuzuna, puanlamaya, zamanlayıcıya ve cevap doğrulamasına dokunmaz.
+ * DERSE Bİ' MOLA 2.0 — KONSEPT C: MACERA VE KEŞİF DÜNYASI (TÜM OYUNLAR)
+ * 6 Ders Teması:
+ * - Türkçe: Masal ve Kitap Ormanı (theme-turkish-forest.webp)
+ * - Matematik: Uzay ve Keşif (theme-math-space.webp)
+ * - Hayat Bilgisi / Sosyal: Doğa ve Yaşam (theme-lifescience-nature.webp)
+ * - Fen Bilimleri: Bilim Laboratuvarı (theme-science-lab.webp)
+ * - İngilizce: İngiltere Macerası (theme-english-london.webp)
+ * - Anasınıfı: Renkli Oyuncak Dünyası (theme-kinder-toys.webp)
+ * Mevcut soru havuzlarına, algoritmalara, puanlamaya ve doğrulamaya dokunmaz.
  * ==========================================================================
  */
 (function () {
   'use strict';
 
-  const PILOT_ID = 'math_unit2_3';
-  const THEME_ID = 'math-space';
+  const THEMES = {
+    'math-space': {
+      id: 'math-space',
+      icon: '+−',
+      label: 'Matematik',
+      hasBakedMoli: false
+    },
+    'turkish-forest': {
+      id: 'turkish-forest',
+      icon: '📖',
+      label: 'Türkçe',
+      hasBakedMoli: true
+    },
+    'lifescience-nature': {
+      id: 'lifescience-nature',
+      icon: '🌿',
+      label: 'Hayat Bilgisi',
+      hasBakedMoli: false
+    },
+    'science-lab': {
+      id: 'science-lab',
+      icon: '🔬',
+      label: 'Fen Bilimleri',
+      hasBakedMoli: true
+    },
+    'english-london': {
+      id: 'english-london',
+      icon: '🇬🇧',
+      label: 'İngilizce',
+      hasBakedMoli: true
+    },
+    'kinder-toys': {
+      id: 'kinder-toys',
+      icon: '🧸',
+      label: 'Anasınıfı',
+      hasBakedMoli: true
+    }
+  };
 
-  function isPilotTarget(grade, gameType) {
-    return parseInt(grade, 10) === 3 && gameType === PILOT_ID;
+  function resolveTheme(grade, subject, gameType) {
+    const g = parseInt(grade, 10);
+    const s = String(subject || '').toLowerCase();
+    const t = String(gameType || '').toLowerCase();
+
+    if (s === 'english' || t.startsWith('english')) {
+      return THEMES['english-london'];
+    }
+    if (
+      g === 0 ||
+      t.startsWith('kinder') ||
+      t === 'color_balloon' ||
+      t === 'count_tap' ||
+      t === 'shadow_match' ||
+      t === 'memory'
+    ) {
+      return THEMES['kinder-toys'];
+    }
+    if (s === 'math' || t.startsWith('math')) {
+      return THEMES['math-space'];
+    }
+    if (
+      s === 'turkish' ||
+      s === 'firstreading' ||
+      t.startsWith('turkish') ||
+      t.startsWith('maarif') ||
+      t.startsWith('reading') ||
+      t.startsWith('hece')
+    ) {
+      return THEMES['turkish-forest'];
+    }
+    if (s === 'science' || t.startsWith('science')) {
+      return THEMES['science-lab'];
+    }
+    if (
+      s === 'lifescience' ||
+      s === 'social' ||
+      t.startsWith('lifescience') ||
+      t.startsWith('social')
+    ) {
+      return THEMES['lifescience-nature'];
+    }
+    return THEMES['math-space'];
   }
 
   function escapeHtml(text) {
@@ -22,6 +105,17 @@
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
+  }
+
+  function toggleFullscreenSafe() {
+    const boardFs = document.getElementById('btnBoardFullscreen');
+    if (boardFs) {
+      boardFs.click();
+    } else if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
   }
 
   function syncSoundButtonIcon(btn) {
@@ -52,6 +146,7 @@
     const topbar = stage.querySelector('.mqs-topbar');
     const topLeft = stage.querySelector('.mqs-topbar-left');
     const modeSelector = stage.querySelector('.mqs-mode-selector');
+    const duelScoresWrap = stage.querySelector('#mqsDuelScoresWrap');
     const timerSec = stage.querySelector('#mqsTimerSection');
     const scoreBadge = stage.querySelector('#mqsScoreBadge');
     const shareBtn = stage.querySelector('#btnMqsShareWA');
@@ -66,7 +161,6 @@
 
     if (!topbar || !topLeft || !viewSolo) return;
 
-    // 1) Üst Çubuk: Sol (Geri + Ahşap Marka) + Orta (Mor Konu Başlığı) + Sağ (Puan, Ses, Tam Ekran)
     const exitBtn = topLeft.querySelector('#btnMqsExit');
     const brandPlaque = document.createElement('div');
     brandPlaque.className = 'adv-brand-plaque';
@@ -75,8 +169,9 @@
 
     const topicPlaque = document.createElement('div');
     topicPlaque.className = 'adv-topic-plaque';
+    topicPlaque.id = 'advTopicPlaque';
     topicPlaque.setAttribute('data-adv-added', '1');
-    topicPlaque.innerHTML = '<span class="adv-topic-icon" aria-hidden="true">+−</span><span>Toplama ve Çıkarma</span>';
+    topicPlaque.innerHTML = '<span class="adv-topic-icon" id="advTopicIcon" aria-hidden="true">⭐</span><span id="advTopicTitle">Macera Oyunu</span>';
 
     if (exitBtn && exitBtn.nextSibling) {
       topLeft.insertBefore(brandPlaque, exitBtn.nextSibling);
@@ -112,21 +207,13 @@
     fsBtn.setAttribute('aria-label', 'Tam Ekran');
     syncFullscreenButtonIcon(fsBtn);
     fsBtn.addEventListener('click', () => {
-      const boardFs = document.getElementById('btnBoardFullscreen');
-      if (boardFs) {
-        boardFs.click();
-      } else if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-        document.documentElement.requestFullscreen().catch(() => {});
-      } else if (document.fullscreenElement && document.exitFullscreen) {
-        document.exitFullscreen().catch(() => {});
-      }
+      toggleFullscreenSafe();
       setTimeout(() => syncFullscreenButtonIcon(fsBtn), 80);
     });
     topRight.appendChild(fsBtn);
 
     topbar.appendChild(topRight);
 
-    // 2) Alt-HUD: Yıldız İlerleme Hapı + Mevcut Zamanlayıcı + Bireysel/Düello Mod Geçişi
     const subhud = document.createElement('div');
     subhud.className = 'adv-subhud';
     subhud.id = 'advSubhud';
@@ -139,11 +226,11 @@
       <span class="adv-progress-text" id="advProgressText">1 / 10</span>
     `;
     subhud.appendChild(progressPill);
+    if (duelScoresWrap) subhud.appendChild(duelScoresWrap);
     if (timerSec) subhud.appendChild(timerSec);
     if (modeSelector) subhud.appendChild(modeSelector);
     topbar.parentNode.insertBefore(subhud, topbar.nextSibling);
 
-    // 3) Bireysel Sahne: Turuncu Moli + Büyük Ahşap Çerçeveli Soru Panosu
     const stageGrid = document.createElement('div');
     stageGrid.className = 'adv-stage-grid';
     stageGrid.id = 'advStageGrid';
@@ -191,6 +278,7 @@
     const topLeft = stage.querySelector('.mqs-topbar-left');
     const counterBadge = stage.querySelector('#mqsQuestionCounter');
     const modeSelector = stage.querySelector('.mqs-mode-selector');
+    const duelScoresWrap = stage.querySelector('#mqsDuelScoresWrap');
     const timerSec = stage.querySelector('#mqsTimerSection');
     const scoreBadge = stage.querySelector('#mqsScoreBadge');
     const shareBtn = stage.querySelector('#btnMqsShareWA');
@@ -213,6 +301,7 @@
         }
       }
       if (scoreBadge) topLeft.appendChild(scoreBadge);
+      if (duelScoresWrap) topLeft.appendChild(duelScoresWrap);
     }
 
     if (topbar && timerSec) {
@@ -237,13 +326,29 @@
     delete stage.dataset.advMounted;
   }
 
+  function updateTopicPlaque(stage, ctx, theme) {
+    const iconEl = stage.querySelector('#advTopicIcon');
+    const titleEl = stage.querySelector('#advTopicTitle');
+    if (iconEl) iconEl.textContent = theme.icon || '⭐';
+
+    let rawTitle = (ctx && ctx.gameTitle) ? String(ctx.gameTitle).trim() : '';
+    if (!rawTitle) {
+      const catEl = stage.querySelector('#mqsCategoryTag');
+      rawTitle = catEl ? (catEl.textContent || '').trim() : '';
+    }
+    rawTitle = rawTitle.replace(/^[\p{Extended_Pictographic}\s]+/gu, '').trim();
+    if (rawTitle.length > 34) {
+      rawTitle = rawTitle.slice(0, 32).trim() + '…';
+    }
+    if (titleEl) titleEl.textContent = rawTitle || theme.label;
+  }
+
   function formatQuestionDisplay(stage) {
     const qTextEl = stage.querySelector('#mqsQuestionText');
     if (!qTextEl) return;
     const rawText = (qTextEl.textContent || '').trim();
     if (!rawText) return;
 
-    // 1) "Zihinden toplama: 450 + 300 işleminin sonucu nedir?" veya "348 + 275 işleminin sonucu kaçtır?"
     const prefixedOp = rawText.match(/^([^:]{2,36}):\s*(.+?)\s+işleminin sonucu (?:kaçtır|nedir)\??/i);
     if (prefixedOp && prefixedOp[1] && prefixedOp[2]) {
       const lead = prefixedOp[1].trim() + ':';
@@ -271,7 +376,6 @@
       return;
     }
 
-    // 2) Sözel matematik soruları da aynı buz-mavisi kesikli kutuda büyük ve yüksek kontrastlı gösterilir
     const existingHtml = qTextEl.innerHTML;
     if (!qTextEl.querySelector('.adv-equation-box')) {
       qTextEl.innerHTML = `<div class="adv-equation-box is-text"><span>${existingHtml}</span></div>`;
@@ -283,7 +387,8 @@
     stage.querySelectorAll('#mqsOptionsGrid .mqs-option-btn').forEach((btn) => {
       const txtEl = btn.querySelector('.mqs-opt-text');
       const text = (txtEl ? txtEl.textContent : '').trim();
-      btn.classList.toggle('is-long-opt', text.length > 7);
+      btn.classList.toggle('is-medium-opt', text.length >= 5 && text.length <= 10);
+      btn.classList.toggle('is-long-opt', text.length > 10);
     });
   }
 
@@ -316,19 +421,23 @@
   function sync(ctx) {
     const viewDuel = document.getElementById('viewDuel');
     const stage = document.getElementById('moliQuizShowStage');
-    if (!viewDuel || !stage) return;
+    if (!viewDuel || !stage || !ctx) return;
 
-    if (!ctx || !isPilotTarget(ctx.grade, ctx.gameType)) {
-      cleanup();
-      return;
+    const theme = resolveTheme(ctx.grade, ctx.subject, ctx.gameType);
+
+    viewDuel.setAttribute('data-adventure-theme', theme.id);
+    viewDuel.setAttribute('data-adventure-mode', 'mqs');
+    stage.setAttribute('data-adventure-theme', theme.id);
+    if (theme.hasBakedMoli) {
+      viewDuel.setAttribute('data-adventure-baked-moli', '1');
+      stage.setAttribute('data-adventure-baked-moli', '1');
+    } else {
+      viewDuel.removeAttribute('data-adventure-baked-moli');
+      stage.removeAttribute('data-adventure-baked-moli');
     }
 
-    viewDuel.setAttribute('data-adventure-pilot', PILOT_ID);
-    viewDuel.setAttribute('data-adventure-theme', THEME_ID);
-    stage.setAttribute('data-adventure-pilot', PILOT_ID);
-    stage.setAttribute('data-adventure-theme', THEME_ID);
-
     mountPilotLayout(stage);
+    updateTopicPlaque(stage, ctx, theme);
     renderProgressStars(stage, ctx.questionNumber, ctx.totalQuestions);
     formatQuestionDisplay(stage);
     syncOptionSizing(stage);
@@ -338,9 +447,45 @@
     viewDuel.scrollTop = 0;
   }
 
+  function syncDuelStage(ctx) {
+    const viewDuel = document.getElementById('viewDuel');
+    const stage = document.getElementById('moliQuizShowStage');
+    if (!viewDuel || !ctx) return;
+
+    if (stage) {
+      unmountPilotLayout(stage);
+      stage.removeAttribute('data-adventure-theme');
+      stage.removeAttribute('data-adventure-baked-moli');
+    }
+
+    const theme = resolveTheme(ctx.grade, ctx.subject, ctx.gameType);
+    viewDuel.setAttribute('data-adventure-theme', theme.id);
+    viewDuel.setAttribute('data-adventure-mode', 'classic');
+    if (theme.hasBakedMoli) {
+      viewDuel.setAttribute('data-adventure-baked-moli', '1');
+    } else {
+      viewDuel.removeAttribute('data-adventure-baked-moli');
+    }
+
+    const hudActions = viewDuel.querySelector('.duel-hud .hud-actions');
+    if (hudActions && !document.getElementById('btnHudFullscreenAdv')) {
+      const fsBtn = document.createElement('button');
+      fsBtn.type = 'button';
+      fsBtn.id = 'btnHudFullscreenAdv';
+      fsBtn.className = 'hud-btn hud-fullscreen-adv-btn';
+      fsBtn.setAttribute('data-adv-added', '1');
+      fsBtn.title = 'Tam Ekran';
+      fsBtn.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg><span>Tam Ekran</span>';
+      fsBtn.addEventListener('click', toggleFullscreenSafe);
+      hudActions.appendChild(fsBtn);
+    }
+
+    viewDuel.scrollTop = 0;
+  }
+
   function onAnswer(isCorrect, clickedBtn) {
     const stage = document.getElementById('moliQuizShowStage');
-    if (!stage || stage.getAttribute('data-adventure-pilot') !== PILOT_ID) return;
+    if (!stage || !stage.hasAttribute('data-adventure-theme')) return;
 
     if (isCorrect) {
       setMoliBubble(stage, 'Süpersin! Yıldız kazandın! ⭐', 'happy');
@@ -362,19 +507,22 @@
   function cleanup() {
     const viewDuel = document.getElementById('viewDuel');
     const stage = document.getElementById('moliQuizShowStage');
-    if (viewDuel) {
-      viewDuel.removeAttribute('data-adventure-pilot');
-      viewDuel.removeAttribute('data-adventure-theme');
-    }
     if (stage) {
-      stage.removeAttribute('data-adventure-pilot');
       stage.removeAttribute('data-adventure-theme');
+      stage.removeAttribute('data-adventure-baked-moli');
       unmountPilotLayout(stage);
+    }
+    if (viewDuel) {
+      viewDuel.removeAttribute('data-adventure-theme');
+      viewDuel.removeAttribute('data-adventure-mode');
+      viewDuel.removeAttribute('data-adventure-baked-moli');
+      viewDuel.querySelectorAll('[data-adv-added="1"]').forEach((node) => node.remove());
     }
   }
 
   window.AdventurePilot = {
     sync,
+    syncDuelStage,
     onAnswer,
     cleanup
   };

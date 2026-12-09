@@ -1,28 +1,68 @@
 /* ==========================================================================
-   DERSE Bİ' MOLA 2.0 — KONSEPT C: MACERA VE KEŞİF DÜNYASI (PİLOT)
-   Kapsam: Yalnızca [data-adventure-pilot="math_unit2_3"] aktifken çalışır.
-   Akıllı Tahta, Masaüstü, Tablet ve Telefon uyumlu tam-ekran dengeli yerleşim.
+   DERSE Bİ' MOLA 2.0 — KONSEPT C: MACERA VE KEŞİF DÜNYASI (TÜM OYUNLAR)
+   6 Ders Teması:
+   - math-space (Matematik: Uzay ve Keşif)
+   - turkish-forest (Türkçe: Masal ve Kitap Ormanı)
+   - lifescience-nature (Hayat Bilgisi: Doğa ve Yaşam)
+   - science-lab (Fen Bilimleri: Bilim Laboratuvarı)
+   - english-london (İngilizce: İngiltere Macerası)
+   - kinder-toys (Anasınıfı: Renkli Oyuncak Dünyası)
+   Kapsam: Tüm sınıflar ve oyun arenaları. Ana sayfa ve öğretmen paneline dokunmaz.
    ========================================================================== */
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] {
+/* ==========================================================================
+   0) TEMA ARKA PLAN HARİTASI
+   ========================================================================== */
+#viewDuel[data-adventure-theme="math-space"] {
+  --adv-bg-url: url('assets/background/theme-math-space.webp');
+}
+
+#viewDuel[data-adventure-theme="turkish-forest"] {
+  --adv-bg-url: url('assets/background/theme-turkish-forest.webp');
+}
+
+#viewDuel[data-adventure-theme="lifescience-nature"] {
+  --adv-bg-url: url('assets/background/theme-lifescience-nature.webp');
+}
+
+#viewDuel[data-adventure-theme="science-lab"] {
+  --adv-bg-url: url('assets/background/theme-science-lab.webp');
+}
+
+#viewDuel[data-adventure-theme="english-london"] {
+  --adv-bg-url: url('assets/background/theme-english-london.webp');
+}
+
+#viewDuel[data-adventure-theme="kinder-toys"] {
+  --adv-bg-url: url('assets/background/theme-kinder-toys.webp');
+}
+
+#viewDuel[data-adventure-theme] {
   position: relative;
   justify-content: flex-start !important;
   align-items: stretch !important;
-  background: #0F1D45 url('assets/background/theme-math-space.webp') center / cover no-repeat !important;
+  background-color: #0F1D45 !important;
+  background-image: var(--adv-bg-url, url('assets/background/theme-math-space.webp')) !important;
+  background-position: center center !important;
+  background-size: cover !important;
+  background-repeat: no-repeat !important;
   overflow-y: auto !important;
   overflow-x: hidden !important;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"]::before {
+#viewDuel[data-adventure-theme]::before {
   content: "";
   position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background: radial-gradient(circle at 50% 48%, rgba(15, 29, 69, 0.06) 0%, rgba(7, 13, 36, 0.28) 100%);
+  background: radial-gradient(circle at 50% 48%, rgba(15, 29, 69, 0.05) 0%, rgba(7, 13, 36, 0.24) 100%);
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] #moliQuizShowStage {
+/* ==========================================================================
+   1) ENGINE A — 3. & 4. SINIF MOLİ QUIZ SHOW KONSEPT C ARAYÜZÜ
+   ========================================================================== */
+#viewDuel[data-adventure-theme] #moliQuizShowStage {
   position: relative;
   z-index: 1;
   min-height: 100dvh;
@@ -33,10 +73,8 @@
   font-family: 'Nunito', system-ui, sans-serif;
 }
 
-/* ==========================================================================
-   1) ÜST KONTROL ÇUBUĞU (REFERANS GÖRSELE SADIK SADE & FERAH YAPI)
-   ========================================================================== */
-#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-topbar {
+/* Üst Çubuk */
+#viewDuel[data-adventure-theme] #moliQuizShowStage .mqs-topbar {
   background: transparent !important;
   border-bottom: 0 !important;
   backdrop-filter: none !important;
@@ -51,7 +89,7 @@
   box-sizing: border-box;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-topbar-left {
+#viewDuel[data-adventure-theme] #moliQuizShowStage .mqs-topbar-left {
   display: flex;
   align-items: center;
   flex-wrap: nowrap;
@@ -59,8 +97,7 @@
   flex: 0 0 auto;
 }
 
-/* Parlak 3D Mor Yuvarlak Geri Dön Butonu */
-#viewDuel[data-adventure-pilot="math_unit2_3"] #btnMqsExit.mqs-exit-btn {
+#viewDuel[data-adventure-theme] #moliQuizShowStage #btnMqsExit.mqs-exit-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -75,26 +112,25 @@
   color: #FFFFFF !important;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] #btnMqsExit.mqs-exit-btn span {
+#viewDuel[data-adventure-theme] #moliQuizShowStage #btnMqsExit.mqs-exit-btn span {
   display: none;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] #btnMqsExit.mqs-exit-btn svg {
+#viewDuel[data-adventure-theme] #moliQuizShowStage #btnMqsExit.mqs-exit-btn svg {
   width: 24px;
   height: 24px;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] #btnMqsExit.mqs-exit-btn:hover {
+#viewDuel[data-adventure-theme] #moliQuizShowStage #btnMqsExit.mqs-exit-btn:hover {
   transform: translateY(-1px);
   filter: brightness(1.06);
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] #btnMqsExit.mqs-exit-btn:active {
+#viewDuel[data-adventure-theme] #moliQuizShowStage #btnMqsExit.mqs-exit-btn:active {
   transform: translateY(2px);
 }
 
-/* Ahşap 3D Marka Tabelası */
-.adv-brand-plaque {
+#viewDuel[data-adventure-theme] .adv-brand-plaque {
   display: inline-flex;
   align-items: center;
   min-height: 46px;
@@ -111,30 +147,32 @@
   white-space: nowrap;
 }
 
-.adv-brand-plaque strong {
+#viewDuel[data-adventure-theme] .adv-brand-plaque strong {
   color: #FEF08A;
 }
 
-/* Mor Konu Başlığı Bannerı */
-.adv-topic-plaque {
+#viewDuel[data-adventure-theme] .adv-topic-plaque {
   display: inline-flex;
   align-items: center;
   gap: 10px;
   min-height: 48px;
-  padding: 6px clamp(16px, 2vw, 28px);
+  max-width: min(44vw, 520px);
+  padding: 6px clamp(14px, 1.8vw, 24px);
   border-radius: 18px;
   background: linear-gradient(180deg, #9333EA 0%, #6D28D9 100%);
   border: 2.5px solid #E9D5FF;
   box-shadow: 0 4px 0 #4C1D95, 0 8px 18px rgba(15, 23, 42, 0.34);
   color: #FFFFFF;
   font-family: 'Fredoka', 'Nunito', sans-serif;
-  font-size: clamp(1rem, 1.5vw, 1.35rem);
+  font-size: clamp(0.95rem, 1.35vw, 1.24rem);
   font-weight: 700;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.adv-topic-icon {
+#viewDuel[data-adventure-theme] .adv-topic-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -146,21 +184,21 @@
   font-size: 1rem;
   font-weight: 900;
   box-shadow: inset 0 -2px 0 rgba(180, 83, 9, 0.35);
+  flex-shrink: 0;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-counter-badge {
+#viewDuel[data-adventure-theme] #moliQuizShowStage .mqs-counter-badge {
   display: none !important;
 }
 
-/* Sağ Üst Puan & Ses & Tam Ekran Kontrolleri */
-.adv-topbar-right {
+#viewDuel[data-adventure-theme] .adv-topbar-right {
   display: flex;
   align-items: center;
   gap: 10px;
   flex-shrink: 0;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-score-badge {
+#viewDuel[data-adventure-theme] #moliQuizShowStage .mqs-score-badge {
   min-height: 48px;
   padding: 6px 20px !important;
   border-radius: 999px !important;
@@ -173,7 +211,7 @@
   font-weight: 700 !important;
 }
 
-.adv-circle-ctrl {
+#viewDuel[data-adventure-theme] .adv-circle-ctrl {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -187,34 +225,32 @@
   touch-action: manipulation;
 }
 
-.adv-circle-ctrl:hover {
+#viewDuel[data-adventure-theme] .adv-circle-ctrl:hover {
   transform: translateY(-1px);
   filter: brightness(1.06);
 }
 
-.adv-circle-ctrl:active {
+#viewDuel[data-adventure-theme] .adv-circle-ctrl:active {
   transform: translateY(2px);
 }
 
-.adv-circle-ctrl.is-teal {
+#viewDuel[data-adventure-theme] .adv-circle-ctrl.is-teal {
   background: linear-gradient(180deg, #2DD4BF 0%, #0F766E 100%);
   box-shadow: 0 4px 0 #115E59, 0 8px 16px rgba(15, 23, 42, 0.28);
 }
 
-.adv-circle-ctrl.is-purple {
+#viewDuel[data-adventure-theme] .adv-circle-ctrl.is-purple {
   background: linear-gradient(180deg, #A855F7 0%, #7E22CE 100%);
   box-shadow: 0 4px 0 #581C87, 0 8px 16px rgba(15, 23, 42, 0.28);
 }
 
-.adv-circle-ctrl.is-muted {
+#viewDuel[data-adventure-theme] .adv-circle-ctrl.is-muted {
   background: linear-gradient(180deg, #94A3B8 0%, #475569 100%);
   box-shadow: 0 4px 0 #334155, 0 8px 16px rgba(15, 23, 42, 0.28);
 }
 
-/* ==========================================================================
-   2) ALT-HUD ÇUBUĞU (YILDIZ İLERLEMESİ + SÜRE + MOD GEÇİŞİ)
-   ========================================================================== */
-.adv-subhud {
+/* Alt-HUD (Yıldız İlerleme + Süre + Mod Seçici) */
+#viewDuel[data-adventure-theme] .adv-subhud {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -227,7 +263,7 @@
   box-sizing: border-box;
 }
 
-.adv-progress-pill {
+#viewDuel[data-adventure-theme] .adv-progress-pill {
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -239,31 +275,31 @@
   box-shadow: 0 4px 0 #7DD3FC, 0 8px 18px rgba(15, 23, 42, 0.22);
 }
 
-.adv-stars-row {
+#viewDuel[data-adventure-theme] .adv-stars-row {
   display: inline-flex;
   align-items: center;
   gap: 3px;
 }
 
-.adv-star-dot {
+#viewDuel[data-adventure-theme] .adv-star-dot {
   font-size: clamp(1rem, 1.3vw, 1.24rem);
   line-height: 1;
   color: #CBD5E1;
   transition: transform 0.2s ease, color 0.2s ease;
 }
 
-.adv-star-dot.is-filled {
+#viewDuel[data-adventure-theme] .adv-star-dot.is-filled {
   color: #F59E0B;
   text-shadow: 0 1px 0 #B45309;
   transform: scale(1.06);
 }
 
-.adv-star-dot.is-current {
+#viewDuel[data-adventure-theme] .adv-star-dot.is-current {
   color: #FBBF24;
   transform: scale(1.16);
 }
 
-.adv-progress-text {
+#viewDuel[data-adventure-theme] .adv-progress-text {
   font-family: 'Fredoka', 'Nunito', sans-serif;
   font-size: clamp(0.92rem, 1.2vw, 1.12rem);
   font-weight: 700;
@@ -271,7 +307,7 @@
   white-space: nowrap;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] #mqsTimerSection.mqs-timer-section {
+#viewDuel[data-adventure-theme] #mqsTimerSection.mqs-timer-section {
   display: inline-flex !important;
   align-items: center !important;
   gap: 10px !important;
@@ -285,20 +321,20 @@
   max-width: 100%;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-timer-bar-wrap {
+#viewDuel[data-adventure-theme] .mqs-timer-bar-wrap {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-timer-meta {
+#viewDuel[data-adventure-theme] .mqs-timer-meta {
   color: #1E293B !important;
   font-family: 'Fredoka', 'Nunito', sans-serif !important;
   font-weight: 700 !important;
   font-size: clamp(0.92rem, 1.2vw, 1.1rem) !important;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-timer-track {
+#viewDuel[data-adventure-theme] .mqs-timer-track {
   width: 82px !important;
   height: 10px !important;
   background: #E2E8F0 !important;
@@ -306,19 +342,19 @@
   border: 1px solid #CBD5E1 !important;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-timer-fill {
+#viewDuel[data-adventure-theme] .mqs-timer-fill {
   background: linear-gradient(90deg, #10B981 0%, #0EA5E9 100%) !important;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-timer-fill.is-warning {
+#viewDuel[data-adventure-theme] .mqs-timer-fill.is-warning {
   background: linear-gradient(90deg, #F59E0B 0%, #F97316 100%) !important;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-timer-fill.is-danger {
+#viewDuel[data-adventure-theme] .mqs-timer-fill.is-danger {
   background: linear-gradient(90deg, #EF4444 0%, #DC2626 100%) !important;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] #btnMqsUntimed.mqs-untimed-btn {
+#viewDuel[data-adventure-theme] #btnMqsUntimed.mqs-untimed-btn {
   min-height: 32px !important;
   padding: 4px 10px !important;
   border-radius: 999px !important;
@@ -329,35 +365,33 @@
   font-weight: 800 !important;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] #btnMqsUntimed.mqs-untimed-btn.is-active {
+#viewDuel[data-adventure-theme] #btnMqsUntimed.mqs-untimed-btn.is-active {
   background: #0F766E !important;
   border-color: #0F766E !important;
   color: #FFFFFF !important;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-mode-selector {
-  background: rgba(15, 29, 69, 0.78) !important;
-  border: 2px solid rgba(255, 255, 255, 0.35) !important;
+#viewDuel[data-adventure-theme] .mqs-mode-selector {
+  background: rgba(15, 29, 69, 0.82) !important;
+  border: 2px solid rgba(255, 255, 255, 0.4) !important;
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25) !important;
   min-height: 44px;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-mode-pill {
+#viewDuel[data-adventure-theme] .mqs-mode-pill {
   color: #E2E8F0 !important;
   font-size: 0.82rem !important;
   padding: 6px 12px !important;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-mode-pill.is-active {
+#viewDuel[data-adventure-theme] .mqs-mode-pill.is-active {
   background: linear-gradient(180deg, #38BDF8 0%, #0284C7 100%) !important;
   color: #FFFFFF !important;
   box-shadow: 0 2px 6px rgba(2, 132, 199, 0.45) !important;
 }
 
-/* ==========================================================================
-   3) ORTA OYUN SAHNESİ (AKILLI TAHTA & MASAÜSTÜ TAM DENGELİ ALAN)
-   ========================================================================== */
-#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-body {
+/* Orta Sahne + Turuncu Moli + Pano */
+#viewDuel[data-adventure-theme] #moliQuizShowStage .mqs-body {
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
@@ -369,7 +403,7 @@
   box-sizing: border-box;
 }
 
-.adv-stage-grid {
+#viewDuel[data-adventure-theme] .adv-stage-grid {
   display: grid;
   grid-template-columns: clamp(220px, 19vw, 310px) minmax(0, 1fr);
   align-items: end;
@@ -377,8 +411,7 @@
   width: 100%;
 }
 
-/* Sol Turuncu Moli Kolonu */
-.adv-mascot-col {
+#viewDuel[data-adventure-theme] .adv-mascot-col {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -386,7 +419,7 @@
   padding-bottom: 10px;
 }
 
-.adv-speech-bubble {
+#viewDuel[data-adventure-theme] .adv-speech-bubble {
   position: relative;
   padding: 14px 18px;
   border-radius: 22px;
@@ -402,7 +435,7 @@
   transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
-.adv-speech-bubble::after {
+#viewDuel[data-adventure-theme] .adv-speech-bubble::after {
   content: "";
   position: absolute;
   bottom: -10px;
@@ -415,46 +448,59 @@
   border-bottom: 2.5px solid #BAE6FD;
 }
 
-.adv-speech-bubble.is-happy {
+#viewDuel[data-adventure-theme] .adv-speech-bubble.is-happy {
   background: #ECFDF5;
   border-color: #6EE7B7;
   color: #065F46;
 }
 
-.adv-speech-bubble.is-happy::after {
+#viewDuel[data-adventure-theme] .adv-speech-bubble.is-happy::after {
   background: #ECFDF5;
   border-right-color: #6EE7B7;
   border-bottom-color: #6EE7B7;
 }
 
-.adv-speech-bubble.is-encourage {
+#viewDuel[data-adventure-theme] .adv-speech-bubble.is-encourage {
   background: #FFF7ED;
   border-color: #FDBA74;
   color: #9A3412;
 }
 
-.adv-speech-bubble.is-encourage::after {
+#viewDuel[data-adventure-theme] .adv-speech-bubble.is-encourage::after {
   background: #FFF7ED;
   border-right-color: #FDBA74;
   border-bottom-color: #FDBA74;
 }
 
-.adv-moli-figure {
+#viewDuel[data-adventure-theme] .adv-moli-figure {
   width: clamp(205px, 18vw, 285px);
   height: clamp(205px, 18vw, 285px);
   object-fit: contain;
   filter: drop-shadow(0 14px 24px rgba(7, 14, 42, 0.45));
-  animation: advMoliFloat 3.6s ease-in-out infinite;
+  animation: advPilotMoliFloat 3.6s ease-in-out infinite;
   will-change: transform;
 }
 
-@keyframes advMoliFloat {
+/* Arka planda kendi Moli'si bulunan temalarda masaüstünde çift Moli'yi gizle */
+@media (min-width: 1025px) {
+  #viewDuel[data-adventure-theme][data-adventure-baked-moli="1"] .adv-moli-figure {
+    opacity: 0;
+    pointer-events: none;
+    animation: none;
+  }
+
+  #viewDuel[data-adventure-theme][data-adventure-baked-moli="1"] .adv-mascot-col {
+    padding-bottom: 42px;
+  }
+}
+
+@keyframes advPilotMoliFloat {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-6px); }
 }
 
-/* Büyük Ahşap-Altın Çerçeveli Pano */
-.adv-board {
+/* Büyük Ahşap Çerçeveli Soru Panosu */
+#viewDuel[data-adventure-theme] .adv-board {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -469,8 +515,7 @@
   color: #1E293B;
 }
 
-/* Üst Mor Pano Klipsi */
-.adv-board-clip {
+#viewDuel[data-adventure-theme] .adv-board-clip {
   position: absolute;
   top: -20px;
   left: 50%;
@@ -486,7 +531,7 @@
   justify-content: center;
 }
 
-.adv-board-clip::after {
+#viewDuel[data-adventure-theme] .adv-board-clip::after {
   content: "";
   width: 14px;
   height: 14px;
@@ -495,8 +540,7 @@
   border: 2px solid #7E22CE;
 }
 
-/* Sağ Üst Altın Madalya */
-.adv-board-medal {
+#viewDuel[data-adventure-theme] .adv-board-medal {
   position: absolute;
   top: -18px;
   right: 22px;
@@ -513,8 +557,7 @@
   pointer-events: none;
 }
 
-/* Soru Kartı İçi (Üstteki gereksiz etiket gizli, dev soru ortada) */
-#viewDuel[data-adventure-pilot="math_unit2_3"] #mqsQuestionCard.mqs-question-card {
+#viewDuel[data-adventure-theme] #mqsQuestionCard.mqs-question-card {
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
@@ -526,18 +569,18 @@
   justify-content: center;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] #mqsQuestionCard .mqs-question-top {
+#viewDuel[data-adventure-theme] #mqsQuestionCard .mqs-question-top {
   display: none !important;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] #mqsQuestionText.mqs-question-text {
+#viewDuel[data-adventure-theme] #mqsQuestionText.mqs-question-text {
   color: #16294A !important;
   text-align: center !important;
   padding: 0 !important;
   font-family: 'Fredoka', 'Nunito', sans-serif !important;
 }
 
-.adv-prompt-lead {
+#viewDuel[data-adventure-theme] .adv-prompt-lead {
   font-family: 'Fredoka', 'Nunito', sans-serif;
   font-size: clamp(1.5rem, 2.5vw, 2.4rem);
   font-weight: 700;
@@ -545,11 +588,11 @@
   margin-bottom: clamp(10px, 1.8dvh, 18px);
 }
 
-.adv-equation-box {
+#viewDuel[data-adventure-theme] .adv-equation-box {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: min(100%, 820px);
+  width: min(100%, 840px);
   margin: 0 auto;
   padding: clamp(16px, 2.8dvh, 28px) clamp(20px, 3vw, 40px);
   border-radius: 26px;
@@ -560,34 +603,32 @@
   color: #172554;
 }
 
-.adv-equation-box.is-equation {
+#viewDuel[data-adventure-theme] .adv-equation-box.is-equation {
   font-size: clamp(2.6rem, 5vw, 4.5rem);
   font-weight: 700;
   letter-spacing: 0.02em;
 }
 
-.adv-equation-box.is-text {
-  font-size: clamp(1.45rem, 2.5vw, 2.35rem);
+#viewDuel[data-adventure-theme] .adv-equation-box.is-text {
+  font-size: clamp(1.38rem, 2.3vw, 2.2rem);
   font-weight: 700;
   line-height: 1.32;
 }
 
-.adv-equation-qmark {
+#viewDuel[data-adventure-theme] .adv-equation-qmark {
   color: #9333EA;
   margin-left: 10px;
 }
 
-/* ==========================================================================
-   4) 4 BÜYÜK, RENKLİ, 3D PARLAK CEVAP BUTONU (UZAKTAN OKUNAKLI)
-   ========================================================================== */
-#viewDuel[data-adventure-pilot="math_unit2_3"] #mqsOptionsGrid.mqs-options-grid {
+/* 4 Büyük, Renkli, 3D Parlak Cevap Butonu */
+#viewDuel[data-adventure-theme] #mqsOptionsGrid.mqs-options-grid {
   display: grid !important;
   grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
   gap: clamp(12px, 1.5vw, 20px) !important;
   margin: 0 !important;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] #mqsOptionsGrid .mqs-option-btn {
+#viewDuel[data-adventure-theme] #mqsOptionsGrid .mqs-option-btn {
   position: relative;
   display: flex !important;
   flex-direction: column !important;
@@ -606,8 +647,7 @@
   overflow: visible !important;
 }
 
-/* Üst Parlak Cam Yansıması */
-#viewDuel[data-adventure-pilot="math_unit2_3"] #mqsOptionsGrid .mqs-option-btn::before {
+#viewDuel[data-adventure-theme] #mqsOptionsGrid .mqs-option-btn::before {
   content: "";
   position: absolute;
   top: 7px;
@@ -619,40 +659,40 @@
   pointer-events: none;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] #mqsOptionsGrid .mqs-option-btn[data-mqs-index="0"] {
+#viewDuel[data-adventure-theme] #mqsOptionsGrid .mqs-option-btn[data-mqs-index="0"] {
   background: linear-gradient(180deg, #38BDF8 0%, #2563EB 100%) !important;
   border: 3.5px solid #BAE6FD !important;
   box-shadow: 0 8px 0 #1D4ED8, 0 14px 24px rgba(37, 99, 235, 0.35) !important;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] #mqsOptionsGrid .mqs-option-btn[data-mqs-index="1"] {
+#viewDuel[data-adventure-theme] #mqsOptionsGrid .mqs-option-btn[data-mqs-index="1"] {
   background: linear-gradient(180deg, #FCD34D 0%, #F59E0B 100%) !important;
   border: 3.5px solid #FEF08A !important;
   box-shadow: 0 8px 0 #B45309, 0 14px 24px rgba(245, 158, 11, 0.35) !important;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] #mqsOptionsGrid .mqs-option-btn[data-mqs-index="2"] {
+#viewDuel[data-adventure-theme] #mqsOptionsGrid .mqs-option-btn[data-mqs-index="2"] {
   background: linear-gradient(180deg, #C084FC 0%, #9333EA 100%) !important;
   border: 3.5px solid #F3E8FF !important;
   box-shadow: 0 8px 0 #6B21A8, 0 14px 24px rgba(147, 51, 234, 0.35) !important;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] #mqsOptionsGrid .mqs-option-btn[data-mqs-index="3"] {
+#viewDuel[data-adventure-theme] #mqsOptionsGrid .mqs-option-btn[data-mqs-index="3"] {
   background: linear-gradient(180deg, #2DD4BF 0%, #0D9488 100%) !important;
   border: 3.5px solid #CCFBF1 !important;
   box-shadow: 0 8px 0 #115E59, 0 14px 24px rgba(13, 148, 136, 0.35) !important;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] #mqsOptionsGrid .mqs-option-btn:hover:not(:disabled) {
+#viewDuel[data-adventure-theme] #mqsOptionsGrid .mqs-option-btn:hover:not(:disabled) {
   transform: translateY(-3px) !important;
   filter: brightness(1.05);
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] #mqsOptionsGrid .mqs-option-btn:active:not(:disabled) {
+#viewDuel[data-adventure-theme] #mqsOptionsGrid .mqs-option-btn:active:not(:disabled) {
   transform: translateY(4px) !important;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] #mqsOptionsGrid .mqs-opt-letter {
+#viewDuel[data-adventure-theme] #mqsOptionsGrid .mqs-opt-letter {
   display: inline-flex !important;
   align-items: center;
   justify-content: center;
@@ -666,58 +706,65 @@
   border: 0 !important;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] #mqsOptionsGrid .mqs-opt-text {
-  font-size: clamp(2rem, 3.6vw, 3.1rem) !important;
+#viewDuel[data-adventure-theme] #mqsOptionsGrid .mqs-opt-text {
+  font-size: clamp(1.8rem, 3.2vw, 2.8rem) !important;
   font-weight: 700 !important;
   color: #FFFFFF !important;
   text-shadow: 0 3px 0 rgba(15, 23, 42, 0.26) !important;
-  line-height: 1.15;
+  line-height: 1.18;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] #mqsOptionsGrid .mqs-option-btn.is-long-opt .mqs-opt-text {
-  font-size: clamp(1.15rem, 1.75vw, 1.65rem) !important;
+#viewDuel[data-adventure-theme] #mqsOptionsGrid .mqs-option-btn.is-medium-opt .mqs-opt-text {
+  font-size: clamp(1.1rem, 1.75vw, 1.65rem) !important;
   line-height: 1.22;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] #mqsOptionsGrid .mqs-option-btn.is-correct {
+#viewDuel[data-adventure-theme] #mqsOptionsGrid .mqs-option-btn.is-long-opt .mqs-opt-text {
+  font-size: clamp(0.88rem, 1.3vw, 1.22rem) !important;
+  line-height: 1.24;
+}
+
+#viewDuel[data-adventure-theme] #mqsOptionsGrid .mqs-option-btn.is-correct {
   background: linear-gradient(180deg, #34D399 0%, #059669 100%) !important;
   border-color: #FEF08A !important;
   box-shadow: 0 8px 0 #047857, 0 0 28px rgba(52, 211, 153, 0.78) !important;
   transform: scale(1.04) !important;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] #mqsOptionsGrid .mqs-option-btn.is-wrong {
+#viewDuel[data-adventure-theme] #mqsOptionsGrid .mqs-option-btn.is-wrong {
   background: linear-gradient(180deg, #FB7185 0%, #E11D48 100%) !important;
   border-color: #FFE4E6 !important;
   box-shadow: 0 6px 0 #9F1239 !important;
   opacity: 0.92;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] #mqsOptionsGrid .mqs-option-btn.is-eliminated {
+#viewDuel[data-adventure-theme] #mqsOptionsGrid .mqs-option-btn.is-eliminated {
   opacity: 0.24 !important;
   filter: grayscale(0.75);
 }
 
-.adv-star-burst {
+#viewDuel[data-adventure-theme] .adv-star-burst {
   position: absolute;
   top: -16px;
   left: 50%;
   transform: translateX(-50%);
   pointer-events: none;
   font-size: 1.6rem;
-  animation: advStarPop 0.9s ease-out forwards;
+  animation: advPilotStarPop 0.9s ease-out forwards;
 }
 
-@keyframes advStarPop {
+@keyframes advPilotStarPop {
   0% { opacity: 1; transform: translate(-50%, 6px) scale(0.7); }
   60% { opacity: 1; transform: translate(-50%, -24px) scale(1.25); }
   100% { opacity: 0; transform: translate(-50%, -40px) scale(1); }
 }
 
-/* ==========================================================================
-   5) PANO ALT ARAÇ ŞERİDİ (SADE JOKERLER + DİNLE + PAYLAŞ) & ÇÖZÜM KUTUSU
-   ========================================================================== */
-.adv-board-footer {
+/* Pano Alt Araç Şeridi & Çözüm Kutusu */
+#viewDuel[data-adventure-theme] .adv-board-footer {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -727,7 +774,7 @@
   border-top: 1.5px solid #FDE68A;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-jokers-bar {
+#viewDuel[data-adventure-theme] .mqs-jokers-bar {
   display: inline-flex !important;
   align-items: center;
   flex-wrap: wrap;
@@ -735,7 +782,7 @@
   margin: 0 !important;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-joker-btn {
+#viewDuel[data-adventure-theme] .mqs-joker-btn {
   min-height: 38px !important;
   padding: 5px 13px !important;
   border-radius: 999px !important;
@@ -748,18 +795,18 @@
   font-weight: 800 !important;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-joker-btn:hover:not(:disabled) {
+#viewDuel[data-adventure-theme] .mqs-joker-btn:hover:not(:disabled) {
   background: #E0F2FE !important;
   border-color: #38BDF8 !important;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-joker-btn.is-used {
+#viewDuel[data-adventure-theme] .mqs-joker-btn.is-used {
   opacity: 0.45 !important;
   box-shadow: none !important;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] #btnMqsListen.mqs-listen-btn,
-#viewDuel[data-adventure-pilot="math_unit2_3"] #btnMqsDuelListen.mqs-listen-btn {
+#viewDuel[data-adventure-theme] #btnMqsListen.mqs-listen-btn,
+#viewDuel[data-adventure-theme] #btnMqsDuelListen.mqs-listen-btn {
   min-height: 38px !important;
   padding: 5px 14px !important;
   border-radius: 999px !important;
@@ -770,7 +817,7 @@
   font-size: 0.84rem !important;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-share-wa-btn {
+#viewDuel[data-adventure-theme] .mqs-share-wa-btn {
   min-height: 38px !important;
   padding: 5px 13px !important;
   border-radius: 999px !important;
@@ -780,7 +827,7 @@
   font-size: 0.84rem !important;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] #mqsSolutionBox.mqs-solution-box {
+#viewDuel[data-adventure-theme] #mqsSolutionBox.mqs-solution-box {
   background: #FFFBEB !important;
   border: 2.5px solid #FCD34D !important;
   border-radius: 20px !important;
@@ -788,48 +835,48 @@
   box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12) !important;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-solution-correct-line,
-#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-solution-explanation {
+#viewDuel[data-adventure-theme] .mqs-solution-correct-line,
+#viewDuel[data-adventure-theme] .mqs-solution-explanation {
   color: #1E293B !important;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-solution-explanation {
+#viewDuel[data-adventure-theme] .mqs-solution-explanation {
   background: #FFFDF7 !important;
   border: 1.5px solid #FDE68A !important;
   border-radius: 14px !important;
   padding: 10px 14px !important;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-next-question-btn {
+#viewDuel[data-adventure-theme] .mqs-next-question-btn {
   background: linear-gradient(180deg, #14B8A6 0%, #0F766E 100%) !important;
   border: 2px solid #99F6E4 !important;
   box-shadow: 0 4px 0 #115E59 !important;
   color: #FFFFFF !important;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-moli-hint-card,
-#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-ask-class-banner {
+#viewDuel[data-adventure-theme] .mqs-moli-hint-card,
+#viewDuel[data-adventure-theme] .mqs-ask-class-banner {
   background: #EFF6FF !important;
   border: 2px solid #93C5FD !important;
   color: #1E3A5F !important;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-moli-hint-title,
-#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-moli-hint-body,
-#viewDuel[data-adventure-pilot="math_unit2_3"] .ask-class-text {
+#viewDuel[data-adventure-theme] .mqs-moli-hint-title,
+#viewDuel[data-adventure-theme] .mqs-moli-hint-body,
+#viewDuel[data-adventure-theme] .ask-class-text {
   color: #1E3A5F !important;
 }
 
-/* 2 KİŞİLİK DÜELLO MODU */
-#viewDuel[data-adventure-pilot="math_unit2_3"] #moliQuizShowStage.is-duel-active .adv-stage-grid {
+/* MQS 2 Kişilik Düello Modu */
+#viewDuel[data-adventure-theme] #moliQuizShowStage.is-duel-active .adv-stage-grid {
   grid-template-columns: minmax(0, 1fr);
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] #moliQuizShowStage.is-duel-active .adv-mascot-col {
+#viewDuel[data-adventure-theme] #moliQuizShowStage.is-duel-active .adv-mascot-col {
   display: none;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-duel-question-card {
+#viewDuel[data-adventure-theme] .mqs-duel-question-card {
   background: linear-gradient(180deg, #FFFDF7 0%, #FFF9EC 100%) !important;
   border: 5px solid #E59B43 !important;
   border-radius: 24px !important;
@@ -837,34 +884,255 @@
   color: #16294A !important;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-duel-question-text {
+#viewDuel[data-adventure-theme] .mqs-duel-question-text {
   color: #16294A !important;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-duel-player-panel {
+#viewDuel[data-adventure-theme] .mqs-duel-player-panel {
   background: rgba(255, 255, 255, 0.95) !important;
   border-radius: 24px !important;
   color: #1E293B !important;
 }
 
-#viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-duel-player-panel .player-name {
+#viewDuel[data-adventure-theme] .mqs-duel-player-panel .player-name {
   color: #1E293B !important;
 }
 
+#viewDuel[data-adventure-theme] .mqs-duel-score-chip.chip-blue {
+  background: #EFF6FF !important;
+  border: 2px solid #60A5FA !important;
+  color: #1D4ED8 !important;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.18) !important;
+}
+
+#viewDuel[data-adventure-theme] .mqs-duel-score-chip.chip-red {
+  background: #FFF1F2 !important;
+  border: 2px solid #FB7185 !important;
+  color: #BE123C !important;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.18) !important;
+}
+
+#viewDuel[data-adventure-theme] .mqs-duel-score-vs {
+  background: #FEF3C7;
+  color: #92400E !important;
+  border: 1.5px solid #F59E0B;
+  border-radius: 999px;
+  padding: 3px 8px;
+  text-shadow: none !important;
+}
+
+#viewDuel[data-adventure-theme] .mqs-player-score-pill.blue-score {
+  background: #DBEAFE !important;
+  border: 1.5px solid #93C5FD !important;
+  color: #1E40AF !important;
+}
+
+#viewDuel[data-adventure-theme] .mqs-player-score-pill.red-score {
+  background: #FFE4E6 !important;
+  border: 1.5px solid #FDA4AF !important;
+  color: #9F1239 !important;
+}
+
 /* ==========================================================================
-   6) TABLET (721px–1024px) VE TELEFON (<= 720px) UYARLAMASI
+   2) ENGINE B — ANASINIFI, 1. & 2. SINIF KLASİK & İNTERAKTİF OYUNLAR
+   ========================================================================== */
+#viewDuel[data-adventure-theme]:not(.mqs-mode-active) > .duel-hud {
+  position: relative;
+  z-index: 2;
+  background: rgba(255, 255, 255, 0.94) !important;
+  backdrop-filter: blur(10px);
+  border-bottom: 3px solid #FDE68A !important;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.2) !important;
+  padding: 8px 14px !important;
+  gap: 8px !important;
+}
+
+#viewDuel[data-adventure-theme]:not(.mqs-mode-active) > .duel-hud :is(.hud-grade-badge, .hud-game-type, .hud-round-badge, .hud-btn) {
+  overflow: visible !important;
+  line-height: 1.25 !important;
+  padding: 6px 11px !important;
+  font-size: 0.84rem !important;
+}
+
+#viewDuel[data-adventure-theme]:not(.mqs-mode-active) .btn-read-question {
+  background: #E0F2FE !important;
+  border: 2px solid #7DD3FC !important;
+  color: #0369A1 !important;
+  box-shadow: none !important;
+}
+
+#viewDuel[data-adventure-theme]:not(.mqs-mode-active) .player-hud {
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+}
+
+#viewDuel[data-adventure-theme]:not(.mqs-mode-active) .stars-track {
+  flex-wrap: wrap !important;
+  max-width: 100% !important;
+}
+
+#viewDuel[data-adventure-theme]:not(.mqs-mode-active) .player-labels .player-name {
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+}
+
+#viewDuel[data-adventure-theme]:not(.mqs-mode-active) #btnExitDuel.hud-exit-btn {
+  background: linear-gradient(180deg, #A855F7 0%, #7E22CE 100%) !important;
+  border: 2px solid #F3E8FF !important;
+  box-shadow: 0 3px 0 #581C87 !important;
+  color: #FFFFFF !important;
+  border-radius: 999px !important;
+}
+
+#viewDuel[data-adventure-theme]:not(.mqs-mode-active) #duelGradeBadge {
+  background: linear-gradient(180deg, #F5A94C 0%, #C9711E 100%) !important;
+  border: 2px solid #FFE2A8 !important;
+  color: #FFFFFF !important;
+}
+
+#viewDuel[data-adventure-theme]:not(.mqs-mode-active) #duelGameTypeBadge {
+  background: linear-gradient(180deg, #9333EA 0%, #6D28D9 100%) !important;
+  border: 2px solid #E9D5FF !important;
+  color: #FFFFFF !important;
+}
+
+#viewDuel[data-adventure-theme]:not(.mqs-mode-active) .hud-fullscreen-adv-btn {
+  background: linear-gradient(180deg, #A855F7 0%, #7E22CE 100%) !important;
+  border: 1.5px solid #F3E8FF !important;
+  color: #FFFFFF !important;
+}
+
+#viewDuel[data-adventure-theme]:not(.mqs-mode-active) .split-arena {
+  position: relative;
+  z-index: 1;
+  background: transparent !important;
+}
+
+/* Tek Kişilik Mod (Anasınıfı / 1. / 2. Sınıf Solo): Ortalanmış Ahşap Çerçeveli Pano */
+#viewDuel[data-adventure-theme]:not(.mqs-mode-active) .split-arena.solo-mode {
+  justify-content: center;
+  align-items: center;
+  padding: clamp(12px, 2vw, 24px);
+}
+
+#viewDuel[data-adventure-theme]:not(.mqs-mode-active) .split-arena.solo-mode .player-panel.blue-player {
+  background: linear-gradient(180deg, #FFFDF7 0%, #FFF9EC 100%) !important;
+  border: 7px solid #E59B43 !important;
+  border-radius: 30px !important;
+  box-shadow: 0 11px 0 #AE6218, 0 24px 52px rgba(7, 14, 42, 0.48) !important;
+  max-width: min(980px, 96vw) !important;
+  width: 100% !important;
+  padding: clamp(14px, 2.2vw, 26px) !important;
+  color: #1E293B !important;
+}
+
+/* 2 Kişilik Bölünmüş Ekran Modu */
+#viewDuel[data-adventure-theme]:not(.mqs-mode-active) .split-arena:not(.solo-mode) .player-panel {
+  background: rgba(255, 253, 247, 0.94) !important;
+  border-radius: 26px !important;
+  border-width: 5px !important;
+  box-shadow: 0 14px 36px rgba(7, 14, 42, 0.38) !important;
+  color: #1E293B !important;
+}
+
+#viewDuel[data-adventure-theme]:not(.mqs-mode-active) .player-panel .player-labels .player-name,
+#viewDuel[data-adventure-theme]:not(.mqs-mode-active) .player-panel .score-badge {
+  color: #1E293B !important;
+}
+
+#viewDuel[data-adventure-theme]:not(.mqs-mode-active) .duel-question-card {
+  background: linear-gradient(180deg, #F0F9FF 0%, #E0F2FE 100%) !important;
+  border: 3px dashed #7DD3FC !important;
+  border-radius: 22px !important;
+  box-shadow: none !important;
+  color: #172554 !important;
+}
+
+#viewDuel[data-adventure-theme]:not(.mqs-mode-active) .duel-question-card .question-text {
+  color: #172554 !important;
+  font-family: 'Fredoka', 'Nunito', sans-serif !important;
+  font-size: clamp(1.4rem, 2.6vw, 2.3rem) !important;
+}
+
+#viewDuel[data-adventure-theme]:not(.mqs-mode-active) .duel-option-btn[data-option-index="0"] {
+  background: linear-gradient(180deg, #38BDF8 0%, #2563EB 100%) !important;
+  border: 3px solid #BAE6FD !important;
+  box-shadow: 0 6px 0 #1D4ED8 !important;
+  color: #FFFFFF !important;
+}
+
+#viewDuel[data-adventure-theme]:not(.mqs-mode-active) .duel-option-btn[data-option-index="1"] {
+  background: linear-gradient(180deg, #FCD34D 0%, #F59E0B 100%) !important;
+  border: 3px solid #FEF08A !important;
+  box-shadow: 0 6px 0 #B45309 !important;
+  color: #FFFFFF !important;
+}
+
+#viewDuel[data-adventure-theme]:not(.mqs-mode-active) .duel-option-btn[data-option-index="2"] {
+  background: linear-gradient(180deg, #C084FC 0%, #9333EA 100%) !important;
+  border: 3px solid #F3E8FF !important;
+  box-shadow: 0 6px 0 #6B21A8 !important;
+  color: #FFFFFF !important;
+}
+
+#viewDuel[data-adventure-theme]:not(.mqs-mode-active) .duel-option-btn[data-option-index="3"] {
+  background: linear-gradient(180deg, #2DD4BF 0%, #0D9488 100%) !important;
+  border: 3px solid #CCFBF1 !important;
+  box-shadow: 0 6px 0 #115E59 !important;
+  color: #FFFFFF !important;
+}
+
+#viewDuel[data-adventure-theme]:not(.mqs-mode-active) .duel-option-btn .opt-text {
+  color: #FFFFFF !important;
+  font-weight: 800 !important;
+}
+
+#viewDuel[data-adventure-theme]:not(.mqs-mode-active) .interactive-game-zone {
+  background: rgba(255, 255, 255, 0.78) !important;
+  border-radius: 22px !important;
+  border: 2px solid #E2E8F0 !important;
+}
+
+/* ==========================================================================
+   3) ENGINE C & D — İNGİLİZCE & BİLSEM / AKIL OYUNLARI ARENALARI
+   ========================================================================== */
+#englishKidsArena:not(.hide),
+#englishAdvancedArena:not(.hide),
+#englishFunLabSection:not(.hide) {
+  background: #0F1D45 url('assets/background/theme-english-london.webp') center / cover no-repeat !important;
+  border-radius: 24px !important;
+  padding: clamp(12px, 2vw, 24px) !important;
+}
+
+#bilsemExamArena:not(.hide),
+#mindGamesArena:not(.hide) {
+  background: #0F1D45 url('assets/background/theme-math-space.webp') center / cover no-repeat !important;
+  border-radius: 24px !important;
+  padding: clamp(12px, 2vw, 24px) !important;
+}
+
+#englishKidsArena:not(.hide) .kids-stage-container,
+#englishAdvancedArena:not(.hide) .adv-stage-container {
+  background: rgba(255, 253, 247, 0.95) !important;
+  border: 6px solid #E59B43 !important;
+  border-radius: 26px !important;
+  box-shadow: 0 10px 0 #AE6218, 0 22px 46px rgba(7, 14, 42, 0.42) !important;
+}
+
+/* ==========================================================================
+   4) TABLET (721px–1024px) VE TELEFON (<= 720px) UYARLAMASI
    ========================================================================== */
 @media (max-width: 1024px) {
-  .adv-brand-plaque {
+  #viewDuel[data-adventure-theme] .adv-brand-plaque {
     display: none;
   }
 
-  .adv-stage-grid {
+  #viewDuel[data-adventure-theme] .adv-stage-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
   }
 
-  .adv-mascot-col {
+  #viewDuel[data-adventure-theme] .adv-mascot-col {
     flex-direction: row-reverse;
     justify-content: center;
     align-items: center;
@@ -872,133 +1140,134 @@
     padding-bottom: 0;
   }
 
-  .adv-moli-figure {
+  #viewDuel[data-adventure-theme] .adv-moli-figure {
     width: 112px;
     height: 112px;
     flex-shrink: 0;
   }
 
-  .adv-speech-bubble::after {
+  #viewDuel[data-adventure-theme] .adv-speech-bubble::after {
     display: none;
   }
 
-  .adv-board {
+  #viewDuel[data-adventure-theme] .adv-board {
     min-height: 520px;
   }
 
-  #viewDuel[data-adventure-pilot="math_unit2_3"] #mqsOptionsGrid.mqs-options-grid {
+  #viewDuel[data-adventure-theme] #mqsOptionsGrid.mqs-options-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
 
-  #viewDuel[data-adventure-pilot="math_unit2_3"] #mqsOptionsGrid .mqs-option-btn {
+  #viewDuel[data-adventure-theme] #mqsOptionsGrid .mqs-option-btn {
     min-height: 98px !important;
   }
 }
 
 @media (max-width: 720px) {
-  #viewDuel[data-adventure-pilot="math_unit2_3"] #moliQuizShowStage {
+  #viewDuel[data-adventure-theme] #moliQuizShowStage {
     justify-content: flex-start;
     padding-bottom: 74px;
   }
 
-  body:has(#viewDuel[data-adventure-pilot="math_unit2_3"].active) #moli-floating-kura-fab {
+  body:has(#viewDuel[data-adventure-theme].active) #moli-floating-kura-fab {
     bottom: 10px !important;
     right: 10px !important;
     transform: scale(0.84);
     transform-origin: bottom right;
   }
 
-  #viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-topbar {
+  #viewDuel[data-adventure-theme] #moliQuizShowStage .mqs-topbar {
     padding: 8px 10px 4px !important;
     gap: 6px !important;
   }
 
-  #viewDuel[data-adventure-pilot="math_unit2_3"] #btnMqsExit.mqs-exit-btn {
+  #viewDuel[data-adventure-theme] #moliQuizShowStage #btnMqsExit.mqs-exit-btn {
     width: 40px;
     height: 40px;
     min-width: 40px;
   }
 
-  .adv-topic-plaque {
+  #viewDuel[data-adventure-theme] .adv-topic-plaque {
     min-height: 38px;
+    max-width: calc(100vw - 80px);
     padding: 4px 10px;
     font-size: 0.78rem;
     gap: 6px;
   }
 
-  .adv-topic-icon {
+  #viewDuel[data-adventure-theme] .adv-topic-icon {
     width: 24px;
     height: 24px;
     font-size: 0.8rem;
   }
 
-  .adv-topbar-right {
+  #viewDuel[data-adventure-theme] .adv-topbar-right {
     gap: 6px;
   }
 
-  #viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-score-badge {
+  #viewDuel[data-adventure-theme] #moliQuizShowStage .mqs-score-badge {
     min-height: 38px;
     padding: 4px 10px !important;
     font-size: 0.82rem !important;
   }
 
-  .adv-circle-ctrl {
+  #viewDuel[data-adventure-theme] .adv-circle-ctrl {
     width: 38px;
     height: 38px;
     border-radius: 12px;
   }
 
-  .adv-subhud {
+  #viewDuel[data-adventure-theme] .adv-subhud {
     gap: 6px;
     padding: 0 10px;
     margin-bottom: 4px;
   }
 
-  .adv-progress-pill {
+  #viewDuel[data-adventure-theme] .adv-progress-pill {
     min-height: 34px;
     padding: 4px 10px;
     gap: 5px;
   }
 
-  .adv-star-dot {
+  #viewDuel[data-adventure-theme] .adv-star-dot {
     font-size: 0.8rem;
   }
 
-  #viewDuel[data-adventure-pilot="math_unit2_3"] #mqsTimerSection.mqs-timer-section {
+  #viewDuel[data-adventure-theme] #mqsTimerSection.mqs-timer-section {
     min-height: 34px;
     padding: 4px 9px !important;
     gap: 6px !important;
   }
 
-  #viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-timer-track {
+  #viewDuel[data-adventure-theme] .mqs-timer-track {
     width: 44px !important;
   }
 
-  #viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-mode-selector {
+  #viewDuel[data-adventure-theme] .mqs-mode-selector {
     display: none !important;
   }
 
-  #viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-body {
+  #viewDuel[data-adventure-theme] #moliQuizShowStage .mqs-body {
     justify-content: flex-start;
     padding: 4px 10px 10px !important;
   }
 
-  .adv-mascot-col {
+  #viewDuel[data-adventure-theme] .adv-mascot-col {
     gap: 8px;
   }
 
-  .adv-moli-figure {
+  #viewDuel[data-adventure-theme] .adv-moli-figure {
     width: 68px;
     height: 68px;
   }
 
-  .adv-speech-bubble {
+  #viewDuel[data-adventure-theme] .adv-speech-bubble {
     font-size: 0.78rem;
     padding: 6px 10px;
     text-align: left;
   }
 
-  .adv-board {
+  #viewDuel[data-adventure-theme] .adv-board {
     min-height: auto;
     padding: 16px 12px 14px;
     border-width: 5px;
@@ -1006,13 +1275,13 @@
     gap: 10px;
   }
 
-  .adv-board-clip {
+  #viewDuel[data-adventure-theme] .adv-board-clip {
     width: 82px;
     height: 20px;
     top: -13px;
   }
 
-  .adv-board-medal {
+  #viewDuel[data-adventure-theme] .adv-board-medal {
     width: 40px;
     height: 40px;
     font-size: 1.2rem;
@@ -1020,50 +1289,50 @@
     right: 10px;
   }
 
-  .adv-prompt-lead {
+  #viewDuel[data-adventure-theme] .adv-prompt-lead {
     font-size: 1.08rem;
     margin-bottom: 6px;
   }
 
-  .adv-equation-box {
-    padding: 12px 12px;
+  #viewDuel[data-adventure-theme] .adv-equation-box {
+    padding: 12px;
     border-radius: 18px;
   }
 
-  .adv-equation-box.is-equation {
+  #viewDuel[data-adventure-theme] .adv-equation-box.is-equation {
     font-size: clamp(1.7rem, 7.5vw, 2.25rem);
   }
 
-  .adv-equation-box.is-text {
-    font-size: clamp(1.08rem, 4.4vw, 1.35rem);
+  #viewDuel[data-adventure-theme] .adv-equation-box.is-text {
+    font-size: clamp(1.06rem, 4.3vw, 1.32rem);
   }
 
-  #viewDuel[data-adventure-pilot="math_unit2_3"] #mqsOptionsGrid.mqs-options-grid {
+  #viewDuel[data-adventure-theme] #mqsOptionsGrid.mqs-options-grid {
     gap: 9px !important;
   }
 
-  #viewDuel[data-adventure-pilot="math_unit2_3"] #mqsOptionsGrid .mqs-option-btn {
+  #viewDuel[data-adventure-theme] #mqsOptionsGrid .mqs-option-btn {
     min-height: 66px !important;
     padding: 8px 6px !important;
     border-radius: 17px !important;
   }
 
-  #viewDuel[data-adventure-pilot="math_unit2_3"] #mqsOptionsGrid .mqs-opt-text {
+  #viewDuel[data-adventure-theme] #mqsOptionsGrid .mqs-opt-text {
     font-size: clamp(1.35rem, 5.5vw, 1.85rem) !important;
   }
 
-  #viewDuel[data-adventure-pilot="math_unit2_3"] #mqsOptionsGrid .mqs-option-btn.is-long-opt .mqs-opt-text {
-    font-size: clamp(0.88rem, 3.6vw, 1.1rem) !important;
+  #viewDuel[data-adventure-theme] #mqsOptionsGrid .mqs-option-btn.is-long-opt .mqs-opt-text {
+    font-size: clamp(0.84rem, 3.4vw, 1.05rem) !important;
   }
 
-  .adv-board-footer {
+  #viewDuel[data-adventure-theme] .adv-board-footer {
     gap: 5px;
     padding-top: 6px;
   }
 
-  #viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-joker-btn,
-  #viewDuel[data-adventure-pilot="math_unit2_3"] #btnMqsListen.mqs-listen-btn,
-  #viewDuel[data-adventure-pilot="math_unit2_3"] .mqs-share-wa-btn {
+  #viewDuel[data-adventure-theme] .mqs-joker-btn,
+  #viewDuel[data-adventure-theme] #btnMqsListen.mqs-listen-btn,
+  #viewDuel[data-adventure-theme] .mqs-share-wa-btn {
     min-height: 32px !important;
     padding: 4px 8px !important;
     font-size: 0.74rem !important;
@@ -1071,8 +1340,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .adv-moli-figure,
-  .adv-star-burst {
+  #viewDuel[data-adventure-theme] .adv-moli-figure,
+  #viewDuel[data-adventure-theme] .adv-star-burst {
     animation: none !important;
   }
 }
