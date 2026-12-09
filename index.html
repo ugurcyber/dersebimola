@@ -105,7 +105,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=9.9.1">
   <link rel="stylesheet" href="home-v2.css?v=3">
-  <link rel="stylesheet" href="home-desktop.css?v=1">
+  <link rel="stylesheet" href="home-desktop.css?v=4">
 </head>
 <body>
   <!-- ============================================================== -->
@@ -277,7 +277,29 @@
             </span>
           </div>
           <div class="brand-sub-title">Derse Bi' Mola</div>
+          <span class="board-brand" hidden>
+            <img src="assets/mascot/moli.webp" alt="" width="48" height="48" decoding="async">
+            <span>Derse Bi’ <strong>Mola</strong></span>
+          </span>
         </div>
+
+        <nav class="board-nav" aria-label="Ana sayfa bölümleri" hidden>
+          <button type="button" aria-current="page" onclick="window.openHomePage?.()">
+            <img src="assets/illustrations/house.webp" alt="" width="27" height="27">Ana Sayfa
+          </button>
+          <button type="button" onclick="document.getElementById('btnDesktopHeroStart').click()">
+            <img src="assets/icons/3d/books.webp" alt="" width="27" height="27">Dersler
+          </button>
+          <button type="button" onclick="window.navigateTo?.('populer-oyunlar')">
+            <img src="assets/icons/3d/video_game.webp" alt="" width="27" height="27">Oyunlar
+          </button>
+          <button type="button" onclick="document.querySelector('.board-duel').click()">
+            <img src="assets/icons/3d/trophy.webp" alt="" width="27" height="27">Düello
+          </button>
+          <button type="button" onclick="document.getElementById('homeV2Explore').scrollIntoView({ block: 'center' })">
+            <img src="assets/icons/3d/alarm_clock.webp" alt="" width="27" height="27">Etkinlikler
+          </button>
+        </nav>
 
         <div class="topbar-unified-actions">
           <button class="topbar-action-pill pill-gamemode duel-mode-desktop-only" id="btnDesktopGameMode" type="button" aria-label="Oyun Modu" title="Düello / Pratik Modunu Değiştir" onclick="window.navigateTo ? window.navigateTo('duel') : (typeof toggleGameMode === 'function' && toggleGameMode())">
@@ -296,6 +318,7 @@
               </svg>
             </span>
             <span class="pill-text" id="desktopLoginText">Giriş Yap</span>
+            <span class="board-login-label" hidden>Öğretmen Girişi</span>
           </button>
           <button class="topbar-action-pill pill-share" id="btnDesktopShare" type="button" aria-label="Paylaş">
             <span class="pill-icon">
@@ -391,6 +414,9 @@
                   <span class="grade-icon-cube icon-theme-mint">
                     <img src="assets/icons/3d/puzzle_piece.webp" class="grade-card-3d-img" alt="" width="30" height="30" loading="lazy" decoding="async">
                   </span>
+                  <span class="board-grade-visual" hidden aria-hidden="true">
+                    <img src="assets/icons/3d/teddy_bear.webp" alt="" width="76" height="76" loading="lazy" decoding="async">
+                  </span>
                   <span class="grade-card-text-group">
                     <span class="grade-card-label">Anasınıfı</span>
                   </span>
@@ -400,6 +426,9 @@
                 <button class="stage-grade-card card-grade1" data-grade="1" type="button" title="1. Sınıf">
                   <span class="grade-icon-cube icon-theme-coral">
                     <img src="assets/icons/3d/abc_blocks.webp" class="grade-card-3d-img" alt="" width="30" height="30" loading="lazy" decoding="async">
+                  </span>
+                  <span class="board-grade-visual" hidden aria-hidden="true">
+                    <span class="board-grade-glyph">1</span><img src="assets/icons/3d/abc_blocks.webp" alt="" width="76" height="76" loading="lazy" decoding="async">
                   </span>
                   <span class="grade-card-text-group">
                     <span class="grade-card-label">1. Sınıf</span>
@@ -411,6 +440,9 @@
                   <span class="grade-icon-cube icon-theme-sky">
                     <img src="assets/icons/3d/abacus.webp" class="grade-card-3d-img" alt="" width="30" height="30" loading="lazy" decoding="async">
                   </span>
+                  <span class="board-grade-visual" hidden aria-hidden="true">
+                    <span class="board-grade-glyph">2</span><img src="assets/icons/3d/books.webp" alt="" width="76" height="76" loading="lazy" decoding="async">
+                  </span>
                   <span class="grade-card-text-group">
                     <span class="grade-card-label">2. Sınıf</span>
                   </span>
@@ -420,6 +452,9 @@
                 <button class="stage-grade-card card-grade3" data-grade="3" type="button" title="3. Sınıf">
                   <span class="grade-icon-cube icon-theme-amber">
                     <img src="assets/icons/3d/open_book.webp" class="grade-card-3d-img" alt="" width="30" height="30" loading="lazy" decoding="async">
+                  </span>
+                  <span class="board-grade-visual" hidden aria-hidden="true">
+                    <span class="board-grade-glyph">3</span><img src="assets/icons/3d/rocket.webp" alt="" width="76" height="76" loading="lazy" decoding="async">
                   </span>
                   <span class="grade-card-text-group">
                     <span class="grade-card-label">3. Sınıf</span>
@@ -431,6 +466,9 @@
                   <span class="grade-icon-cube icon-theme-violet">
                     <img src="assets/icons/3d/books.webp" class="grade-card-3d-img" alt="" width="30" height="30" loading="lazy" decoding="async">
                   </span>
+                  <span class="board-grade-visual" hidden aria-hidden="true">
+                    <span class="board-grade-glyph">4</span><img src="assets/icons/3d/star.webp" alt="" width="76" height="76" loading="lazy" decoding="async">
+                  </span>
                   <span class="grade-card-text-group">
                     <span class="grade-card-label">4. Sınıf</span>
                   </span>
@@ -438,6 +476,12 @@
                 </button>
 
                 <!-- Sınıflar ile Özel Butonlar Arasında Zarif Ayırıcı Çizgi -->
+                  <div class="board-english" hidden>
+                    <button class="stage-grade-card" type="button" onclick="window.navigateTo?.('ingilizce')">
+                      <span class="board-grade-visual" aria-hidden="true"><span class="board-grade-glyph"><b>A</b><b>B</b><b>C</b></span></span>
+                      <span class="grade-card-label">İngilizce</span>
+                    </button>
+                  </div>
                 </div>
               </section>
               <section class="home-v2-section" aria-labelledby="homeV2Explore">
@@ -490,6 +534,24 @@
                     <span class="grade-card-label">Öğretmen araçları</span>
                     <span class="grade-card-chevron" aria-hidden="true">›</span>
                   </button>
+                </div>
+                <div class="board-quick-grid" hidden>
+                  <button class="board-quick board-aquarium" type="button" onclick="window.openMoliAquarium?.()">
+                    <span class="board-fishbowl" aria-hidden="true"><img src="assets/icons/3d/fish.webp" alt="" width="74" height="74" loading="lazy" decoding="async"></span><span>Sınıf Akvaryumu</span><span class="board-arrow" aria-hidden="true">›</span>
+                  </button>
+                  <button class="board-quick board-duel" id="btnBoardDuel" type="button" aria-haspopup="dialog">
+                    <img src="assets/icons/3d/trophy.webp" alt="" width="74" height="74" loading="lazy" decoding="async"><span>Sınıf Düellosu</span><span class="board-arrow" aria-hidden="true">›</span>
+                  </button>
+                  <button class="board-quick board-games" type="button" onclick="window.navigateTo?.('populer-oyunlar')">
+                    <img src="assets/icons/3d/video_game.webp" alt="" width="74" height="74" loading="lazy" decoding="async"><span>Eğitici Oyunlar</span><span class="board-arrow" aria-hidden="true">›</span>
+                  </button>
+                  <button class="board-quick board-tools" type="button" onclick="window.openTeacherToolsModal?.()">
+                    <img src="assets/icons/3d/books.webp" alt="" width="74" height="74" loading="lazy" decoding="async"><span>Öğretmen Araçları</span><span class="board-arrow" aria-hidden="true">›</span>
+                  </button>
+                </div>
+                <div class="board-more" hidden>
+                  <button type="button" onclick="window.navigateTo?.('bilsem')">BİLSEM Akademisi</button>
+                  <button type="button" onclick="document.getElementById('btnDesktopGameMode').click()">Oyun Modunu Değiştir</button>
                 </div>
               </section>
               <div class="home-v2-extras">
@@ -3591,7 +3653,7 @@
   <div class="mobile-drawer-backdrop" id="mobileDrawerBackdrop"></div>
 
   <!-- Uygulama Mantığı (Sıfır Harici Kütüphane, Defer ile Hızlı İlk Boyama) -->
-  <script src="app.js?v=9.7.7" defer></script>
+  <script src="app.js?v=9.7.8" defer></script>
   <script src="story_workshop.js?v=3"></script>
   <script src="wheel_game.js?v=7"></script>
   <script src="mendil_game.js?v=7"></script>

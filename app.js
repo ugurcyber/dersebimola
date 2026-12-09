@@ -34568,6 +34568,14 @@
       });
     }
 
+    const btnBoardDuel = document.getElementById('btnBoardDuel');
+    if (btnBoardDuel && modalSelectGrade) {
+      addTapListener(btnBoardDuel, () => {
+        setGameMode('duel');
+        openModal(modalSelectGrade);
+      });
+    }
+
     // Modal içindeki sınıf kartları seçilince
     document.querySelectorAll('[data-modal-grade]').forEach(card => {
       addTapListener(card, (e) => {
