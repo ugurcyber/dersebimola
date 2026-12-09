@@ -26130,6 +26130,7 @@
    * Ana Sayfa (Karşılama Vitrini) Ekranını Açar
    */
   function openHomePage() {
+    if (typeof window.closeTeacherPanel === 'function') window.closeTeacherPanel();
     lockInteractions(400);
     try {
       if (window.location.hash || window.location.search) {
@@ -26486,6 +26487,7 @@
       closeModal(DOM.modalAuth);
       audio.playCorrect();
       showToast(`🎓 Hoş geldiniz ${foundTeacher.name || username}! Öğretmen hesabınız aktifleşti.`);
+      if (typeof window.openTeacherPanel === 'function') window.openTeacherPanel();
       return;
     }
 
@@ -26647,6 +26649,7 @@
     closeModal(DOM.modalAuth);
     audio.playCorrect();
     showToast(`🎓 Tebrikler ${name}! Öğretmen hesabınız başarıyla oluşturuldu.`);
+    if (typeof window.openTeacherPanel === 'function') window.openTeacherPanel();
   }
 
   function handleAuthLogout() {
@@ -26655,6 +26658,7 @@
     StorageManager.saveTeacher();
     saveStudentSession();
     updateTeacherAuthUI();
+    if (typeof window.closeTeacherPanel === 'function') window.closeTeacherPanel();
     audio.playClick();
     showToast('Oturum kapatıldı.');
   }
@@ -26716,8 +26720,17 @@
 
   function handleAuthClick() {
     updateTeacherAuthUI();
+    if (state.teacherSession && state.teacherSession.isLoggedIn && typeof window.openTeacherPanel === 'function') {
+      window.openTeacherPanel();
+      return;
+    }
     openModal(DOM.modalAuth);
   }
+
+  window.openAuthModalDirect = function() {
+    updateTeacherAuthUI();
+    openModal(DOM.modalAuth);
+  };
 
   /* ==========================================================================
      11. SINIF LİSTESİ VE ÇARKIFELEK KURA SİSTEMİ (PERMANENT CLASSROOM TOOL)
@@ -35509,6 +35522,8 @@
   window.renderSubjects = renderSubjects;
   window.openHomePage = openHomePage;
   window.setGrade = setGrade;
+  window.openCustomQModal = openCustomQModal;
+  window.openLeaderboardModal = openLeaderboardModal;
 
   function selectGrade(gradeNumber) {
     if (typeof stopHomeMusic === 'function') stopHomeMusic(true);
