@@ -1,0 +1,385 @@
+:root {
+  --home-navy: #183153;
+  --home-primary: #4f46e5;
+  --home-teal: #14b8a6;
+  --home-reward: #fbbf24;
+  --home-bg: #f3f6fb;
+  --home-card: #fff;
+  --home-text: #1e293b;
+  --home-muted: #64748b;
+  --home-border: #dce5f0;
+  --home-radius: 18px;
+  --home-shadow: 0 2px 8px rgb(24 49 83 / 5%);
+  --home-heading: "Plus Jakarta Sans", system-ui, sans-serif;
+  --home-body: Inter, system-ui, sans-serif;
+}
+
+/* Only the lobby gets the new surfaces. Games keep their own layout. */
+body:has(#viewLobby.active #homeShowcaseSection:not(.hide)) :is(.app-layout, .app-main-wrapper, #viewLobby),
+#homeShowcaseSection:not(.hide) {
+  background: var(--home-bg) !important;
+}
+
+#homeShowcaseSection:not(.hide) {
+  display: block !important;
+  width: 100% !important;
+  min-width: 0;
+  height: auto !important;
+  max-height: none !important;
+  padding: clamp(12px, 2.5vw, 32px) !important;
+  font-family: var(--home-body);
+  color: var(--home-text);
+}
+
+body:has(#homeShowcaseSection:not(.hide)) #viewLobby::before,
+#homeShowcaseSection::before {
+  display: none !important;
+}
+
+body:has(#viewLobby.active #homeShowcaseSection:not(.hide)) #appHeader {
+  background: var(--home-card) !important;
+  border-bottom: 1px solid var(--home-border) !important;
+  box-shadow: var(--home-shadow) !important;
+  font-family: var(--home-body);
+}
+
+body:has(#viewLobby.active #homeShowcaseSection:not(.hide)) #appHeader :is(.topbar-action-pill, .topbar-sound-btn, .topbar-btn-menu) {
+  min-height: 44px;
+  color: var(--home-navy) !important;
+  background: var(--home-card) !important;
+  border: 1px solid var(--home-border) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+}
+
+body:has(#viewLobby.active #homeShowcaseSection:not(.hide)) #appHeader :is(.topbar-action-pill, .topbar-sound-btn, .topbar-btn-menu):hover {
+  background: var(--home-bg) !important;
+}
+
+.home-v2 {
+  position: relative;
+  display: grid;
+  gap: clamp(16px, 2vw, 28px);
+  max-width: 1360px;
+  margin-inline: auto;
+  min-width: 0;
+}
+
+.home-v2-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(110px, .44fr);
+  align-items: center;
+  column-gap: 12px;
+  padding: clamp(16px, 3.2vw, 48px);
+  border: 1px solid var(--home-border);
+  border-radius: 24px;
+  background-color: var(--home-card);
+  background-image: radial-gradient(rgb(79 70 229 / 9%) 1px, transparent 1px);
+  background-size: 17px 17px;
+  box-shadow: var(--home-shadow);
+}
+
+.home-v2 h1,
+.home-v2 h2 {
+  margin: 0;
+  font-family: var(--home-heading);
+  color: var(--home-navy);
+  font-weight: 800;
+}
+
+.home-v2 h1 {
+  max-width: 16ch;
+  font-size: clamp(1.65rem, 4.1vw, 3.8rem);
+  line-height: 1.23;
+  letter-spacing: -.02em;
+  overflow-wrap: anywhere;
+}
+
+.home-v2 h2 {
+  font-size: clamp(1.05rem, 1.8vw, 1.5rem);
+  line-height: 1.25;
+  margin-bottom: 10px;
+}
+
+.home-v2-intro p {
+  margin: 12px 0 16px;
+  max-width: 42ch;
+  color: var(--home-muted);
+  font-size: clamp(.875rem, 1.4vw, 1.125rem);
+  line-height: 1.55;
+}
+
+.home-v2-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 8px clamp(10px, 2vw, 20px);
+  border: 1px solid var(--home-primary);
+  border-radius: 11px;
+  background: var(--home-primary);
+  color: var(--home-card);
+  font: 700 1rem var(--home-body);
+  cursor: pointer;
+}
+
+.home-v2-primary:hover { background: var(--home-navy); }
+
+.home-v2-mascot {
+  --mascot-height: clamp(134px, 18vw, 245px);
+  position: relative;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+}
+
+.home-v2-mascot::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: min(96%, 210px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--home-teal) 13%, var(--home-card));
+  border: 1px solid color-mix(in srgb, var(--home-teal) 24%, var(--home-card));
+}
+
+#homeShowcaseSection #widescreenMoliRobot {
+  position: relative !important;
+  inset: auto !important;
+  display: grid !important;
+  place-items: center;
+  width: 100% !important;
+  height: var(--mascot-height) !important;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  transform: none !important;
+  animation: none !important;
+  cursor: pointer;
+}
+
+#homeShowcaseSection #widescreenMoliRobot moly-mascot {
+  width: min(100%, calc(var(--mascot-height) * 480 / 763)) !important;
+  height: auto !important;
+  max-height: var(--mascot-height) !important;
+  aspect-ratio: 480 / 763;
+  animation: none !important;
+}
+
+#homeShowcaseSection #widescreenMoliRobot :is(img, canvas) {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain;
+}
+
+#homeShowcaseSection .home-v2 :is(.home-v2-grades, .home-v2-explore) {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  position: static !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  gap: 10px !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+#homeShowcaseSection .home-v2 .stage-grade-card {
+  --card-tint: #eef2ff;
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  justify-content: unset !important;
+  gap: 8px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 68px !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 10px !important;
+  border: 1px solid var(--home-border) !important;
+  border-radius: var(--home-radius) !important;
+  background: var(--home-card) !important;
+  box-shadow: var(--home-shadow) !important;
+  transform: none !important;
+  animation: none !important;
+  text-align: start;
+  cursor: pointer;
+}
+
+#homeShowcaseSection .home-v2 .stage-grade-card:hover {
+  border-color: var(--home-primary) !important;
+}
+
+#homeShowcaseSection .home-v2 .stage-grade-card::before,
+#homeShowcaseSection .home-v2 .stage-grade-card::after {
+  display: none;
+}
+
+.home-v2 .card-kindergarten { --card-tint: #ddf7ec !important; }
+.home-v2 .card-grade1 { --card-tint: #ffeddc !important; }
+.home-v2 .card-grade2 { --card-tint: #e5f0ff !important; }
+.home-v2 .card-grade3 { --card-tint: #f1e8ff !important; }
+.home-v2 .card-grade4 { --card-tint: #fce8f1 !important; }
+.home-v2 :is(.card-english, .home-v2-tools) { --card-tint: #dff7f4 !important; }
+.home-v2 :is(.card-duels, .home-v2-duel) { --card-tint: #fff4d9 !important; }
+
+#homeShowcaseSection .home-v2 .grade-icon-cube {
+  display: grid !important;
+  place-items: center;
+  width: 38px !important;
+  height: 38px !important;
+  background: var(--card-tint) !important;
+  border: 0 !important;
+  border-radius: 11px !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+#homeShowcaseSection .home-v2 .grade-card-label {
+  font: 700 clamp(.84rem, 1.1vw, 1rem)/1.3 var(--home-body) !important;
+  color: var(--home-navy) !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  text-shadow: none !important;
+}
+
+#homeShowcaseSection .home-v2 .grade-card-chevron {
+  color: var(--home-muted) !important;
+}
+
+.home-v2-extras {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+#homeShowcaseSection .home-v2 :is(.daily-riddle-card, .home-v2-shortcuts) {
+  box-sizing: border-box;
+  width: 100% !important;
+  min-width: 0;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 16px !important;
+  background: var(--home-card) !important;
+  border: 1px solid var(--home-border) !important;
+  border-radius: var(--home-radius) !important;
+  box-shadow: var(--home-shadow) !important;
+}
+
+#homeShowcaseSection .home-v2 .daily-riddle-card {
+  border-top: 3px solid var(--home-reward) !important;
+}
+
+.home-v2-shortcut-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+#homeShowcaseSection .home-v2 .home-v2-shortcut {
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid var(--home-border);
+  border-radius: 10px;
+  background: var(--home-bg);
+  color: var(--home-navy);
+  font: 700 .85rem/1.35 var(--home-body);
+  cursor: pointer;
+}
+
+#homeShowcaseSection .home-v2 .riddle-action-btn {
+  min-height: 44px;
+  background: var(--home-bg) !important;
+  color: var(--home-navy) !important;
+  border: 1px solid var(--home-border) !important;
+  box-shadow: none !important;
+}
+
+#homeShowcaseSection .home-v2 :is(button, a):focus-visible {
+  outline: 3px solid var(--home-primary) !important;
+  outline-offset: 2px;
+}
+
+#homeShowcaseSection #widescreenTrustCard {
+  position: static !important;
+  transform: none !important;
+  flex-wrap: wrap;
+  width: max-content !important;
+  max-width: 100% !important;
+  gap: 8px;
+  margin: 18px auto 0 !important;
+}
+
+@media (max-width: 1180px) {
+  #homeShowcaseSection .home-v2 :is(.home-v2-grades, .home-v2-explore) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  body:has(#viewLobby.active #homeShowcaseSection:not(.hide)) #appHeader .ig-handle-text {
+    display: none !important;
+  }
+
+  #homeShowcaseSection:not(.hide) {
+    padding-bottom: 82px !important;
+  }
+
+  body:has(#viewLobby.active #homeShowcaseSection:not(.hide)) :is(#moli-floating-kura-fab, #btnFloatingBugReport, #btnHomeMusicToggle) {
+    bottom: max(12px, env(safe-area-inset-bottom)) !important;
+  }
+
+  body:has(#viewLobby.active #homeShowcaseSection:not(.hide)) #moli-floating-kura-fab {
+    left: 12px !important;
+    right: auto !important;
+    max-width: 105px;
+    padding-inline: 7px !important;
+  }
+
+  body:has(#viewLobby.active #homeShowcaseSection:not(.hide)) #btnFloatingBugReport {
+    right: 12px !important;
+  }
+
+  body:has(#viewLobby.active #homeShowcaseSection:not(.hide)) #btnHomeMusicToggle {
+    left: 50% !important;
+    right: auto !important;
+    max-width: 105px;
+    gap: 4px !important;
+    padding-inline: 8px !important;
+    translate: -50% 0;
+  }
+
+  body:has(#viewLobby.active #homeShowcaseSection:not(.hide)) #homeMusicEqualizer {
+    display: none !important;
+  }
+
+  #homeShowcaseSection .home-v2 :is(.home-v2-grades, .home-v2-explore) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .home-v2-extras { grid-template-columns: minmax(0, 1fr); }
+
+  #homeShowcaseSection .home-v2 .stage-grade-card {
+    padding: 8px !important;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  #homeShowcaseSection .home-v2 .grade-card-chevron { display: none !important; }
+}
+
+@media (max-width: 420px) {
+  .home-v2-hero { grid-template-columns: minmax(0, 1fr) minmax(82px, .4fr); }
+  .home-v2 h1 { font-size: 1.48rem; }
+  .home-v2-primary { font-size: .875rem; }
+}

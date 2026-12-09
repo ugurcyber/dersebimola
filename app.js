@@ -34568,6 +34568,72 @@
       });
     }
 
+    const boardLayout = window.matchMedia('(min-height: 600px), (max-width: 1023px)');
+    const boardMenus = document.querySelectorAll('.board-menu');
+    const boardPanels = document.querySelectorAll('.board-activity-panel');
+
+    function closeBoardMenus(except) {
+      boardMenus.forEach(menu => {
+        if (menu !== except) menu.open = false;
+      });
+    }
+
+    function syncBoardPanels() {
+      closeBoardMenus();
+      boardPanels.forEach(panel => {
+        if (boardLayout.matches) panel.setAttribute('popover', 'auto');
+        else panel.removeAttribute('popover');
+      });
+    }
+
+    syncBoardPanels();
+    boardLayout.addEventListener('change', syncBoardPanels);
+    document.addEventListener('click', e => {
+      if (!boardLayout.matches) return;
+      const menu = e.target.closest('.board-menu');
+      const panelLink = e.target.closest('.board-menu button[popovertarget]');
+      if (!panelLink) closeBoardMenus(e.target.closest('summary') ? menu : null);
+    });
+    boardPanels.forEach(panel => {
+      panel.addEventListener('toggle', e => {
+        if (e.newState === 'open') closeBoardMenus();
+      });
+    });
+
+    const boardMoliPanel = document.getElementById('boardMoliPanel');
+    boardMoliPanel?.addEventListener('click', e => {
+      if (e.target.closest('.home-v2-shortcut') && boardMoliPanel.matches(':popover-open')) {
+        boardMoliPanel.hidePopover();
+      }
+    }, { capture: true });
+
+    const btnBoardFullscreen = document.getElementById('btnBoardFullscreen');
+    if (btnBoardFullscreen) {
+      function syncBoardFullscreen() {
+        const active = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+        const label = active ? 'Tam ekrandan çık' : 'Tam ekrana geç';
+        btnBoardFullscreen.setAttribute('aria-pressed', String(active));
+        btnBoardFullscreen.setAttribute('aria-label', label);
+        btnBoardFullscreen.title = label;
+      }
+
+      btnBoardFullscreen.addEventListener('click', toggleFullscreen);
+      document.addEventListener('fullscreenchange', syncBoardFullscreen);
+      document.addEventListener('webkitfullscreenchange', syncBoardFullscreen);
+      syncBoardFullscreen();
+    }
+
+    const btnBoardMobileAccount = document.getElementById('btnBoardMobileAccount');
+    if (btnBoardMobileAccount) addTapListener(btnBoardMobileAccount, handleAuthClick);
+
+    const btnBoardDuel = document.getElementById('btnBoardDuel');
+    if (btnBoardDuel && modalSelectGrade) {
+      addTapListener(btnBoardDuel, () => {
+        setGameMode('duel');
+        openModal(modalSelectGrade);
+      });
+    }
+
     // Modal içindeki sınıf kartları seçilince
     document.querySelectorAll('[data-modal-grade]').forEach(card => {
       addTapListener(card, (e) => {
