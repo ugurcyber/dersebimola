@@ -1,0 +1,270 @@
+/* Compact layouts for the homepage only. Cards and colors come from the shared board rules. */
+body:has(#viewLobby.active #homeShowcaseSection:not(.hide)) {
+  --board-mobile-nav-height: calc(4.25rem + env(safe-area-inset-bottom));
+}
+
+body:has(#viewLobby.active #homeShowcaseSection:not(.hide)) :is(.app-layout, .app-main-wrapper) {
+  height: 100dvh !important;
+  min-height: 0 !important;
+  max-height: 100dvh !important;
+  overflow: hidden !important;
+}
+
+body:has(#viewLobby.active #homeShowcaseSection:not(.hide)) .app-main-wrapper {
+  padding-bottom: var(--board-mobile-nav-height) !important;
+}
+
+body:has(#viewLobby.active #homeShowcaseSection:not(.hide)) .app-layout::before {
+  background-position: 48% top;
+  background-attachment: scroll;
+  filter: none;
+}
+
+body:has(#viewLobby.active #homeShowcaseSection:not(.hide)) #viewLobby {
+  min-height: 0 !important;
+  scrollbar-width: none;
+}
+
+#viewLobby:has(#homeShowcaseSection:not(.hide)) > .lobby-content {
+  padding-bottom: 0 !important;
+}
+
+body:has(#viewLobby.active #homeShowcaseSection:not(.hide)) #appHeader {
+  margin: .42rem auto .2rem !important;
+  padding: .2rem .7rem !important;
+  height: auto !important;
+  min-height: 3.2rem;
+  flex: 0 0 auto;
+}
+
+body:has(#viewLobby.active #homeShowcaseSection:not(.hide)) #appHeader :is(.board-nav, #btnDesktopLogin, #btnTopbarMute, #btnBoardFullscreen) {
+  display: none !important;
+}
+
+body:has(#viewLobby.active #homeShowcaseSection:not(.hide)) #btnDesktopHome {
+  min-height: 44px;
+}
+
+body:has(#viewLobby.active #homeShowcaseSection:not(.hide)) .board-brand {
+  font-size: clamp(1.12rem, 4vw, 1.5rem);
+}
+
+body:has(#viewLobby.active #homeShowcaseSection:not(.hide)) #appHeader .topbar-unified-actions {
+  width: auto !important;
+  margin-inline-start: auto;
+}
+
+body:has(#viewLobby.active #homeShowcaseSection:not(.hide)) #appHeader #btnDesktopMenu {
+  width: 44px !important;
+  min-width: 44px !important;
+  height: 44px !important;
+}
+
+#homeShowcaseSection:not(.hide) {
+  padding: .35rem clamp(.6rem, 2.5vw, 1.6rem) .8rem !important;
+  overflow: visible !important;
+}
+
+#homeShowcaseSection .home-v2 {
+  flex: 0 0 auto;
+  align-content: start;
+  gap: .85rem;
+}
+
+#homeShowcaseSection .home-v2-hero {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr);
+  gap: .25rem;
+  min-height: clamp(8rem, 22vw, 12rem);
+}
+
+#homeShowcaseSection .home-v2-hero::before,
+#homeShowcaseSection .home-v2-hero::after {
+  display: none;
+  animation: none;
+}
+
+#homeShowcaseSection .home-v2 h1 {
+  font-size: clamp(1.5rem, 5vw, 3.45rem);
+  line-height: 1.12;
+  -webkit-text-stroke: clamp(2px, .75vw, 5px) #fff;
+}
+
+#homeShowcaseSection .home-v2-intro p {
+  max-width: 100%;
+  margin: .58rem auto .15rem;
+  padding: .3rem .42rem;
+  font-size: clamp(.77rem, 2.55vw, 1.2rem);
+}
+
+#homeShowcaseSection .home-v2-mascot {
+  --mascot-height: clamp(7.75rem, 24vw, 11.8rem);
+}
+
+#homeShowcaseSection .home-v2 .home-v2-grades {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .65rem !important;
+}
+
+#homeShowcaseSection .home-v2-grades .stage-grade-card {
+  min-height: clamp(7.1rem, 26vw, 9.4rem) !important;
+  padding: .3rem !important;
+  border-width: .22rem !important;
+  border-radius: 1.25rem !important;
+}
+
+#homeShowcaseSection .home-v2-grades .grade-card-label {
+  padding-block: .32rem;
+  font-size: clamp(.98rem, 3.75vw, 1.35rem) !important;
+}
+
+.board-grade-visual img {
+  width: clamp(2.55rem, 11vw, 4.45rem);
+}
+
+.card-kindergarten .board-grade-visual img {
+  width: clamp(3.25rem, 15vw, 5rem);
+}
+
+.board-grade-glyph {
+  font-size: clamp(2.75rem, 12vw, 4.25rem);
+}
+
+.board-english .board-grade-glyph {
+  font-size: clamp(2.05rem, 9.5vw, 3.25rem);
+}
+
+#homeShowcaseSection .board-quick-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .65rem;
+}
+
+#homeShowcaseSection .board-quick {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: .38rem;
+  min-height: clamp(4.4rem, 18vw, 5.8rem);
+  padding: .38rem;
+  border-width: .19rem;
+  border-radius: 1rem;
+  font-size: clamp(.82rem, 3.25vw, 1.22rem);
+  overflow-wrap: anywhere;
+}
+
+.board-quick img,
+.board-fishbowl {
+  width: clamp(1.9rem, 9vw, 3.35rem);
+}
+
+.board-fishbowl img { width: 76%; }
+.board-quick .board-arrow { display: none; }
+
+#homeShowcaseSection #widescreenTrustCard {
+  margin-block: .65rem 0 !important;
+}
+
+#homeShowcaseSection #widescreenTrustCard :is(.trust-badges-group, .trust-instagram-badge) {
+  flex-wrap: wrap;
+  max-width: 100%;
+  white-space: normal;
+}
+
+#homeShowcaseSection .board-utility {
+  position: relative;
+  inset: auto;
+  align-self: center;
+  margin-top: .75rem;
+  z-index: 2;
+}
+
+#homeShowcaseSection .board-utility .board-menu-items {
+  inset: auto auto calc(100% + .35rem) 50%;
+  translate: -50% 0;
+  max-height: 55dvh;
+  overflow-y: auto;
+}
+
+#homeShowcaseSection .board-utility .board-mobile-only {
+  display: block;
+}
+
+#homeShowcaseSection .board-mobile-nav {
+  display: grid;
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 900;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: center;
+  gap: .15rem;
+  height: var(--board-mobile-nav-height);
+  padding: .28rem .45rem calc(.28rem + env(safe-area-inset-bottom));
+  border-top: 1px solid #b8e0df;
+  background: #fbffff;
+  box-shadow: 0 -.18rem .9rem rgb(6 49 75 / 17%);
+}
+
+.board-mobile-nav button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: .2rem;
+  min-width: 44px;
+  min-height: 48px;
+  padding: .15rem;
+  border: 0;
+  border-radius: .72rem;
+  background: transparent;
+  color: var(--board-navy);
+  font: 900 clamp(.72rem, 2.9vw, .95rem)/1.15 var(--board-heading);
+  cursor: pointer;
+}
+
+.board-mobile-nav button[aria-current] {
+  background: var(--board-aqua);
+  color: #006771;
+}
+
+.board-mobile-nav img {
+  width: 1.45rem;
+  height: 1.45rem;
+  object-fit: contain;
+}
+
+.board-account-icon {
+  display: grid;
+  place-items: center;
+  width: 1.45rem;
+  height: 1.45rem;
+  border-radius: 50%;
+  background: #d2f3f3;
+}
+
+.board-account-icon::before,
+.board-account-icon::after {
+  content: "";
+  display: block;
+  grid-area: 1 / 1;
+  background: #007c81;
+}
+
+.board-account-icon::before {
+  width: .42rem;
+  height: .42rem;
+  border-radius: 50%;
+  translate: 0 -.25rem;
+}
+
+.board-account-icon::after {
+  width: .75rem;
+  height: .42rem;
+  border-radius: .45rem .45rem .12rem .12rem;
+  translate: 0 .23rem;
+}
+
+@media (min-width: 700px) {
+  #homeShowcaseSection .home-v2 .home-v2-grades {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  #homeShowcaseSection .home-v2-hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.7fr) minmax(0, .45fr);
+  }
+}

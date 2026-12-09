@@ -34568,7 +34568,7 @@
       });
     }
 
-    const boardLayout = window.matchMedia('(min-width: 1024px) and (min-height: 600px)');
+    const boardLayout = window.matchMedia('(min-height: 600px), (max-width: 1023px)');
     const boardMenus = document.querySelectorAll('.board-menu');
     const boardPanels = document.querySelectorAll('.board-activity-panel');
 
@@ -34622,6 +34622,9 @@
       document.addEventListener('webkitfullscreenchange', syncBoardFullscreen);
       syncBoardFullscreen();
     }
+
+    const btnBoardMobileAccount = document.getElementById('btnBoardMobileAccount');
+    if (btnBoardMobileAccount) addTapListener(btnBoardMobileAccount, handleAuthClick);
 
     const btnBoardDuel = document.getElementById('btnBoardDuel');
     if (btnBoardDuel && modalSelectGrade) {

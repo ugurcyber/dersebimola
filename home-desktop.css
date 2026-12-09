@@ -1,6 +1,6 @@
 .board-fullscreen[hidden] { display: none !important; }
 
-@media (min-width: 1024px) and (min-height: 600px) {
+@media (min-height: 600px), (max-width: 1023px) {
   body:has(#viewLobby.active #homeShowcaseSection:not(.hide)) {
     --board-navy: #073759;
     --board-teal: #007c81;
