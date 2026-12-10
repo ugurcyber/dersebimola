@@ -23913,6 +23913,23 @@
   // -------------------------------------------------------------
   let lessonFilter = 'all';
 
+  const lessonIllustrations = {
+    kinder_shapes_size: ['puzzle_piece', 'balloon'],
+    kinder_math: ['abacus', 'star'],
+    kinder_nature: ['seedling', 'butterfly'],
+    kinder_brain: ['teddy_bear', 'puzzle_piece'],
+    english: ['abc_blocks', 'globe'],
+    firstreading: ['abc_blocks', 'open_book'],
+    math: ['abacus', 'star'],
+    turkish: ['books', 'open_book'],
+    lifescience: ['seedling', 'honeybee'],
+    science: ['rocket', 'light_bulb'],
+    social: ['globe', 'books'],
+    brain: ['brain', 'puzzle_piece'],
+    grade1_grand_duel: ['trophy', 'medal'],
+    grade2_grand_duel: ['trophy', 'medal']
+  };
+
   function applyLessonFilter() {
     const academy = document.getElementById('lessonAcademy');
     const empty = document.getElementById('lessonFilterEmpty');
@@ -23970,11 +23987,12 @@
       const activeGamesCount = subject.games.filter(gm => gm.active).length;
       const isReading = g === 1 && ['firstreading', 'turkish'].includes(subject.id);
       const activityLabel = isReading ? 'Sese göre etkinlikler' : `${activeGamesCount} etkinlik`;
+      const illustrations = lessonIllustrations[subject.id];
       return `
         <article class="subject-card ${subject.colorTheme} card-sub-${subject.id}" data-subject-id="${subject.id}">
           <div class="subject-card-left">
             <div class="subject-icon-wrap">
-              <span class="subject-icon">${replaceEmojisWith3D(subject.icon, 'game-3d-big-icon')}</span>
+              ${illustrations ? illustrations.map(icon => `<img src="assets/icons/3d/${icon}.webp" alt="" width="128" height="128" decoding="async">`).join('') : replaceEmojisWith3D(subject.icon, 'game-3d-big-icon')}
             </div>
           </div>
           <div class="subject-card-right">
@@ -25470,6 +25488,7 @@
     }
     if (DOM.currentSubjectGrade) {
       const gradeNames = { 0: 'Anasınıfı', 1: '1. Sınıf', 2: '2. Sınıf', 3: '3. Sınıf', 4: '4. Sınıf' };
+      DOM.currentSubjectGrade.dataset.lessonGrade = g;
       DOM.currentSubjectGrade.textContent = `${gradeNames[g] || g + '. Sınıf'} Konu & Pratik Havuzu`;
     }
 
@@ -25538,26 +25557,30 @@
       state.currentCategory = 'all';
     }
 
-    DOM.subcategoryTabs.innerHTML = topics.map(t => `
-      <button class="subcat-pill ${t.id === state.currentCategory ? 'active' : ''}" data-cat-id="${t.id}" type="button" aria-pressed="${t.id === state.currentCategory}">
-        ${replaceEmojisWith3D(t.label, 'chip-3d-icon')}
-      </button>
-    `).join('');
+    DOM.subcategoryTabs.innerHTML = topics.map(topic => {
+      const label = replaceEmojisWith3D(topic.label, 'chip-3d-icon');
+      if (topic.id === 'all') {
+        return `<button class="lesson-all-topics" data-cat-id="all" type="button"
+          aria-pressed="${state.currentCategory === 'all'}">${label}</button>`;
+      }
+      const count = subject.games.filter(game => game.active && game.topic === topic.id).length;
+      return `<details class="lesson-topic" ${topic.id === state.currentCategory ? 'open' : ''}>
+        <summary data-cat-id="${topic.id}" aria-controls="gamesGrid">${label}</summary>
+        <p>${count} etkinlik</p>
+      </details>`;
+    }).join('');
 
-    // Sekme Tıklama Dinleyicileri
-    DOM.subcategoryTabs.querySelectorAll('.subcat-pill').forEach(btn => {
-      addTapListener(btn, (e) => {
-        const catId = btn.getAttribute('data-cat-id');
-        if (state.currentCategory === catId) return;
-
-        state.currentCategory = catId;
+    DOM.subcategoryTabs.querySelectorAll('[data-cat-id]').forEach(control => {
+      addTapListener(control, event => {
+        event.preventDefault();
+        const category = control.dataset.catId;
+        state.currentCategory = state.currentCategory === category ? 'all' : category;
         audio.playClick();
 
-        DOM.subcategoryTabs.querySelectorAll('.subcat-pill').forEach(b => {
-          const active = b.dataset.catId === state.currentCategory;
-          b.classList.toggle('active', active);
-          b.setAttribute('aria-pressed', String(active));
+        DOM.subcategoryTabs.querySelectorAll('.lesson-topic').forEach(topic => {
+          topic.open = topic.firstElementChild.dataset.catId === state.currentCategory;
         });
+        DOM.subcategoryTabs.querySelector('.lesson-all-topics')?.setAttribute('aria-pressed', String(state.currentCategory === 'all'));
 
         renderGameCards();
         if (typeof syncDeepLinkUrl === 'function') syncDeepLinkUrl();
@@ -25597,23 +25620,26 @@
     DOM.gamesGrid.innerHTML = filtered.map(game => {
       if (game.active) {
         return `
-          <div class="game-card ${subject.colorTheme || 'theme-math'}" data-game-id="${game.id}">
+          <div class="game-card ${subject.colorTheme || 'theme-math'}" data-game-id="${game.id}" data-lesson-topic="${game.topic || ''}">
             <div class="game-top-meta">
               <span class="game-category-tag">${replaceEmojisWith3D(game.badge, 'chip-3d-icon')}</span>
+              <span class="lesson-activity-type">${state.gameMode === 'solo' || game.btnText === 'Pratiğe Başla' ? 'Etkinlik' : 'Düello'}</span>
               <div class="card-top-right-actions">
-                <span class="game-speed-badge">${replaceEmojisWith3D(game.featureTag, 'chip-3d-icon')}</span>
                 <button class="card-share-btn" data-share-title="${escapeHtml(game.title)}" title="Ödev / Pratik Gönder (WhatsApp)" aria-label="WhatsApp'ta Paylaş"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg></button>
               </div>
             </div>
             <div class="game-visual-icon">${replaceEmojisWith3D(game.icon, 'game-3d-big-icon')}</div>
-            <span class="lesson-activity-type">${state.gameMode === 'solo' || game.btnText === 'Pratiğe Başla' ? 'Etkinlik' : 'Düello'}</span>
             <h3 class="game-title">${game.title}</h3>
-            <p class="game-subtitle">${game.description}</p>
-            <div class="game-features-list">
-              ${game.tags.map(t => `<span class="feature-pill">${replaceEmojisWith3D(t, 'chip-3d-icon')}</span>`).join('')}
-            </div>
-            <button class="btn-play-game" data-game-id="${game.id}">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14z"/></svg> <span>${state.gameMode === 'solo' ? 'Pratiğe Başla' : game.btnText}</span>
+            <details class="lesson-game-details">
+              <summary>Etkinlik bilgisi</summary>
+              <p class="game-subtitle">${game.description}</p>
+              <div class="game-features-list">
+                <span class="feature-pill">${replaceEmojisWith3D(game.featureTag, 'chip-3d-icon')}</span>
+                ${game.tags.map(t => `<span class="feature-pill">${replaceEmojisWith3D(t, 'chip-3d-icon')}</span>`).join('')}
+              </div>
+            </details>
+            <button class="btn-play-game" type="button" data-game-id="${game.id}" aria-label="${escapeHtml(game.title)} — Başla">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14z"/></svg> <span>Başla</span>
             </button>
           </div>
         `;
@@ -25627,10 +25653,13 @@
             </div>
             <div class="game-visual-icon" style="filter: grayscale(0.5); opacity:0.85;">${replaceEmojisWith3D(game.icon, 'game-3d-big-icon')}</div>
             <h3 class="game-title">${game.title}</h3>
-            <p class="game-subtitle">${game.description}</p>
-            <div class="game-features-list">
-              ${game.tags.map(t => `<span class="feature-pill">${replaceEmojisWith3D(t, 'chip-3d-icon')}</span>`).join('')}
-            </div>
+            <details class="lesson-game-details">
+              <summary>Etkinlik bilgisi</summary>
+              <p class="game-subtitle">${game.description}</p>
+              <div class="game-features-list">
+                ${game.tags.map(t => `<span class="feature-pill">${replaceEmojisWith3D(t, 'chip-3d-icon')}</span>`).join('')}
+              </div>
+            </details>
             <button class="btn-play-game btn-upcoming" disabled>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg> <span>Yakında Aktif</span>
             </button>
@@ -25655,10 +25684,14 @@
       });
     });
 
-    // Aktif kartlara tıklama dinleyicisi (Hem kart gövdesi hem de "Pratiğe Başla / Düelloyu Başlat" butonu)
+    DOM.gamesGrid.querySelectorAll('.lesson-game-details').forEach(details => {
+      details.addEventListener('click', event => event.stopPropagation());
+    });
+
+    // Başlatma düğmesi ve kart gövdesi aynı etkinliği açar.
     DOM.gamesGrid.querySelectorAll('.game-card:not(.game-card-upcoming)').forEach(card => {
       addTapListener(card, (e) => {
-        if (e && e.target && e.target.closest('.card-share-btn')) return;
+        if (e?.target.closest('.card-share-btn, .lesson-game-details')) return;
         const gameId = card.getAttribute('data-game-id');
         if (gameId) {
           audio.playClick();
@@ -34639,6 +34672,28 @@
     const boardLayout = window.matchMedia('(min-height: 600px), (max-width: 1023px)');
     const boardMenus = document.querySelectorAll('.board-menu');
     const boardPanels = document.querySelectorAll('.board-activity-panel');
+    const boardNav = document.querySelector('.board-nav');
+    const homeLink = boardNav?.querySelector('button');
+    const lessonsMenu = boardNav?.querySelector('.board-menu summary');
+
+    function showingLessonLibrary() {
+      return DOM.viewLobby.classList.contains('active') &&
+        [DOM.subjectsSection, DOM.gamesSection].some(section => section && !section.classList.contains('hide'));
+    }
+
+    const navObserver = new MutationObserver(() => {
+      const lessons = showingLessonLibrary();
+      if (lessons) {
+        homeLink?.removeAttribute('aria-current');
+        lessonsMenu?.setAttribute('aria-current', 'page');
+      } else {
+        lessonsMenu?.removeAttribute('aria-current');
+        homeLink?.setAttribute('aria-current', 'page');
+      }
+    });
+    [DOM.viewLobby, DOM.subjectsSection, DOM.gamesSection].filter(Boolean).forEach(section => {
+      navObserver.observe(section, { attributes: true, attributeFilter: ['class'] });
+    });
 
     function closeBoardMenus(except) {
       boardMenus.forEach(menu => {
@@ -34657,9 +34712,18 @@
     syncBoardPanels();
     boardLayout.addEventListener('change', syncBoardPanels);
     document.addEventListener('click', e => {
-      if (!boardLayout.matches) return;
+      const lessons = showingLessonLibrary();
+      if (!boardLayout.matches && !lessons) return;
       const menu = e.target.closest('.board-menu');
       const panelLink = e.target.closest('.board-menu button[popovertarget]');
+      if (lessons && panelLink) {
+        const panel = document.getElementById(panelLink.getAttribute('popovertarget'));
+        e.preventDefault();
+        closeBoardMenus();
+        openHomePage();
+        if (panel?.hasAttribute('popover')) panel.showPopover();
+        return;
+      }
       if (!panelLink) closeBoardMenus(e.target.closest('summary') ? menu : null);
     });
     boardPanels.forEach(panel => {
