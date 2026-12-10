@@ -24038,6 +24038,53 @@
     });
   }
 
+  const lessonThemes = {
+    math: 'math', turkish: 'reading', firstreading: 'literacy',
+    lifescience: 'nature', social: 'social', science: 'science', brain: 'logic'
+  };
+
+  function updateLessonCourseDetails(subject, grade) {
+    const theme = grade === 0 ? 'kinder'
+      : grade === 1 && subject.id === 'turkish' ? 'literacy'
+      : lessonThemes[subject.id] || 'logic';
+    DOM.gamesSection.dataset.theme = theme;
+    document.getElementById('lessonCourseDescription').innerHTML =
+      replaceEmojisWith3D(escapeHtml(subject.description), 'game-3d-icon-sm');
+  }
+
+  function filterCourseCards() {
+    window.LessonSelection?.filterExistingCards(document.getElementById('courseActivityTypes'), DOM.gamesGrid);
+  }
+
+  function setCourseView(view) {
+    DOM.gamesSection.dataset.courseView = view;
+    document.getElementById('btnCourseUnits').setAttribute('aria-pressed', String(view === 'units'));
+    document.getElementById('btnAllCourseActivities').setAttribute('aria-pressed', String(view === 'activities'));
+    const heading = document.getElementById('lessonCourseActivities');
+    const selected = DOM.subcategoryTabs.querySelector('details[open] .lesson-topic-label');
+    heading.textContent = view === 'activities' && selected ? selected.textContent.trim() : 'Etkinlikler';
+  }
+
+  function focusCourseActivities() {
+    setCourseView('activities');
+    const heading = document.getElementById('lessonCourseActivities');
+    heading.focus({ preventScroll: true });
+    DOM.gamesSection.scrollIntoView({ block: 'start' });
+  }
+
+  document.getElementById('btnCourseUnits')?.addEventListener('click', () => {
+    setCourseView('units');
+    document.getElementById('lessonTopicHeading').focus({ preventScroll: true });
+  });
+
+  document.getElementById('btnAllCourseActivities')?.addEventListener('click', () => {
+    state.currentCategory = 'all';
+    renderSubcategories();
+    renderGameCards();
+    syncDeepLinkUrl();
+    focusCourseActivities();
+  });
+
   // Ders Seçildiğinde 2. Kademeye (Oyunlar & Konular) Geç
   
 
@@ -25454,15 +25501,11 @@
         return;
       }
     }
-    if (subjectId === 'brain') {
-      if (typeof MindGamesEngine !== 'undefined' && MindGamesEngine.open) {
-        MindGamesEngine.open({ grade: state.currentGrade || 1 });
-        return;
-      }
-    }
     const g = state.currentGrade;
     const subjects = GRADE_SUBJECTS_CONFIG[g] || GRADE_SUBJECTS_CONFIG[1];
     const subject = subjects.find(s => s.id === subjectId) || subjects[0];
+    setCourseView('units');
+    updateLessonCourseDetails(subject, g);
 
     state.currentSection = 'games';
     state.currentSubject = subject.id;
@@ -25557,19 +25600,25 @@
       state.currentCategory = 'all';
     }
 
-    DOM.subcategoryTabs.innerHTML = topics.map(topic => {
+    DOM.subcategoryTabs.innerHTML = topics.filter(topic => topic.id !== 'all').map(topic => {
       const label = replaceEmojisWith3D(topic.label, 'chip-3d-icon');
-      if (topic.id === 'all') {
-        return `<button class="lesson-all-topics" data-cat-id="all" type="button"
-          aria-pressed="${state.currentCategory === 'all'}">${label}</button>`;
-      }
-      const count = subject.games.filter(game => game.active && game.topic === topic.id).length;
-      return `<details class="lesson-topic" ${topic.id === state.currentCategory ? 'open' : ''}>
-        <summary data-cat-id="${topic.id}" aria-controls="gamesGrid">${label}</summary>
-        <p>${count} etkinlik</p>
+      const games = subject.games.filter(game => game.topic === topic.id);
+      const count = games.filter(game => game.active).length;
+      return `<details class="lesson-topic selection-unit" ${topic.id === state.currentCategory ? 'open' : ''}>
+        <summary data-cat-id="${topic.id}" aria-controls="gamesGrid">
+          <span class="lesson-topic-label">${label}</span>
+          <span class="selection-unit-count">${count} etkinlik</span>
+        </summary>
+        <div class="selection-unit-content">
+          <p>${games.map(game => escapeHtml(game.title)).join(' · ')}</p>
+          ${games.length ? '<button type="button" class="selection-start lesson-topic-open">Etkinliklere Git →</button>' : ''}
+        </div>
       </details>`;
     }).join('');
 
+    DOM.subcategoryTabs.querySelectorAll('.lesson-topic-open').forEach(button => {
+      button.addEventListener('click', focusCourseActivities);
+    });
     DOM.subcategoryTabs.querySelectorAll('[data-cat-id]').forEach(control => {
       addTapListener(control, event => {
         event.preventDefault();
@@ -25580,8 +25629,6 @@
         DOM.subcategoryTabs.querySelectorAll('.lesson-topic').forEach(topic => {
           topic.open = topic.firstElementChild.dataset.catId === state.currentCategory;
         });
-        DOM.subcategoryTabs.querySelector('.lesson-all-topics')?.setAttribute('aria-pressed', String(state.currentCategory === 'all'));
-
         renderGameCards();
         if (typeof syncDeepLinkUrl === 'function') syncDeepLinkUrl();
       });
@@ -25591,7 +25638,9 @@
   // Dinamik Oyun & Konu Kartlarını (Grid) Üret
   function renderGameCards() {
     if (!DOM.gamesGrid) return;
-    if (state.currentSubject === 'firstreading' && state.currentGrade === 1) {
+    if (state.currentGrade === 1 && ['firstreading', 'turkish'].includes(state.currentSubject)) {
+      if (DOM.subcategorySection) DOM.subcategorySection.classList.add('hide');
+      if (DOM.maarifReadingContainer) DOM.maarifReadingContainer.classList.remove('hide');
       renderMaarifReadingPanel();
       return;
     }
@@ -25601,6 +25650,8 @@
 
     if (!subject) return;
 
+    updateLessonCourseDetails(subject, g);
+    if (DOM.subcategorySection) DOM.subcategorySection.classList.remove('hide');
     const currentCat = state.currentCategory;
     const allGames = subject.games || [];
 
@@ -25616,23 +25667,32 @@
       DOM.gamesCountBadge.textContent = `${activeCount} Aktif Pratik (${filtered.length} Konu)`;
     }
 
-    // Kart HTML'lerini oluştur
+    const duelKind = state.gameMode === 'solo' ? 'Pratik' : 'Düello';
+    const activityKinds = {
+      'Düelloyu Başlat': duelKind,
+      'Büyük Düelloyu Başlat': duelKind,
+      'Eşleştirmeyi Başlat': 'Eşleştirme',
+      'Atölyeye Başla': 'Atölye',
+      'Pratiğe Başla': 'Pratik'
+    };
     DOM.gamesGrid.innerHTML = filtered.map(game => {
+      const kind = subject.id === 'brain' ? 'Akıl Oyunu' : activityKinds[game.btnText] || 'Etkinlik';
       if (game.active) {
         return `
-          <div class="game-card ${subject.colorTheme || 'theme-math'}" data-game-id="${game.id}" data-lesson-topic="${game.topic || ''}">
+          <div class="game-card ${subject.colorTheme || 'theme-math'}" data-game-id="${game.id}"
+               data-lesson-topic="${game.topic || ''}" data-lesson-kind="${kind}">
             <div class="game-top-meta">
               <span class="game-category-tag">${replaceEmojisWith3D(game.badge, 'chip-3d-icon')}</span>
-              <span class="lesson-activity-type">${state.gameMode === 'solo' || game.btnText === 'Pratiğe Başla' ? 'Etkinlik' : 'Düello'}</span>
+              <span class="lesson-activity-type">${kind}</span>
               <div class="card-top-right-actions">
                 <button class="card-share-btn" data-share-title="${escapeHtml(game.title)}" title="Ödev / Pratik Gönder (WhatsApp)" aria-label="WhatsApp'ta Paylaş"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg></button>
               </div>
             </div>
             <div class="game-visual-icon">${replaceEmojisWith3D(game.icon, 'game-3d-big-icon')}</div>
             <h3 class="game-title">${game.title}</h3>
+            <p class="game-subtitle">${game.description}</p>
             <details class="lesson-game-details">
               <summary>Etkinlik bilgisi</summary>
-              <p class="game-subtitle">${game.description}</p>
               <div class="game-features-list">
                 <span class="feature-pill">${replaceEmojisWith3D(game.featureTag, 'chip-3d-icon')}</span>
                 ${game.tags.map(t => `<span class="feature-pill">${replaceEmojisWith3D(t, 'chip-3d-icon')}</span>`).join('')}
@@ -25646,7 +25706,7 @@
       } else {
         // Yakında / Hazırlanıyor Kartı
         return `
-          <div class="game-card game-card-upcoming" data-game-id="${game.id}">
+          <div class="game-card game-card-upcoming" data-game-id="${game.id}" data-lesson-kind="Yakında">
             <div class="game-top-meta">
               <span class="game-category-tag tag-upcoming"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg> ${game.badge || 'Hazırlanıyor'}</span>
               <span class="game-speed-badge">${replaceEmojisWith3D(game.featureTag, 'chip-3d-icon')}</span>
@@ -25668,6 +25728,8 @@
       }
     }).join('');
 
+    filterCourseCards();
+    if (!DOM.subcategoryTabs.querySelector('.lesson-topic')) setCourseView('activities');
     // Paylaşım Butonu Dinleyicileri (Kart Tıklamasını Engeller ve Doğrudan O Etkinliğin Deep Linkini Paylaşır)
     DOM.gamesGrid.querySelectorAll('.card-share-btn').forEach(btn => {
       addTapListener(btn, (e) => {
@@ -25708,6 +25770,7 @@
   function renderMaarifReadingPanel() {
     if (!DOM.maarifGroupsNav) return;
     const groups = MAARIF_2026_CONFIG.groups;
+    document.getElementById('courseActivityTypes').replaceChildren();
 
     // 1. Şimdilik SADECE "Okuma Yazmaya Hazırlık" ve "1. Grup (ANETİL)" aktif!
     // 2. Grup (OKURIM), 3. Grup, 4. Grup ve 5. Grup sekmelerinde "🔒 Çok Yakında!" yazar.
@@ -34677,8 +34740,9 @@
     const lessonsMenu = boardNav?.querySelector('.board-menu summary');
 
     function showingLessonLibrary() {
-      return DOM.viewLobby.classList.contains('active') &&
-        [DOM.subjectsSection, DOM.gamesSection].some(section => section && !section.classList.contains('hide'));
+      return DOM.viewLobby.classList.contains('active') && Boolean(DOM.viewLobby.querySelector(
+        ':is(#subjectsSection, #gamesSection, #englishHubSection, #bilsemHubSection, #englishFunLabSection[data-lesson-screen="catalog"]):not(.hide)'
+      ));
     }
 
     const navObserver = new MutationObserver(() => {
@@ -34691,9 +34755,10 @@
         homeLink?.setAttribute('aria-current', 'page');
       }
     });
-    [DOM.viewLobby, DOM.subjectsSection, DOM.gamesSection].filter(Boolean).forEach(section => {
-      navObserver.observe(section, { attributes: true, attributeFilter: ['class'] });
-    });
+    [DOM.viewLobby, DOM.subjectsSection, DOM.gamesSection, ...document.querySelectorAll('#englishFunLabSection, #englishHubSection, #bilsemHubSection')]
+      .filter(Boolean).forEach(section => {
+        navObserver.observe(section, { attributes: true, attributeFilter: ['class', 'data-lesson-screen'] });
+      });
 
     function closeBoardMenus(except) {
       boardMenus.forEach(menu => {
@@ -35877,6 +35942,61 @@
     }
   };
 
+  const englishCoursePresentation = {
+    1: {
+      units: {
+        u1: { icon: 'artist_palette', activityIds: ['paint_color'] },
+        u2: { icon: 'dog', activityIds: ['listen_tap', 'balloon_hunt'] },
+        u3: { icon: 'abacus', activityIds: ['balloon_hunt'] },
+        u4: { icon: 'apple', activityIds: [] }
+      },
+      games: {
+        paint_color: { type: 'paint', typeLabel: 'Boyama', icon: 'artist_palette' },
+        listen_tap: { type: 'match', typeLabel: 'Sesli Eşleştirme', icon: 'dog' },
+        balloon_hunt: { type: 'reflex', typeLabel: 'Balon Oyunu', icon: 'balloon' }
+      }
+    },
+    2: {
+      units: {
+        u1: { icon: 'books', activityIds: ['room_vocab', 'sentence_train'] },
+        u2: { icon: 'abacus', activityIds: [] },
+        u3: { icon: 'open_book', activityIds: ['room_vocab'] },
+        u4: { icon: 'teddy_bear', activityIds: ['body_dressup'] }
+      },
+      games: {
+        room_vocab: { type: 'placement', typeLabel: 'Yerleştirme', icon: 'teddy_bear' },
+        sentence_train: { type: 'sentence', typeLabel: 'Cümle Kurma', iconPath: 'assets/illustrations/train.webp' },
+        body_dressup: { type: 'dress', typeLabel: 'Giydirme', icon: 'teddy_bear' }
+      }
+    },
+    3: {
+      units: {
+        u1: { icon: 'star', activityIds: ['can_cant_magnet', 'spelling_bee'] },
+        u2: { icon: 'apple', activityIds: ['spelling_bee'] },
+        u3: { icon: 'cloud_rain', activityIds: ['feelings_weather'] },
+        u4: { icon: 'abc_blocks', activityIds: ['spelling_bee'] }
+      },
+      games: {
+        can_cant_magnet: { type: 'sort', typeLabel: 'Sınıflandırma', icon: 'puzzle_piece' },
+        feelings_weather: { type: 'match', typeLabel: 'Eşleştirme', icon: 'cloud_rain' },
+        spelling_bee: { type: 'spelling', typeLabel: 'Harf Sıralama', icon: 'abc_blocks' }
+      }
+    },
+    4: {
+      units: {
+        u1: { icon: 'bullseye', activityIds: ['town_map_explorer'] },
+        u2: { icon: 'alarm_clock', activityIds: ['time_routines'] },
+        u3: { icon: 'airplane', activityIds: ['jobs_countries'] },
+        u4: { icon: 'globe', activityIds: ['jobs_countries'] }
+      },
+      games: {
+        town_map_explorer: { type: 'directions', typeLabel: 'Yön Bulma', cover: 'english-town' },
+        time_routines: { type: 'time', typeLabel: 'Saat Eşleştirme', cover: 'english-routines' },
+        jobs_countries: { type: 'match', typeLabel: 'Meslek Eşleştirme', cover: 'english-jobs' }
+      }
+    }
+  };
+
   const EnglishFunLab = {
     currentGrade: 1,
     currentLevel: 1,
@@ -36172,8 +36292,59 @@
       this.renderCurriculum(g);
     },
 
+    showEnglishSelection(screen) {
+      const section = document.getElementById('englishFunLabSection');
+      section.dataset.lessonScreen = screen;
+      document.getElementById('enLessonSelection').hidden = screen !== 'catalog';
+      document.getElementById('btnEnglishSelectionBack').hidden = screen !== 'game';
+    },
+
     renderCurriculum(grade) {
       const data = ENGLISH_CURRICULUM[grade] || ENGLISH_CURRICULUM[1];
+      if (englishCoursePresentation[grade] && window.LessonSelection) {
+        const iconPath = name => 'assets/icons/3d/' + name + '.webp';
+        const { units, games } = englishCoursePresentation[grade];
+        window.LessonSelection.mount(document.getElementById('enLessonSelection'), {
+          theme: 'english',
+          title: grade === 1 ? 'Anasınıfı ve 1. Sınıf İngilizce' : grade + '. Sınıf İngilizce',
+          gradeLabel: grade + '. Sınıf',
+          curriculumLabel: data.badge,
+          description: 'Üniteleri keşfet, İngilizceyi oyunlarla pekiştir.',
+          backLabel: this.fromClass ? grade + '. sınıf dersleri' : 'Sınıf seçimi',
+          icon: iconPath('abc_blocks'),
+          mascot: 'assets/mascot/moly/wave/el_sallama_000.webp',
+          units: data.units.map(unit => ({
+            id: unit.id,
+            name: unit.name.replace(/\s+\S+$/u, ''),
+            description: unit.desc,
+            icon: iconPath(units[unit.id].icon),
+            activityIds: units[unit.id].activityIds
+          })),
+          activities: data.games.map(game => {
+            const presentation = games[game.id];
+            return {
+              ...game,
+              ...presentation,
+              cover: 'assets/background/lesson-covers/' + (presentation.cover || 'english-hero') + '.webp',
+              coverIcon: presentation.iconPath || (presentation.icon ? iconPath(presentation.icon) : '')
+            };
+          }),
+          onBack: () => this.close(),
+          onShare: () => this.shareWhatsApp(),
+          onPlay: game => {
+            this.showEnglishSelection('game');
+            this.launchCurriculumGame(grade, game.id, game.engine, game.gameKey);
+          },
+          onWorkshop: () => {
+            this.showEnglishSelection('game');
+            this.setGame('wordMatch');
+            document.getElementById('enLabGameTabs').scrollIntoView({ block: 'start' });
+          }
+        });
+        this.showEnglishSelection('catalog');
+        return;
+      }
+      this.showEnglishSelection('legacy');
 
       const badgeEl = document.getElementById('enCurrGradeBadge');
       if (badgeEl) badgeEl.textContent = data.badge;
@@ -37054,6 +37225,12 @@
       if (btnBack) {
         btnBack.addEventListener('click', () => this.close());
       }
+
+      document.getElementById('btnEnglishSelectionBack')?.addEventListener('click', () => {
+        stopAllAudio();
+        this.showEnglishSelection('catalog');
+        document.getElementById('enLessonSelection').scrollIntoView({ block: 'start' });
+      });
 
       document.querySelectorAll('#enGradeTabs .funlab-grade-tab').forEach(tab => {
         tab.addEventListener('click', () => {
@@ -38955,6 +39132,7 @@
             state.currentCategory = matchedTopic.id;
             renderSubcategories();
             renderGameCards();
+            setCourseView('activities');
           }
         }
       }

@@ -1,14 +1,14 @@
 /* Ders kataloğu ve konu seçimi */
-.app-main-wrapper:has(#viewLobby.active :is(#subjectsSection, #gamesSection):not(.hide)) {
+.app-main-wrapper:has(#viewLobby.active :is(#subjectsSection, #gamesSection, #englishHubSection, #bilsemHubSection, #englishFunLabSection[data-lesson-screen="catalog"]):not(.hide)) {
   background: #e8f7fb !important;
 }
 
-#viewLobby.active:has(:is(#subjectsSection, #gamesSection):not(.hide)) {
+#viewLobby.active:has(:is(#subjectsSection, #gamesSection, #englishHubSection, #bilsemHubSection, #englishFunLabSection[data-lesson-screen="catalog"]):not(.hide)) {
   background: linear-gradient(#f3fbff90, #effaff35),
     url('assets/background/sky-hills-bg.webp') center bottom / cover no-repeat fixed !important;
 }
 
-body:has(#viewLobby.active :is(#subjectsSection, #gamesSection):not(.hide))
+body:has(#viewLobby.active :is(#subjectsSection, #gamesSection, #englishHubSection, #bilsemHubSection, #englishFunLabSection[data-lesson-screen="catalog"]):not(.hide))
   :is(#moli-floating-kura-fab, #btnFloatingBugReport) { display: none !important; }
 
 :is(#subjectsSection, #gamesSection) {
@@ -421,35 +421,9 @@ body:has(#viewLobby.active :is(#subjectsSection, #gamesSection):not(.hide))
 
 #gamesSection .lesson-topic { min-width: 0; }
 
-#gamesSection :is(.lesson-topic, .lesson-all-topics) {
-  border: 1px solid #c9e4e9;
-  border-radius: .65rem;
-  background: #f0f9fc;
-  color: var(--lesson-ink);
-  font-size: .88rem;
-  font-weight: 750;
-}
-
-#gamesSection :is(.lesson-topic > summary, .lesson-all-topics) {
-  display: flex;
-  align-items: center;
-  gap: .35rem;
-  min-height: 44px;
-  padding: .4rem .55rem;
-  text-align: start;
-  cursor: pointer;
-}
-
 #gamesSection .lesson-topic summary::-webkit-details-marker { display: none; }
 #gamesSection .lesson-topic summary::after { content: '⌄'; margin-inline-start: auto; }
 #gamesSection .lesson-topic[open] summary::after { rotate: 180deg; }
-#gamesSection .lesson-topic p { margin: 0; padding: 0 .55rem .55rem; font-size: .8rem; }
-
-#gamesSection :is(.lesson-topic[open], .lesson-all-topics[aria-pressed="true"]) {
-  background: var(--lesson-teal);
-  border-color: var(--lesson-teal);
-  color: #fff;
-}
 
 #gamesSection #subcategoryTabs img {
   flex: 0 0 auto;
@@ -480,9 +454,6 @@ body:has(#viewLobby.active :is(#subjectsSection, #gamesSection):not(.hide))
 #gamesSection :is(.theme-lifescience, .theme-social) { --lesson-cover: url('assets/background/lesson-covers/nature.webp'); }
 #gamesSection .theme-science { --lesson-cover: url('assets/background/lesson-covers/science.webp'); }
 #gamesSection .theme-english { --lesson-cover: url('assets/background/lesson-covers/english.webp'); }
-#gamesSection .theme-math[data-lesson-topic="spatial_geo"] { --lesson-cover: url('assets/background/lesson-covers/science.webp'); }
-#gamesSection .theme-math[data-lesson-topic="operations_patterns"] { --lesson-cover: url('assets/background/lesson-covers/kinder.webp'); }
-#gamesSection .theme-math[data-lesson-topic="numbers_quantities"] { --lesson-cover: url('assets/background/lesson-covers/nature.webp'); }
 #gamesSection:has(.current-subject-grade[data-lesson-grade="0"]) .game-card { --lesson-cover: url('assets/background/lesson-covers/kinder.webp'); }
 
 #gamesSection :is(.game-visual-icon, .game-card-visual-wrapper) {
@@ -563,7 +534,7 @@ body:has(#viewLobby.active :is(#subjectsSection, #gamesSection):not(.hide))
 #gamesSection .game-card .btn-play-game { width: 100% !important; min-height: 48px !important; }
 
 @media (min-width: 1024px) {
-  body:has(#viewLobby.active :is(#subjectsSection, #gamesSection):not(.hide)) #appHeader {
+  body:has(#viewLobby.active :is(#subjectsSection, #gamesSection, #englishHubSection, #bilsemHubSection, #englishFunLabSection[data-lesson-screen="catalog"]):not(.hide)) #appHeader {
     --board-navy: #073759;
     --board-teal: #007c81;
     --board-aqua: #d2f3f3;
@@ -582,34 +553,34 @@ body:has(#viewLobby.active :is(#subjectsSection, #gamesSection):not(.hide))
     box-shadow: 0 6px 18px #06314b29 !important;
   }
 
-  body:has(#viewLobby.active :is(#subjectsSection, #gamesSection):not(.hide)) #appHeader :is(.board-nav, .board-brand) {
+  body:has(#viewLobby.active :is(#subjectsSection, #gamesSection, #englishHubSection, #bilsemHubSection, #englishFunLabSection[data-lesson-screen="catalog"]):not(.hide)) #appHeader :is(.board-nav, .board-brand) {
     display: inline-flex !important;
     align-items: center;
     gap: clamp(.3rem, .55vw, .65rem);
   }
 
-  body:has(#viewLobby.active :is(#subjectsSection, #gamesSection):not(.hide)) .board-brand {
+  body:has(#viewLobby.active :is(#subjectsSection, #gamesSection, #englishHubSection, #bilsemHubSection, #englishFunLabSection[data-lesson-screen="catalog"]):not(.hide)) .board-brand {
     font: 900 clamp(1rem, 1.55vw, 1.7rem)/1 Nunito, system-ui, sans-serif;
     color: var(--board-navy);
     white-space: nowrap;
   }
 
-  body:has(#viewLobby.active :is(#subjectsSection, #gamesSection):not(.hide))
+  body:has(#viewLobby.active :is(#subjectsSection, #gamesSection, #englishHubSection, #bilsemHubSection, #englishFunLabSection[data-lesson-screen="catalog"]):not(.hide))
     #appHeader :is(.brand-bubbly-logo, .brand-sub-title, #btnDesktopGameMode, #btnDesktopShare, #btnTopbarInstagram, #btnTopbarStoryWorkshop, #btnDesktopSettings) {
     display: none !important;
   }
 
-  body:has(#viewLobby.active :is(#subjectsSection, #gamesSection):not(.hide)) #appHeader :is(#btnDesktopLogin, #btnDesktopMenu, #btnBoardFullscreen, #btnTopbarMute) {
+  body:has(#viewLobby.active :is(#subjectsSection, #gamesSection, #englishHubSection, #bilsemHubSection, #englishFunLabSection[data-lesson-screen="catalog"]):not(.hide)) #appHeader :is(#btnDesktopLogin, #btnDesktopMenu, #btnBoardFullscreen, #btnTopbarMute) {
     min-height: 44px;
     border-radius: 999px !important;
   }
 
-  body:has(#viewLobby.active :is(#subjectsSection, #gamesSection):not(.hide)) #appHeader #btnBoardFullscreen {
+  body:has(#viewLobby.active :is(#subjectsSection, #gamesSection, #englishHubSection, #bilsemHubSection, #englishFunLabSection[data-lesson-screen="catalog"]):not(.hide)) #appHeader #btnBoardFullscreen {
     display: inline-grid !important;
     place-items: center;
   }
 
-  body:has(#viewLobby.active :is(#subjectsSection, #gamesSection):not(.hide)) #appHeader .board-nav summary[aria-current] {
+  body:has(#viewLobby.active :is(#subjectsSection, #gamesSection, #englishHubSection, #bilsemHubSection, #englishFunLabSection[data-lesson-screen="catalog"]):not(.hide)) #appHeader .board-nav summary[aria-current] {
     background: var(--board-aqua);
     color: #006771;
   }
@@ -662,5 +633,4 @@ body:has(#viewLobby.active :is(#subjectsSection, #gamesSection):not(.hide))
   #gamesSection .game-card :is(.game-category-tag, .game-speed-badge) { font-size: .65rem !important; }
   #gamesSection .lesson-activity-type { font-size: .65rem; }
   #gamesSection .game-card .game-visual-icon { aspect-ratio: 1.85; }
-  #gamesSection #subcategoryTabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
