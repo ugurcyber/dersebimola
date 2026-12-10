@@ -109,6 +109,7 @@
   <link rel="stylesheet" href="home-mobile.css?v=2" media="(max-width: 1023px)">
   <link rel="stylesheet" href="teacher-panel.css?v=2">
   <link rel="stylesheet" href="adventure-pilot.css?v=6">
+  <link rel="stylesheet" href="lesson-library.css?v=1">
 </head>
 <body>
   <!-- ============================================================== -->
@@ -1416,17 +1417,48 @@
                     MÜFREDAT DERSLERİ
                   </span>
                 </div>
-                <h2 class="section-title" id="subjectsGradeTitle">Anasınıfı Dersleri</h2>
-                <p class="section-desc">Sınıf içi düello veya bireysel pratik başlatmak için bir ders seçin:</p>
+                <h2 class="section-title" id="subjectsGradeTitle">Anasınıfı Ders İçerikleri</h2>
+                <p class="section-desc">Dersleri seç, konuları aç, etkinliklere hızlıca ulaş.</p>
+                <label class="lesson-grade-label" for="lessonGradePicker">
+                  Sınıf
+                  <select id="lessonGradePicker">
+                    <option value="0">Anasınıfı</option>
+                    <option value="1">1. Sınıf</option>
+                    <option value="2">2. Sınıf</option>
+                    <option value="3">3. Sınıf</option>
+                    <option value="4">4. Sınıf</option>
+                  </select>
+                </label>
               </div>
               <div class="header-right-share-group">
                 <button class="btn-header-share-wa" id="btnGradeHeaderShareWA" type="button" title="Bu Sınıfı WhatsApp'ta Paylaş" aria-label="Sınıfı WhatsApp'ta Paylaş">
                   <span class="wa-share-icon" aria-hidden="true">📲</span>
                   <span>Paylaş</span>
                 </button>
-                <span class="subjects-count-badge" id="subjectsCountBadge">4 Ders Mevcut</span>
+              </div>
+              <img class="lesson-moli" src="assets/mascot/moly/wave/el_sallama_000.webp" width="480" height="763" alt="" loading="lazy" decoding="async">
+            </div>
+            <div class="lesson-filter-panel">
+              <h3>Dersler</h3>
+              <span class="subjects-count-badge" id="subjectsCountBadge" role="status"></span>
+              <div class="lesson-filters" id="lessonFilters" role="group" aria-label="Ders filtresi">
+                <button type="button" data-lesson-filter="all" aria-pressed="true">Tümü</button>
+                <button type="button" data-lesson-filter="math" aria-pressed="false">Matematik</button>
+                <button type="button" data-lesson-filter="turkish" aria-pressed="false">Türkçe</button>
+                <button type="button" data-lesson-filter="lifescience" aria-pressed="false">Hayat Bilgisi</button>
+                <button type="button" data-lesson-filter="science" aria-pressed="false">Fen Bilimleri</button>
+                <button type="button" data-lesson-filter="english" aria-pressed="false">İngilizce</button>
+                <button type="button" data-lesson-filter="bilsem" aria-pressed="false">BİLSEM</button>
               </div>
             </div>
+            <p class="lesson-empty" id="lessonFilterEmpty" hidden>Bu sınıfta bu derse ait içerik bulunmuyor. Başka bir ders veya sınıf seçebilirsin.</p>
+            <article class="lesson-academy" id="lessonAcademy" hidden>
+              <div>
+                <h3>BİLSEM Hazırlık Akademisi</h3>
+                <p>1–4. sınıflar için görsel algı, dikkat, hafıza ve mantık çalışmaları.</p>
+              </div>
+              <a class="btn-open-subject" href="#bilsem" onclick="if(window.navigateTo){window.navigateTo('bilsem'); return false;}">Akademiyi Aç <span aria-hidden="true">→</span></a>
+            </article>
             <div class="subjects-grid" id="subjectsGrid">
               <!-- Sınıfa göre dinamik üretilen ders kartları (İlk Okuma, Matematik, Türkçe vb.) -->
             </div>
@@ -1498,7 +1530,8 @@
 
         <!-- Dinamik Konu / Kategori Filtre Sekmeleri -->
         <div class="subcategory-section" id="subcategorySection">
-          <div class="subcategory-tabs" id="subcategoryTabs">
+          <h3 id="lessonTopicHeading">Konular</h3>
+          <div class="subcategory-tabs" id="subcategoryTabs" role="group" aria-labelledby="lessonTopicHeading">
             <!-- Derse göre dinamik konu filtre hapları -->
           </div>
         </div>
@@ -3698,7 +3731,7 @@
   <div class="mobile-drawer-backdrop" id="mobileDrawerBackdrop"></div>
 
   <!-- Uygulama Mantığı (Sıfır Harici Kütüphane, Defer ile Hızlı İlk Boyama) -->
-  <script src="app.js?v=9.7.11" defer></script>
+  <script src="app.js?v=9.7.12" defer></script>
   <script src="story_workshop.js?v=3"></script>
   <script src="wheel_game.js?v=7"></script>
   <script src="mendil_game.js?v=7"></script>

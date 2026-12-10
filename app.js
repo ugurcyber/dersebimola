@@ -23911,6 +23911,40 @@
   // -------------------------------------------------------------
   // 1. KADEME: DERS SEÇİM KARTLARINI (GRID) ÜRET
   // -------------------------------------------------------------
+  let lessonFilter = 'all';
+
+  function applyLessonFilter() {
+    const academy = document.getElementById('lessonAcademy');
+    const empty = document.getElementById('lessonFilterEmpty');
+    if (!academy || !empty) return;
+
+    let visibleCount = 0;
+    DOM.subjectsGrid.querySelectorAll('[data-subject-id]').forEach(card => {
+      const id = card.dataset.subjectId;
+      const matches = lessonFilter === 'all' || lessonFilter === id ||
+        (lessonFilter === 'turkish' && id === 'firstreading') ||
+        (lessonFilter === 'science' && state.currentGrade === 1 && id === 'lifescience');
+      card.hidden = !matches;
+      if (matches) visibleCount++;
+    });
+    academy.hidden = lessonFilter !== 'bilsem';
+    empty.hidden = visibleCount > 0 || !academy.hidden;
+    DOM.subjectsCountBadge.textContent = academy.hidden ? visibleCount + ' ders' : '1 akademi';
+    document.querySelectorAll('#lessonFilters [data-lesson-filter]').forEach(button => {
+      button.setAttribute('aria-pressed', String(button.dataset.lessonFilter === lessonFilter));
+    });
+  }
+
+  document.getElementById('lessonFilters')?.addEventListener('click', event => {
+    const button = event.target.closest('[data-lesson-filter]');
+    if (!button) return;
+    lessonFilter = button.dataset.lessonFilter;
+    applyLessonFilter();
+  });
+  document.getElementById('lessonGradePicker')?.addEventListener('change', event => {
+    setGrade(event.target.value);
+  });
+
   function renderSubjects() {
     if (!DOM.subjectsGrid) return;
     const g = state.currentGrade;
@@ -23924,16 +23958,20 @@
       4: '4. Sınıf'
     };
     if (DOM.subjectsGradeTitle) {
-      DOM.subjectsGradeTitle.textContent = `${gradeNames[g] || g + '. Sınıf'} Dersleri`;
+      DOM.subjectsGradeTitle.textContent = `${gradeNames[g] || g + '. Sınıf'} Ders İçerikleri`;
     }
-    if (DOM.subjectsCountBadge) {
-      DOM.subjectsCountBadge.textContent = `${subjects.length} Ders Mevcut`;
+    const picker = document.getElementById('lessonGradePicker');
+    if (picker && picker.value !== String(g)) {
+      picker.value = String(g);
+      lessonFilter = 'all';
     }
 
     DOM.subjectsGrid.innerHTML = subjects.map(subject => {
       const activeGamesCount = subject.games.filter(gm => gm.active).length;
+      const isReading = g === 1 && ['firstreading', 'turkish'].includes(subject.id);
+      const activityLabel = isReading ? 'Sese göre etkinlikler' : `${activeGamesCount} etkinlik`;
       return `
-        <div class="subject-card ${subject.colorTheme} card-sub-${subject.id}" data-subject-id="${subject.id}" role="button" tabindex="0">
+        <article class="subject-card ${subject.colorTheme} card-sub-${subject.id}" data-subject-id="${subject.id}">
           <div class="subject-card-left">
             <div class="subject-icon-wrap">
               <span class="subject-icon">${replaceEmojisWith3D(subject.icon, 'game-3d-big-icon')}</span>
@@ -23943,7 +23981,7 @@
             <div class="subject-card-top">
               <span class="subject-badge">${replaceEmojisWith3D(subject.badge, 'chip-3d-icon')}</span>
               <div class="card-top-right-actions">
-                <span class="subject-games-count"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg> ${activeGamesCount} Etkinlik Aktif</span>
+                <span class="subject-games-count">${activityLabel}</span>
                 <button class="card-share-btn" data-share-title="${escapeHtml(subject.name)}" title="Ödev / Pratik Gönder (WhatsApp)" aria-label="WhatsApp'ta Paylaş"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg></button>
               </div>
             </div>
@@ -23951,12 +23989,14 @@
             <span class="subject-tagline">${subject.tagline}</span>
             <p class="subject-desc">${subject.description}</p>
             <div class="subject-card-footer">
-              <span class="btn-open-subject">Konuları Aç <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg></span>
+              <button class="btn-open-subject" type="button" aria-label="${escapeHtml(subject.name)} — Konuları Aç">Konuları Aç <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg></button>
             </div>
           </div>
-        </div>
+        </article>
       `;
     }).join('');
+
+    applyLessonFilter();
 
     // Paylaşım Butonu Dinleyicileri (Kart Tıklamasını Engeller)
     DOM.subjectsGrid.querySelectorAll('.card-share-btn').forEach(btn => {
@@ -25499,7 +25539,7 @@
     }
 
     DOM.subcategoryTabs.innerHTML = topics.map(t => `
-      <button class="subcat-pill ${t.id === state.currentCategory ? 'active' : ''}" data-cat-id="${t.id}">
+      <button class="subcat-pill ${t.id === state.currentCategory ? 'active' : ''}" data-cat-id="${t.id}" type="button" aria-pressed="${t.id === state.currentCategory}">
         ${replaceEmojisWith3D(t.label, 'chip-3d-icon')}
       </button>
     `).join('');
@@ -25514,7 +25554,9 @@
         audio.playClick();
 
         DOM.subcategoryTabs.querySelectorAll('.subcat-pill').forEach(b => {
-          b.classList.toggle('active', b.getAttribute('data-cat-id') === state.currentCategory);
+          const active = b.dataset.catId === state.currentCategory;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', String(active));
         });
 
         renderGameCards();
@@ -25564,6 +25606,7 @@
               </div>
             </div>
             <div class="game-visual-icon">${replaceEmojisWith3D(game.icon, 'game-3d-big-icon')}</div>
+            <span class="lesson-activity-type">${state.gameMode === 'solo' || game.btnText === 'Pratiğe Başla' ? 'Etkinlik' : 'Düello'}</span>
             <h3 class="game-title">${game.title}</h3>
             <p class="game-subtitle">${game.description}</p>
             <div class="game-features-list">
