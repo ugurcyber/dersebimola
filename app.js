@@ -707,6 +707,32 @@
       }
     }
 
+    canPlaySfx() {
+      if (window.MoliAudioEngine && typeof window.MoliAudioEngine.isChannelAudible === 'function') {
+        return window.MoliAudioEngine.isChannelAudible('sfx');
+      }
+      return Boolean(state.soundEnabled && !state.isMuted);
+    }
+
+    getSfxOutput() {
+      if (!this.ctx) return null;
+      if (!this.sfxGain) {
+        try {
+          this.sfxGain = this.ctx.createGain();
+          this.sfxGain.connect(this.ctx.destination);
+        } catch (err) {
+          return this.ctx.destination;
+        }
+      }
+      try {
+        const vol = (window.MoliAudioEngine && typeof window.MoliAudioEngine.getEffectiveVolume === 'function')
+          ? window.MoliAudioEngine.getEffectiveVolume('sfx', 1.0)
+          : (state.soundEnabled && !state.isMuted ? 1.0 : 0);
+        this.sfxGain.gain.setValueAtTime(vol, this.ctx.currentTime);
+      } catch (err) {}
+      return this.sfxGain;
+    }
+
     ensureContext() {
       if (!this.ctx) {
         try {
@@ -724,7 +750,7 @@
 
     // Doğru Cevap: "Ding ding" yerine parlak, neşeli kristal yıldız / marimba parıltısı ("Bling! ✨")
     playCorrect() {
-      if (!state.soundEnabled || !this.ensureContext()) return;
+      if (!this.canPlaySfx() || !this.ensureContext()) return;
       const now = this.ctx.currentTime;
 
       // 1. Adım (Hızlı Yükselen Marimba Çıkışı): 0.05s
@@ -737,7 +763,7 @@
       gainUp.gain.linearRampToValueAtTime(0.22, now + 0.015);
       gainUp.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
       oscUp.connect(gainUp);
-      gainUp.connect(this.ctx.destination);
+      gainUp.connect(this.getSfxOutput() || this.ctx.destination);
       oscUp.start(now);
       oscUp.stop(now + 0.075);
 
@@ -761,7 +787,7 @@
         gain.gain.exponentialRampToValueAtTime(0.001, chordTime + item.decay);
 
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this.getSfxOutput() || this.ctx.destination);
         osc.start(chordTime);
         osc.stop(chordTime + item.decay + 0.05);
       });
@@ -769,7 +795,7 @@
 
     // Yanlış Cevap: Korkutucu testere sesi yerine sevimli, tok uyarı ("Ops!" thud)
     playWrong() {
-      if (!state.soundEnabled || !this.ensureContext()) return;
+      if (!this.canPlaySfx() || !this.ensureContext()) return;
       const now = this.ctx.currentTime;
 
       // 1. Tok Bas Vuruşu
@@ -783,7 +809,7 @@
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
 
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.getSfxOutput() || this.ctx.destination);
       osc.start(now);
       osc.stop(now + 0.25);
 
@@ -799,14 +825,14 @@
       gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
 
       osc2.connect(gain2);
-      gain2.connect(this.ctx.destination);
+      gain2.connect(this.getSfxOutput() || this.ctx.destination);
       osc2.start(now + 0.07);
       osc2.stop(now + 0.26);
     }
 
     // Balon Patlatma Sesi: Tok ve çıtır ahşap/balon patlama vuruşu ("Pop! 🎈💥")
     playPop() {
-      if (!state.soundEnabled || !this.ensureContext()) return;
+      if (!this.canPlaySfx() || !this.ensureContext()) return;
       try {
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
@@ -817,7 +843,7 @@
         gain.gain.setValueAtTime(0.35, now);
         gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this.getSfxOutput() || this.ctx.destination);
         osc.start(now);
         osc.stop(now + 0.09);
       } catch (e) {}
@@ -825,7 +851,7 @@
 
     // Hareketli Balon Patlatma Sesi: Tok kauçuk balon patlaması ve çıtırtı
     playBalloonPop() {
-      if (!state.soundEnabled || !this.ensureContext()) return;
+      if (!this.canPlaySfx() || !this.ensureContext()) return;
       try {
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
@@ -836,7 +862,7 @@
         gain.gain.setValueAtTime(0.45, now);
         gain.gain.exponentialRampToValueAtTime(0.01, now + 0.11);
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this.getSfxOutput() || this.ctx.destination);
         osc.start(now);
         osc.stop(now + 0.12);
       } catch (e) {}
@@ -844,7 +870,7 @@
 
     // Hafıza Kartı Çevirme Sesi: Kart çevirme ("Whoosh / Flip 🃏")
     playCardFlip() {
-      if (!state.soundEnabled || !this.ensureContext()) return;
+      if (!this.canPlaySfx() || !this.ensureContext()) return;
       try {
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
@@ -855,7 +881,7 @@
         gain.gain.setValueAtTime(0.26, now);
         gain.gain.exponentialRampToValueAtTime(0.01, now + 0.06);
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this.getSfxOutput() || this.ctx.destination);
         osc.start(now);
         osc.stop(now + 0.07);
       } catch (e) {}
@@ -863,7 +889,7 @@
 
     // Hece & Küp Yerleştirme Sesi: Kristal tık ("Snap! 🧱")
     playSnap() {
-      if (!state.soundEnabled || !this.ensureContext()) return;
+      if (!this.canPlaySfx() || !this.ensureContext()) return;
       try {
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
@@ -874,7 +900,7 @@
         gain.gain.setValueAtTime(0.28, now);
         gain.gain.exponentialRampToValueAtTime(0.01, now + 0.06);
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this.getSfxOutput() || this.ctx.destination);
         osc.start(now);
         osc.stop(now + 0.07);
       } catch (e) {}
@@ -882,7 +908,7 @@
 
     // Zafer Şampiyonluk Melodisi: Görkemli marş motifi
     playVictory() {
-      if (!state.soundEnabled || !this.ensureContext()) return;
+      if (!this.canPlaySfx() || !this.ensureContext()) return;
       const fanfare = [
         { f: 523.25, d: 0.14 }, // C5
         { f: 523.25, d: 0.14 }, // C5
@@ -904,7 +930,7 @@
         gain.gain.exponentialRampToValueAtTime(0.001, cur + note.d);
 
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this.getSfxOutput() || this.ctx.destination);
 
         osc.start(cur);
         osc.stop(cur + note.d + 0.05);
@@ -914,7 +940,7 @@
 
     // Alkış & Tezahürat Sesi (Web Audio API Gerçekçi Kalabalık Alkış Sentezleyici)
     playApplause(durationSec = 1.8) {
-      if (!state.soundEnabled || !this.ensureContext()) return;
+      if (!this.canPlaySfx() || !this.ensureContext()) return;
       try {
         const ctx = this.ctx;
         const now = ctx.currentTime;
@@ -943,7 +969,7 @@
 
         whiteNoise.connect(filter);
         filter.connect(gain);
-        gain.connect(ctx.destination);
+        gain.connect(this.getSfxOutput() || ctx.destination);
 
         whiteNoise.start(now);
         whiteNoise.stop(now + durationSec + 0.05);
@@ -959,7 +985,7 @@
           clapGain.gain.setValueAtTime(0.18 + Math.random() * 0.12, clapTime);
           clapGain.gain.exponentialRampToValueAtTime(0.001, clapTime + 0.06);
           clapOsc.connect(clapGain);
-          clapGain.connect(ctx.destination);
+          clapGain.connect(this.getSfxOutput() || ctx.destination);
           clapOsc.start(clapTime);
           clapOsc.stop(clapTime + 0.07);
         }
@@ -974,7 +1000,7 @@
 
     // Kura / Çark Çevirme Tık Sesi: Tok ahşap çark tıkı
     playTick() {
-      if (!state.soundEnabled || !this.ensureContext()) return;
+      if (!this.canPlaySfx() || !this.ensureContext()) return;
       const now = this.ctx.currentTime;
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
@@ -987,7 +1013,7 @@
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.032);
 
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.getSfxOutput() || this.ctx.destination);
 
       osc.start(now);
       osc.stop(now + 0.035);
@@ -995,7 +1021,7 @@
 
     // Kura Davul Ritmi (Drumroll): 3-4 saniyelik gerilimi tırmandıran tok ve hızlanan trampet vuruşları
     playDrumroll(durationMs = 3400) {
-      if (!state.soundEnabled || !this.ensureContext()) return { stop: () => {} };
+      if (!this.canPlaySfx() || !this.ensureContext()) return { stop: () => {} };
       try {
         const ctx = this.ctx;
         let isStopped = false;
@@ -1021,7 +1047,7 @@
           gain.gain.exponentialRampToValueAtTime(0.001, now + 0.042);
 
           osc.connect(gain);
-          gain.connect(ctx.destination);
+          gain.connect(this.getSfxOutput() || ctx.destination);
           osc.start(now);
           osc.stop(now + 0.045);
 
@@ -1047,7 +1073,7 @@
 
     // Kura Zafer Zili / Ta-da Çan Sesi: Kura durduğunda coşkulu kadehler ve çanlar
     playCymbalTada() {
-      if (!state.soundEnabled || !this.ensureContext()) return;
+      if (!this.canPlaySfx() || !this.ensureContext()) return;
       try {
         const now = this.ctx.currentTime;
         const freqs = [659.25, 880, 1318.5]; // E5, A5, E6
@@ -1059,7 +1085,7 @@
           gain.gain.setValueAtTime(0.3, now + idx * 0.06);
           gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.85);
           osc.connect(gain);
-          gain.connect(this.ctx.destination);
+          gain.connect(this.getSfxOutput() || this.ctx.destination);
           osc.start(now + idx * 0.06);
           osc.stop(now + idx * 0.06 + 0.9);
         });
@@ -1068,7 +1094,7 @@
 
     // Buton & Arayüz Tıklama Sesi: Ding ding yerine canlı, tatlı ahşap/balon pop sesi
     playClick() {
-      if (!state.soundEnabled || !this.ensureContext()) return;
+      if (!this.canPlaySfx() || !this.ensureContext()) return;
       const now = this.ctx.currentTime;
       // İnce doğal pitch varyasyonu (her tık tekdüze mekanik olmasın)
       const v = 0.96 + Math.random() * 0.08;
@@ -1084,7 +1110,7 @@
       gainBody.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
 
       oscBody.connect(gainBody);
-      gainBody.connect(this.ctx.destination);
+      gainBody.connect(this.getSfxOutput() || this.ctx.destination);
       oscBody.start(now);
       oscBody.stop(now + 0.06);
 
@@ -1099,14 +1125,14 @@
       gainSnap.gain.exponentialRampToValueAtTime(0.001, now + 0.02);
 
       oscSnap.connect(gainSnap);
-      gainSnap.connect(this.ctx.destination);
+      gainSnap.connect(this.getSfxOutput() || this.ctx.destination);
       oscSnap.start(now);
       oscSnap.stop(now + 0.024);
     }
 
     // Kombo & Ateş Modu Sesi: Coşkulu, yükselen alev arpej ve parıltısı ("🔥 3x SERİ!")
     playComboFire() {
-      if (!state.soundEnabled || !this.ensureContext()) return;
+      if (!this.canPlaySfx() || !this.ensureContext()) return;
       const now = this.ctx.currentTime;
       const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51]; // C5, E5, G5, C6, E6
       notes.forEach((freq, i) => {
@@ -1122,7 +1148,7 @@
         gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
 
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this.getSfxOutput() || this.ctx.destination);
         osc.start(t);
         osc.stop(t + 0.3);
       });
@@ -1130,7 +1156,7 @@
 
     // Buz / Donma Sesi: Hatalı şıkta kristal buz kilitlenme efekti ("❄️ 1.5s")
     playIceFreeze() {
-      if (!state.soundEnabled || !this.ensureContext()) return;
+      if (!this.canPlaySfx() || !this.ensureContext()) return;
       const now = this.ctx.currentTime;
       const iceFreqs = [2400, 1800, 1320];
       iceFreqs.forEach((freq, idx) => {
@@ -1146,7 +1172,7 @@
         gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
 
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this.getSfxOutput() || this.ctx.destination);
         osc.start(t);
         osc.stop(t + 0.18);
       });
@@ -1154,7 +1180,7 @@
 
     // Yükselen Puan Sesi: +10 Puan süzülürken ince parlak kristal tınısı
     playScorePoints() {
-      if (!state.soundEnabled || !this.ensureContext()) return;
+      if (!this.canPlaySfx() || !this.ensureContext()) return;
       const now = this.ctx.currentTime;
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
@@ -1165,16 +1191,19 @@
       gain.gain.linearRampToValueAtTime(0.18, now + 0.015);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.getSfxOutput() || this.ctx.destination);
       osc.start(now);
       osc.stop(now + 0.24);
     }
 
     // -------------------------------------------------------------
-    // Edge-TTS Sunucu & Zafer Seslendirmeleri
+    // Edge-TTS Sunucu & Zafer Seslendirmeleri (Speech Kanali)
     // -------------------------------------------------------------
     playAnnouncer(name) {
-      if (!state.soundEnabled || !state.announcerEnabled) return;
+      const speechAudible = (window.MoliAudioEngine && typeof window.MoliAudioEngine.isChannelAudible === 'function')
+        ? window.MoliAudioEngine.isChannelAudible('speech')
+        : Boolean(state.soundEnabled && !state.isMuted);
+      if (!speechAudible || !state.announcerEnabled) return;
       try {
         if (this.currentAnnouncerAudio) {
           try {
@@ -1187,18 +1216,45 @@
         }
         const audioEl = new Audio(`sounds/${name}.mp3`);
         this.currentAnnouncerAudio = audioEl;
-        audioEl.volume = 0.95;
+        // Tek konusma kanali: anons baslarken Moli'nin konusmasi kesilir; Moli konusmaya
+        // baslarsa da motor bu anonsu durdurur (ust uste binme engeli).
+        const releaseAnnouncer = () => {
+          if (window.MoliAudioEngine && typeof window.MoliAudioEngine.releaseExternalSpeech === 'function') {
+            window.MoliAudioEngine.releaseExternalSpeech(name);
+          }
+        };
+        if (window.MoliAudioEngine && typeof window.MoliAudioEngine.claimExternalSpeech === 'function') {
+          window.MoliAudioEngine.claimExternalSpeech({
+            id: name,
+            stop: () => {
+              try {
+                audioEl.onended = null;
+                audioEl.onerror = null;
+                audioEl.pause();
+                audioEl.currentTime = 0;
+              } catch (e) {}
+              if (this.currentAnnouncerAudio === audioEl) {
+                this.currentAnnouncerAudio = null;
+              }
+            }
+          });
+        }
+        audioEl.volume = (window.MoliAudioEngine && typeof window.MoliAudioEngine.getEffectiveVolume === 'function')
+          ? window.MoliAudioEngine.getEffectiveVolume('speech', 0.95)
+          : 0.95;
         audioEl.onended = () => {
           if (this.currentAnnouncerAudio === audioEl) {
             this.currentAnnouncerAudio = null;
           }
+          releaseAnnouncer();
         };
         audioEl.onerror = () => {
           if (this.currentAnnouncerAudio === audioEl) {
             this.currentAnnouncerAudio = null;
           }
+          releaseAnnouncer();
         };
-        audioEl.play().catch(() => {});
+        audioEl.play().catch(() => { releaseAnnouncer(); });
       } catch (err) {
         console.warn('Ses dosyası oynatılamadı:', err);
       }
@@ -1213,383 +1269,42 @@
     playAnnouncerBomb() { this.playAnnouncer('announcer_bomb'); }
 
     // -------------------------------------------------------------
-    // Soru Sesli Okuma (Önceden Üretilmiş MP3 veya Online Doğal TTS)
+    // Soru Sesli Okuma & Konusma (Merkezi Moli Ses Motoruna Delege)
     // -------------------------------------------------------------
     playQuestionFile(key, onEnded) {
-      if (!state.soundEnabled) {
-        if (onEnded) onEnded();
+      if (window.MoliAudioEngine && typeof window.MoliAudioEngine.speakQuestion === 'function') {
+        const q = state.currentQuestion || {};
+        window.MoliAudioEngine.speakQuestion({
+          audioKey: key,
+          question: q.question || q.prompt || q.text || '',
+          spokenText: q.spokenText || '',
+          grade: state.currentGrade,
+          subject: state.currentSubject,
+          gameType: state.currentGameType
+        }, { onEnd: onEnded });
         return;
       }
-      this.stopQuestionAudio();
-      try {
-        const a = new Audio(`sounds/q/${key}.mp3`);
-        this.currentAudio = a;
-        a.volume = 1.0;
-        let finished = false;
-        const finish = () => {
-          if (!finished) {
-            finished = true;
-            this.currentAudio = null;
-            if (onEnded) onEnded();
-          }
-        };
-        a.onended = finish;
-        a.onerror = () => {
-          if (state.currentQuestion) {
-            this.speakTurkishText(getSpokenTextForQuestion(state.currentQuestion), finish);
-          } else {
-            finish();
-          }
-        };
-        const p = a.play();
-        if (p !== undefined) {
-          p.catch(() => {
-            if (state.currentQuestion) {
-              this.speakTurkishText(getSpokenTextForQuestion(state.currentQuestion), finish);
-            } else {
-              finish();
-            }
-          });
-        }
-      } catch (err) {
-        console.warn('Soru sesi oynatma hatası:', err);
-        if (onEnded) onEnded();
-      }
+      if (onEnded) onEnded();
     }
 
     speakText(text, lang = 'tr', onEnded) {
-      if (!state.soundEnabled || state.isMuted) {
-        if (onEnded) onEnded();
+      if (window.MoliAudioEngine && typeof window.MoliAudioEngine.speak === 'function') {
+        const isEn = String(lang || '').toLowerCase().startsWith('en');
+        const mode = isEn
+          ? 'en'
+          : (typeof window.MoliAudioEngine.detectModeFromContext === 'function'
+              ? window.MoliAudioEngine.detectModeFromContext({
+                  gameType: state.currentGameType,
+                  subject: state.currentSubject,
+                  grade: state.currentGrade,
+                  lang,
+                  text
+                })
+              : 'tr');
+        window.MoliAudioEngine.speak(text, { mode, grade: state.currentGrade, onEnd: onEnded });
         return;
       }
-      // 4) MOBİL VE AKILLI TAHTA SES KİLİDİ: Devam eden eski sesi anında durdur (currentAudio.pause())
-      this.stopQuestionAudio();
-      this.ensureContext();
-      this.speechSeq = (this.speechSeq || 0) + 1;
-      const currentSeq = this.speechSeq;
-
-      // 1) Emojileri temizle ve matematik sembollerini metne çevir
-      let cleanText = (text || '').toString()
-        .replace(/\p{Extended_Pictographic}/gu, '')
-        .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F000}-\u{1F2FF}\u{1F680}-\u{1F6FF}]/gu, '')
-        .replace(/[\uFE00-\uFE0F]/g, '');
-
-      const isEn = (lang === 'en' || lang.startsWith('en'));
-
-      if (isEn) {
-        cleanText = cleanText
-          .replace(/[-−–—]/g, ' ')
-          .replace(/[?!.,;:"'()]/g, ' ')
-          .replace(/\s+/g, ' ')
-          .trim();
-      } else {
-        // Merkezi Türkçe TTS filtresi (NFC + sembol/emoji temizliği + okunuş dönüşümleri)
-        cleanText = sanitizeTurkishTTS(cleanText);
-        // Matematik sembollerini doğal Türkçe metne dönüştür
-        if (cleanText.includes('=')) {
-          cleanText = cleanText
-            .replace(/\+/g, ' artı ')
-            .replace(/[-−–—]/g, ' eksi ')
-            .replace(/(\d+)\s*[*×xX]\s*(\d+)/g, '$1 çarpı $2')
-            .replace(/(^|\s)[*×xX](\s|$)/g, '$1 çarpı $2')
-            .replace(/[*×]/g, ' çarpı ')
-            .replace(/[\/÷]/g, ' bölü ')
-            .replace(/=/g, ' eşittir ')
-            .replace(/\b(kaç eder|kaçtır)\s*\?/gi, '$1')
-            .replace(/\?/g, ' kaçtır ')
-            .replace(/\s+/g, ' ')
-            .trim();
-        } else {
-          cleanText = cleanText.replace(/\s+/g, ' ').trim();
-        }
-
-        // 3) 1. Sınıf ve Okul Öncesi etkinliklerinde fonetik ve samimi okuma filtresinden geçir
-        if (parseInt(state.currentGrade, 10) <= 1) {
-          cleanText = applyGrade1WarmPhoneticFilter(cleanText);
-        }
-      }
-
-      if (!cleanText) {
-        if (onEnded) onEnded();
-        return;
-      }
-
-      let done = false;
-      const finish = () => {
-        if (currentSeq !== this.speechSeq) return;
-        if (!done) {
-          done = true;
-          if (this.ttsTimeout) {
-            clearTimeout(this.ttsTimeout);
-            this.ttsTimeout = null;
-          }
-          if (this.currentAudio) {
-            try {
-              this.currentAudio.onended = null;
-              this.currentAudio.onerror = null;
-              this.currentAudio.onplaying = null;
-              this.currentAudio.pause();
-            } catch (e) {}
-            this.currentAudio = null;
-          }
-          if (onEnded) onEnded();
-        }
-      };
-
-      const ttsLang = isEn ? 'en' : 'tr';
-      const synthLang = isEn ? 'en-US' : 'tr-TR';
-
-      // Metin Parçalama (Google Cloud TTS 160-180 karakter sınırı koruması)
-      const speechChunks = [];
-      if (cleanText.length <= 165) {
-        speechChunks.push(cleanText);
-      } else {
-        const words = cleanText.split(' ');
-        let curChunk = '';
-        for (const w of words) {
-          if ((curChunk + ' ' + w).trim().length <= 165) {
-            curChunk = (curChunk + ' ' + w).trim();
-          } else {
-            if (curChunk) speechChunks.push(curChunk);
-            curChunk = w;
-          }
-        }
-        if (curChunk) speechChunks.push(curChunk);
-        if (!speechChunks.length) speechChunks.push(cleanText.slice(0, 165));
-      }
-
-      // -------------------------------------------------------------
-      // 2) YEDEK (FALLBACK) SİSTEM: window.speechSynthesis
-      // Sadece internet kesikse veya bulut ses yüklenemezse (onerror) devreye girer.
-      // Natural, Online, Yelda, Emel, Filiz veya Google Türkçe seslerini seçer;
-      // rate = 0.88 ve pitch = 1.1 ile sıcak ve samimi okur.
-      // -------------------------------------------------------------
-      const playWithSpeechSynthesis = () => {
-        if (currentSeq !== this.speechSeq || done) return;
-        if (!('speechSynthesis' in window)) {
-          finish();
-          return;
-        }
-
-        const matchedVoice = isEn ? getSystemEnglishVoice() : getSystemTurkishVoice();
-
-        // Pardus / Linux akıllı tahtalarda Türkçe ses paketi yoksa yabancı robot sesle okuma
-        if (!isEn && !matchedVoice && isLinuxOrPardus) {
-          console.warn('[TTS] Pardus / Linux tahtada gerçek Türkçe ses paketi bulunamadı, yabancı robot ses engellendi.');
-          finish();
-          return;
-        }
-
-        try {
-          window.speechSynthesis.cancel();
-          if (window.speechSynthesis.paused) {
-            window.speechSynthesis.resume();
-          }
-
-          const u = new SpeechSynthesisUtterance(cleanText);
-          u.lang = synthLang;
-          u.rate = isEn ? 0.88 : 0.95;
-          u.pitch = isEn ? 1.05 : 1.05;
-
-          if (matchedVoice) {
-            u.voice = matchedVoice;
-          }
-
-          u.onend = () => {
-            if (currentSeq === this.speechSeq) finish();
-          };
-          u.onerror = () => {
-            if (currentSeq === this.speechSeq) finish();
-          };
-          window.speechSynthesis.speak(u);
-        } catch (e) {
-          finish();
-        }
-      };
-
-      // -------------------------------------------------------------
-      // 1) BİRİNCİL MOTOR: DOĞAL BULUT SESİ (CLOUD AUDIO TTS)
-      // Google Translate Doğal Türkçe kadın sesi (ttsspeed=0.85 & playbackRate=0.92)
-      // -------------------------------------------------------------
-      let onlineFallbackTriggered = false;
-      const triggerFallback = () => {
-        if (currentSeq !== this.speechSeq) return;
-        if (onlineFallbackTriggered || done) return;
-        onlineFallbackTriggered = true;
-        if (this.ttsTimeout) {
-          clearTimeout(this.ttsTimeout);
-          this.ttsTimeout = null;
-        }
-        if (this.currentAudio) {
-          try {
-            this.currentAudio.onended = null;
-            this.currentAudio.onerror = null;
-            this.currentAudio.onplaying = null;
-            this.currentAudio.pause();
-          } catch (e) {}
-          this.currentAudio = null;
-        }
-        playWithSpeechSynthesis();
-      };
-
-      const playOnlineStream = (chunkIndex = 0) => {
-        if (currentSeq !== this.speechSeq || done) return;
-        if (chunkIndex >= speechChunks.length) {
-          finish();
-          return;
-        }
-
-        const currentChunk = speechChunks[chunkIndex];
-        const encodedQ = encodeURIComponent(currentChunk);
-        const cloudUrls = isEn ? [
-          `https://translate.googleapis.com/translate_tts?ie=UTF-8&tl=${ttsLang}&client=tw-ob&ttsspeed=0.85&q=${encodedQ}`,
-          `https://translate.google.com/translate_tts?ie=UTF-8&tl=${ttsLang}&client=tw-ob&ttsspeed=0.85&q=${encodedQ}`,
-          `https://translate.google.com.tr/translate_tts?ie=UTF-8&tl=${ttsLang}&client=tw-ob&ttsspeed=0.85&q=${encodedQ}`
-        ] : [
-          `https://api.streamelements.com/kappa/v2/speech?voice=Filiz&text=${encodedQ}`,
-          `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=tr&q=${encodedQ}`,
-          `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=tr&q=${encodedQ}`
-        ];
-
-        let urlAttempt = 0;
-        const playUrl = (urlToPlay) => {
-          if (currentSeq !== this.speechSeq || done) return;
-          try {
-            const audioEl = new Audio(urlToPlay);
-            audioEl.setAttribute('referrerpolicy', 'no-referrer');
-            try { audioEl.referrerPolicy = 'no-referrer'; } catch (e) {}
-            audioEl.preload = 'auto';
-            audioEl.volume = 1.0;
-            // Tane tane, sıcak ve yumuşak okuma (0.92 hız)
-            const cloudRate = isEn ? 0.92 : 1.0;
-            audioEl.defaultPlaybackRate = cloudRate;
-            audioEl.playbackRate = cloudRate;
-            this.currentAudio = audioEl;
-            window.currentTTSAudio = audioEl;
-
-            const applyWarmRate = () => {
-              try {
-                audioEl.defaultPlaybackRate = cloudRate;
-                audioEl.playbackRate = cloudRate;
-              } catch (e) {}
-            };
-            audioEl.onloadedmetadata = applyWarmRate;
-
-            if (this.ttsTimeout) clearTimeout(this.ttsTimeout);
-            this.ttsTimeout = setTimeout(() => {
-              if (currentSeq === this.speechSeq) {
-                urlAttempt++;
-                if (urlAttempt < cloudUrls.length) {
-                  playUrl(cloudUrls[urlAttempt]);
-                } else {
-                  triggerFallback();
-                }
-              }
-            }, 3200);
-
-            audioEl.onplaying = () => {
-              applyWarmRate();
-              if (currentSeq === this.speechSeq && this.ttsTimeout) {
-                clearTimeout(this.ttsTimeout);
-                this.ttsTimeout = null;
-              }
-            };
-
-            audioEl.onended = () => {
-              if (currentSeq === this.speechSeq) {
-                if (this.ttsTimeout) {
-                  clearTimeout(this.ttsTimeout);
-                  this.ttsTimeout = null;
-                }
-                playOnlineStream(chunkIndex + 1);
-              }
-            };
-
-            audioEl.onerror = () => {
-              if (currentSeq === this.speechSeq) {
-                urlAttempt++;
-                if (urlAttempt < cloudUrls.length) {
-                  playUrl(cloudUrls[urlAttempt]);
-                } else {
-                  triggerFallback();
-                }
-              }
-            };
-
-            const p = audioEl.play();
-            if (p !== undefined) {
-              p.catch(() => {
-                if (currentSeq === this.speechSeq) {
-                  urlAttempt++;
-                  if (urlAttempt < cloudUrls.length) {
-                    playUrl(cloudUrls[urlAttempt]);
-                  } else {
-                    triggerFallback();
-                  }
-                }
-              });
-            }
-          } catch (err) {
-            urlAttempt++;
-            if (urlAttempt < cloudUrls.length) {
-              playUrl(cloudUrls[urlAttempt]);
-            } else {
-              triggerFallback();
-            }
-          }
-        };
-
-        playUrl(cloudUrls[0]);
-      };
-
-            // -------------------------------------------------------------
-      // 1. ÖNCELİK (KATMAN 1): EMA Lightning Yerel MP3 Sesi (sesler/<anahtar>.mp3)
-      // sesler/index.json içinde kaydı varsa doğrudan yerel yüksek kaliteli ses dosyasını çalar.
-      // -------------------------------------------------------------
-      const playLocalRecordedAudio = () => {
-        if (!isEn && recordedSpeechKeys && recordedSpeechKeys.size > 0) {
-          const key = speechKey(cleanText);
-          if (recordedSpeechKeys.has(key)) {
-            try {
-              const localAudio = new Audio('sesler/' + key + '.mp3');
-              localAudio.preload = 'auto';
-              localAudio.volume = 1.0;
-              this.currentAudio = localAudio;
-              window.currentTTSAudio = localAudio;
-
-              localAudio.onended = () => {
-                if (currentSeq === this.speechSeq) finish();
-              };
-
-              localAudio.onerror = () => {
-                console.warn('[ses] Yerel ses açılamadı, bulut TTS devreye giriyor:', key);
-                if (currentSeq === this.speechSeq) playOnlineStream(0);
-              };
-
-              const p = localAudio.play();
-              if (p !== undefined) {
-                p.catch(() => {
-                  if (currentSeq === this.speechSeq) playOnlineStream(0);
-                });
-              }
-              return true;
-            } catch (err) {
-              console.warn('[ses] Yerel ses başlatma hatası, bulut TTS devreye giriyor:', err);
-              playOnlineStream(0);
-              return true;
-            }
-          } else {
-            console.log('[ses] kaydı yok:', cleanText, `(anahtar: ${key})`);
-          }
-        }
-        return false;
-      };
-
-      // 1. ÖNCELİK: Yerel EMA Lightning MP3 kaydı varsa çal
-      if (!playLocalRecordedAudio()) {
-        // 2. ÖNCELİK: Yerel kayıt yoksa Doğal Google Bulut TTS (translate_tts) akışını çal
-        playOnlineStream(0);
-      }
+      if (onEnded) onEnded();
     }
 
     playTTS(text, lang = 'tr', onEnded) {
@@ -1597,10 +1312,6 @@
     }
 
     speakTurkishText(text, onEnded) {
-      if (window.MoliVoiceEngine && typeof window.MoliVoiceEngine.speak === 'function') {
-        window.MoliVoiceEngine.speak(text, onEnded);
-        return;
-      }
       this.speakText(text, 'tr', onEnded);
     }
 
@@ -1609,6 +1320,9 @@
     }
 
     stopQuestionAudio() {
+      if (window.MoliAudioEngine && typeof window.MoliAudioEngine.interrupt === 'function') {
+        try { window.MoliAudioEngine.interrupt('stopQuestionAudio'); } catch (e) {}
+      }
       this.speechSeq = (this.speechSeq || 0) + 1;
       if (window.currentTTSAudio && window.currentTTSAudio !== this.currentAudio) {
         try { window.currentTTSAudio.onended = null; window.currentTTSAudio.onerror = null; window.currentTTSAudio.pause(); window.currentTTSAudio.currentTime = 0; } catch (e) {}
@@ -1770,196 +1484,27 @@
     sanitize: sanitizeTurkishTTS,
     unlock: unlockAudio,
     stop() {
-      __moliVoiceSeq += 1;
-      if (__moliWatchdogTimer) {
-        clearTimeout(__moliWatchdogTimer);
-        __moliWatchdogTimer = null;
-      }
-      if (__moliActiveAudio) {
-        try {
-          __moliActiveAudio.onended = null;
-          __moliActiveAudio.onerror = null;
-          __moliActiveAudio.onplaying = null;
-          __moliActiveAudio.pause();
-          __moliActiveAudio.currentTime = 0;
-        } catch (e) {}
-        __moliActiveAudio = null;
-      }
-      if (window.currentTTSAudio) {
-        try {
-          window.currentTTSAudio.onended = null;
-          window.currentTTSAudio.onerror = null;
-          window.currentTTSAudio.pause();
-          window.currentTTSAudio.currentTime = 0;
-        } catch (e) {}
-        window.currentTTSAudio = null;
+      if (window.MoliAudioEngine && typeof window.MoliAudioEngine.interrupt === 'function') {
+        window.MoliAudioEngine.interrupt('MoliVoiceEngine.stop');
       }
       try { audio.stopQuestionAudio(); } catch (e) {}
     },
-    speak(text, onEnded) {
-      // Önceki Audio nesnesini anında durdur (pause())
-      this.stop();
-      unlockAudio(true);
-
-      let cleanText = sanitizeTurkishTTS(text);
-      if (cleanText.includes('=')) {
-        cleanText = cleanText
-          .replace(/\+/g, ' artı ')
-          .replace(/[-−–—]/g, ' eksi ')
-          .replace(/(\d+)\s*[*×xX]\s*(\d+)/g, '$1 çarpı $2')
-          .replace(/(^|\s)[*×xX](\s|$)/g, '$1 çarpı $2')
-          .replace(/[*×]/g, ' çarpı ')
-          .replace(/[\/÷]/g, ' bölü ')
-          .replace(/=/g, ' eşittir ')
-          .replace(/\b(kaç eder|kaçtır)\s*\?/gi, '$1')
-          .replace(/\?/g, ' kaçtır ')
-          .replace(/\s+/g, ' ')
-          .trim();
-      }
-      if (typeof state !== 'undefined' && parseInt(state.currentGrade, 10) <= 1) {
-        cleanText = applyGrade1WarmPhoneticFilter(cleanText);
-      }
-
-      if (!cleanText) {
-        if (onEnded) onEnded();
+    speak(text, onEnded, options) {
+      if (window.MoliAudioEngine && typeof window.MoliAudioEngine.speak === 'function') {
+        const opts = options || {};
+        const mode = opts.mode || (typeof window.MoliAudioEngine.detectModeFromContext === 'function'
+          ? window.MoliAudioEngine.detectModeFromContext({
+              gameType: typeof state !== 'undefined' ? state.currentGameType : '',
+              subject: typeof state !== 'undefined' ? state.currentSubject : '',
+              grade: typeof state !== 'undefined' ? state.currentGrade : 1,
+              lang: opts.lang,
+              text
+            })
+          : 'tr');
+        window.MoliAudioEngine.speak(text, Object.assign({}, opts, { mode, onEnd: onEnded }));
         return;
       }
-
-      const seq = ++__moliVoiceSeq;
-      let finished = false;
-      const done = () => {
-        if (seq !== __moliVoiceSeq || finished) return;
-        finished = true;
-        if (__moliWatchdogTimer) {
-          clearTimeout(__moliWatchdogTimer);
-          __moliWatchdogTimer = null;
-        }
-        __moliActiveAudio = null;
-        window.currentTTSAudio = null;
-        if (onEnded) onEnded();
-      };
-
-      const chunks = splitTurkishTextIntoChunks(cleanText, 160);
-
-      const playFallbackSynth = () => {
-        if (seq !== __moliVoiceSeq || finished) return;
-        const trVoice = getSystemTurkishVoice();
-        if (!trVoice && isLinuxOrPardus) {
-          done();
-          return;
-        }
-        if ('speechSynthesis' in window) {
-          try {
-            window.speechSynthesis.cancel();
-            const u = new SpeechSynthesisUtterance(cleanText);
-            u.lang = 'tr-TR';
-            u.rate = 0.94;
-            if (trVoice) u.voice = trVoice;
-            u.onend = done;
-            u.onerror = done;
-            window.speechSynthesis.speak(u);
-            return;
-          } catch (e) {}
-        }
-        done();
-      };
-
-      const playChunkAt = (chunkIdx) => {
-        if (seq !== __moliVoiceSeq || finished) return;
-        if (chunkIdx >= chunks.length) {
-          done();
-          return;
-        }
-
-        const chunkText = chunks[chunkIdx];
-        const encoded = encodeURIComponent(chunkText);
-
-        // 3 Katmanlı Kesintisiz Bulut MP3 Zinciri:
-        // 1. StreamElements - Doğal Türkçe "Filiz" Sesi
-        // 2. Google Cloud TTS (tw-ob)
-        // 3. Google Cloud TTS (gtx)
-        const sources = [
-          `https://api.streamelements.com/kappa/v2/speech?voice=Filiz&text=${encoded}`,
-          `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=tr&q=${encoded}`,
-          `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=tr&q=${encoded}`
-        ];
-
-        const trySource = (srcIdx) => {
-          if (seq !== __moliVoiceSeq || finished) return;
-          if (srcIdx >= sources.length) {
-            playFallbackSynth();
-            return;
-          }
-
-          if (__moliWatchdogTimer) {
-            clearTimeout(__moliWatchdogTimer);
-            __moliWatchdogTimer = null;
-          }
-          if (__moliActiveAudio) {
-            try {
-              __moliActiveAudio.onended = null;
-              __moliActiveAudio.onerror = null;
-              __moliActiveAudio.onplaying = null;
-              __moliActiveAudio.pause();
-            } catch (e) {}
-          }
-
-          try {
-            const audioEl = new Audio();
-            audioEl.referrerPolicy = 'no-referrer';
-            try { audioEl.setAttribute('referrerpolicy', 'no-referrer'); } catch (e) {}
-            audioEl.preload = 'auto';
-            audioEl.volume = 1.0;
-            audioEl.src = sources[srcIdx];
-
-            __moliActiveAudio = audioEl;
-            window.currentTTSAudio = audioEl;
-            audio.currentAudio = audioEl;
-
-            let advanced = false;
-            const nextSource = () => {
-              if (seq !== __moliVoiceSeq || finished || advanced) return;
-              advanced = true;
-              if (__moliWatchdogTimer) {
-                clearTimeout(__moliWatchdogTimer);
-                __moliWatchdogTimer = null;
-              }
-              trySource(srcIdx + 1);
-            };
-
-            __moliWatchdogTimer = setTimeout(nextSource, 3800);
-
-            audioEl.onplaying = () => {
-              if (seq === __moliVoiceSeq && __moliWatchdogTimer) {
-                clearTimeout(__moliWatchdogTimer);
-                __moliWatchdogTimer = null;
-              }
-            };
-
-            audioEl.onended = () => {
-              if (seq !== __moliVoiceSeq || finished) return;
-              if (__moliWatchdogTimer) {
-                clearTimeout(__moliWatchdogTimer);
-                __moliWatchdogTimer = null;
-              }
-              playChunkAt(chunkIdx + 1);
-            };
-
-            audioEl.onerror = nextSource;
-
-            const playPromise = audioEl.play();
-            if (playPromise && typeof playPromise.catch === 'function') {
-              playPromise.catch(nextSource);
-            }
-          } catch (err) {
-            trySource(srcIdx + 1);
-          }
-        };
-
-        trySource(0);
-      };
-
-      playChunkAt(0);
+      if (onEnded) onEnded();
     }
   };
 
@@ -2065,8 +1610,79 @@
   }
 
   function readCurrentQuestion(isManual = false) {
-    if (state.isMuted || !state.soundEnabled) return;
     if (!state.currentQuestion) return;
+
+    if (window.MoliAudioEngine && typeof window.MoliAudioEngine.speakQuestion === 'function') {
+      audio.stopQuestionAudio();
+      const canPlaySpeech = typeof window.MoliAudioEngine.isChannelAudible === 'function'
+        ? window.MoliAudioEngine.isChannelAudible('speech')
+        : (!state.isMuted && state.soundEnabled);
+      if (canPlaySpeech) {
+        audio.ensureContext();
+      }
+      if (typeof window.MoliAudioEngine.syncMuteFromHost === 'function') {
+        window.MoliAudioEngine.syncMuteFromHost(Boolean(state.isMuted || !state.soundEnabled));
+      }
+
+      const btns = [
+        DOM.btnReadAloudP1,
+        DOM.btnReadAloudP2,
+        DOM.btnHudReadQuestion,
+        document.getElementById('btnMqsListen'),
+        document.getElementById('btnMqsDuelListen')
+      ];
+      if (canPlaySpeech) {
+        btns.forEach(b => { if (b) b.classList.add('reading-active'); });
+      }
+      const finishAll = () => {
+        btns.forEach(b => { if (b) b.classList.remove('reading-active'); });
+      };
+
+      const q = state.currentQuestion;
+      const isEnglish = (
+        state.currentGameType === 'english' ||
+        (typeof state.currentGameType === 'string' && state.currentGameType.startsWith('english_')) ||
+        state.currentSubject === 'english' ||
+        (q && (q.lang === 'en' || !!q.englishWord))
+      );
+      const isCustom = (state.currentGameType === 'custom_quiz' || Boolean(q.isCustom));
+      const fallbackSpoken = isEnglish
+        ? (q.englishWord || q.spokenText || getSpokenTextForQuestion(q))
+        : (q.spokenText || getSpokenTextForQuestion(q));
+      const detectedMode = isEnglish
+        ? 'en'
+        : (typeof window.MoliAudioEngine.detectModeFromContext === 'function'
+            ? window.MoliAudioEngine.detectModeFromContext({
+                gameType: state.currentGameType,
+                subject: state.currentSubject,
+                grade: state.currentGrade,
+                lang: q.lang,
+                text: fallbackSpoken || q.question || ''
+              })
+            : 'tr');
+
+      window.MoliAudioEngine.speakQuestion({
+        question: q.question || q.prompt || q.text || '',
+        spokenText: fallbackSpoken || '',
+        audioKey: q.audioKey || null,
+        mode: detectedMode,
+        policy: isCustom ? 'personal' : 'static',
+        isCustom,
+        grade: state.currentGrade,
+        subject: state.currentSubject,
+        gameType: state.currentGameType,
+        questionId: q.id || (String(state.currentGameType) + ':' + String(state.questionNumber || 0) + ':' + String(q.question || q.spokenText || ''))
+      }, {
+        isManual: Boolean(isManual),
+        mode: detectedMode,
+        policy: isCustom ? 'personal' : 'static',
+        grade: state.currentGrade,
+        onEnd: finishAll
+      });
+      return;
+    }
+
+    if (state.isMuted || !state.soundEnabled) return;
 
     audio.stopQuestionAudio();
     audio.ensureContext();
@@ -3807,50 +3423,25 @@
   }
 
   window.derseBiMolaSpeakText = function(text, onEnded) {
-    if (window.MoliVoiceEngine && typeof window.MoliVoiceEngine.speak === 'function') {
-      window.MoliVoiceEngine.speak(text, onEnded);
+    if (window.MoliAudioEngine && typeof window.MoliAudioEngine.speak === 'function') {
+      const autoMode = (typeof window.MoliAudioEngine.detectModeFromContext === 'function')
+        ? window.MoliAudioEngine.detectModeFromContext({
+            gameType: typeof state !== 'undefined' ? state.currentGameType : '',
+            subject: typeof state !== 'undefined' ? state.currentSubject : '',
+            grade: typeof state !== 'undefined' ? state.currentGrade : 1,
+            text
+          })
+        : 'tr';
+      window.MoliAudioEngine.speak(text, { mode: autoMode, grade: typeof state !== 'undefined' ? state.currentGrade : 1, onEnd: onEnded });
       return;
     }
-    if (window.__DERSE_BI_MOLA_AUDIO__ && typeof window.__DERSE_BI_MOLA_AUDIO__.speakTurkishText === 'function') {
-      window.__DERSE_BI_MOLA_AUDIO__.speakTurkishText(text, onEnded);
-    } else {
-      const clean = applyGrade1WarmPhoneticFilter((text || '').trim());
-      if (!clean) { if (onEnded) onEnded(); return; }
-      try {
-        const a = new Audio(`https://translate.googleapis.com/translate_tts?ie=UTF-8&tl=tr&client=tw-ob&ttsspeed=0.85&q=${encodeURIComponent(clean)}`);
-        a.setAttribute('referrerpolicy', 'no-referrer');
-        try { a.referrerPolicy = 'no-referrer'; } catch (e) {}
-        a.defaultPlaybackRate = 0.92;
-        a.playbackRate = 0.92;
-        if (onEnded) a.onended = onEnded;
-        a.onerror = () => {
-          const trVoice = getSystemTurkishVoice();
-          if (trVoice && 'speechSynthesis' in window) {
-            try {
-              window.speechSynthesis.cancel();
-              const u = new SpeechSynthesisUtterance(clean);
-              u.voice = trVoice;
-              u.lang = 'tr-TR';
-              u.rate = 0.88;
-              u.pitch = 1.1;
-              if (onEnded) u.onend = onEnded;
-              window.speechSynthesis.speak(u);
-              return;
-            } catch (e) {}
-          }
-          if (onEnded) onEnded();
-        };
-        a.play().catch(() => { if (a.onerror) a.onerror(); });
-      } catch (e) {
-        if (onEnded) onEnded();
-      }
-    }
+    if (onEnded) onEnded();
   };
   window.speakText = window.derseBiMolaSpeakText;
   window.playTTS = window.derseBiMolaSpeakText;
   window.speakTurkish = function(text, onEnded) {
-    if (window.MoliVoiceEngine && typeof window.MoliVoiceEngine.speak === 'function') {
-      window.MoliVoiceEngine.speak(text, onEnded);
+    if (window.MoliAudioEngine && typeof window.MoliAudioEngine.speak === 'function') {
+      window.MoliAudioEngine.speak(text, { mode: 'tr', grade: typeof state !== 'undefined' ? state.currentGrade : 1, onEnd: onEnded });
     } else {
       window.derseBiMolaSpeakText(text, onEnded);
     }
@@ -11928,7 +11519,8 @@
           question: cq.question,
           correct: cq.correct,
           distractors: [cq.wrong1, cq.wrong2],
-          explanation: cq.explanation || 'Bu soru öğretmeniniz tarafından hazırlanmıştır.'
+          explanation: cq.explanation || 'Bu soru öğretmeniniz tarafından hazırlanmıştır.',
+          isCustom: true
         }, gameType === 'math' ? '📐 Matematik' : '📚 Türkçe & Dikkat');
       }
 
@@ -14149,10 +13741,14 @@
     if (pillReady) {
       const txtEl = pillReady.querySelector('.pill-txt');
       if (txtEl) {
-        txtEl.textContent = getRandomMoliQuote();
+        const nextQuote = getRandomMoliQuote();
+        txtEl.textContent = nextQuote;
         pillReady.classList.remove('bubble-pop-anim');
         void pillReady.offsetWidth;
         pillReady.classList.add('bubble-pop-anim');
+        if (window.MoliAudioEngine && typeof window.MoliAudioEngine.speak === 'function') {
+          window.MoliAudioEngine.speak(nextQuote, { mode: 'tr', recordForRepeat: false });
+        }
       }
     }
 
@@ -14182,10 +13778,29 @@
       btnSettingsModeToggle.textContent = isSolo ? 'Mod: Pratik' : 'Mod: Düello';
       btnSettingsModeToggle.classList.toggle('is-off', isSolo);
     }
+    const btnSettingsSpeechToggle = document.getElementById('btnSettingsSpeechToggle');
+    if (btnSettingsSpeechToggle) {
+      const speechOn = (window.MoliAudioEngine && typeof window.MoliAudioEngine.isChannelAudible === 'function')
+        ? window.MoliAudioEngine.isChannelAudible('speech')
+        : state.soundEnabled;
+      btnSettingsSpeechToggle.textContent = speechOn ? 'Konuşma: Açık' : 'Konuşma: Kapalı';
+      btnSettingsSpeechToggle.classList.toggle('is-off', !speechOn);
+    }
     const btnSettingsSoundToggle = document.getElementById('btnSettingsSoundToggle');
     if (btnSettingsSoundToggle) {
-      btnSettingsSoundToggle.textContent = state.soundEnabled ? 'Ses: Açık' : 'Ses: Kapalı';
-      btnSettingsSoundToggle.classList.toggle('is-off', !state.soundEnabled);
+      const sfxOn = (window.MoliAudioEngine && typeof window.MoliAudioEngine.isChannelAudible === 'function')
+        ? window.MoliAudioEngine.isChannelAudible('sfx')
+        : state.soundEnabled;
+      btnSettingsSoundToggle.textContent = sfxOn ? 'Ses: Açık' : 'Ses: Kapalı';
+      btnSettingsSoundToggle.classList.toggle('is-off', !sfxOn);
+    }
+    const btnSettingsBgmToggle = document.getElementById('btnSettingsBgmToggle');
+    if (btnSettingsBgmToggle) {
+      const bgmOn = (window.MoliAudioEngine && typeof window.MoliAudioEngine.isChannelAudible === 'function')
+        ? window.MoliAudioEngine.isChannelAudible('bgm')
+        : true;
+      btnSettingsBgmToggle.textContent = bgmOn ? 'Müzik: Açık' : 'Müzik: Kapalı';
+      btnSettingsBgmToggle.classList.toggle('is-off', !bgmOn);
     }
     const btnSettingsAnnouncerToggle = document.getElementById('btnSettingsAnnouncerToggle');
     if (btnSettingsAnnouncerToggle) {
@@ -14659,6 +14274,9 @@
     state.isMuted = !state.isMuted;
     state.soundEnabled = !state.isMuted;
     window.isMuted = state.isMuted;
+    if (window.MoliAudioEngine && typeof window.MoliAudioEngine.syncMuteFromHost === 'function') {
+      try { window.MoliAudioEngine.syncMuteFromHost(state.isMuted); } catch (e) {}
+    }
     StorageManager.saveSettings();
     updateSoundUI();
     updateSettingsModalUI();
@@ -14676,6 +14294,9 @@
   function updateSoundUI() {
     state.isMuted = !state.soundEnabled;
     window.isMuted = state.isMuted;
+    if (window.MoliAudioEngine && typeof window.MoliAudioEngine.syncMuteFromHost === 'function') {
+      try { window.MoliAudioEngine.syncMuteFromHost(state.isMuted); } catch (e) {}
+    }
     if (DOM.btnTopbarMute) {
       DOM.btnTopbarMute.classList.toggle('is-muted', state.isMuted);
       DOM.btnTopbarMute.setAttribute('aria-pressed', state.isMuted ? 'true' : 'false');
@@ -15251,7 +14872,11 @@
           playApplauseAndCheer();
           if (typeof launchConfetti === 'function') launchConfetti();
           if (!state.isMuted && state.soundEnabled) {
-            audio.speakTurkishText(`Şanslı numara: ${winnerNum}! Alkışlarla tahtaya bekliyoruz!`);
+            if (window.MoliAudioEngine && typeof window.MoliAudioEngine.speakDynamic === 'function') {
+              window.MoliAudioEngine.speakDynamic(`Şanslı numara: ${winnerNum}! Alkışlarla tahtaya bekliyoruz!`, { mode: 'math', recordForRepeat: false });
+            } else {
+              audio.speakTurkishText(`Şanslı numara: ${winnerNum}! Alkışlarla tahtaya bekliyoruz!`);
+            }
           }
         }
       }, 75);
@@ -15291,7 +14916,13 @@
           playApplauseAndCheer();
           if (typeof launchConfetti === 'function') launchConfetti();
           if (!state.isMuted && state.soundEnabled) {
-            audio.speakTurkishText(`Şanslı öğrencimiz: ${winnerName}! Alkışlarla tahtaya bekliyoruz!`);
+            if (window.MoliAudioEngine && typeof window.MoliAudioEngine.speakPersonal === 'function') {
+              window.MoliAudioEngine.speak('Şanslı öğrencimiz!', { mode: 'tr', policy: 'static', recordForRepeat: false });
+              window.MoliAudioEngine.enqueue(winnerName, { mode: 'tr', policy: 'personal', recordForRepeat: false });
+              window.MoliAudioEngine.enqueue('Alkışlarla tahtaya bekliyoruz!', { mode: 'tr', policy: 'static', recordForRepeat: false });
+            } else {
+              audio.speakTurkishText(`Şanslı öğrencimiz: ${winnerName}! Alkışlarla tahtaya bekliyoruz!`);
+            }
           }
         }
       }, 75);
@@ -24094,24 +23725,15 @@
      ========================================================================== */
 
   function speakEnglish(text, onEnd) {
+    if (window.MoliAudioEngine && typeof window.MoliAudioEngine.speak === 'function') {
+      window.MoliAudioEngine.speak(text, { mode: 'en', grade: state.currentGrade, onEnd });
+      return;
+    }
     if (window.__DERSE_BI_MOLA_AUDIO__ && typeof window.__DERSE_BI_MOLA_AUDIO__.speakEnglishText === 'function') {
       window.__DERSE_BI_MOLA_AUDIO__.speakEnglishText(text, onEnd);
       return;
     }
-    if (!('speechSynthesis' in window)) { if (onEnd) onEnd(); return; }
-    try {
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'en-US';
-      u.rate = 0.85;
-      u.pitch = 1.05;
-      const enVoice = getSystemEnglishVoice();
-      if (enVoice) u.voice = enVoice;
-      if (onEnd) u.onend = onEnd;
-      window.speechSynthesis.speak(u);
-    } catch (e) {
-      if (onEnd) onEnd();
-    }
+    if (onEnd) onEnd();
   }
   window.speakEnglish = speakEnglish;
 
@@ -33829,6 +33451,15 @@
         }
       });
     }
+    if (DOM.moliSpeechBubble) {
+      addTapListener(DOM.moliSpeechBubble, (e) => {
+        if (e && e.stopPropagation) e.stopPropagation();
+        const bubbleMsg = DOM.moliBubbleText ? (DOM.moliBubbleText.textContent || '').trim() : '';
+        if (bubbleMsg && window.MoliAudioEngine && typeof window.MoliAudioEngine.speak === 'function') {
+          window.MoliAudioEngine.speak(bubbleMsg, { mode: 'tr', recordForRepeat: false });
+        }
+      });
+    }
 
     // Ders Listesine Geri Dönüş Butonu (1. Kademeye Dönüş)
     if (DOM.btnBackToSubjects) {
@@ -34646,11 +34277,38 @@
       });
     }
 
+    const btnSettingsSpeechToggle = document.getElementById('btnSettingsSpeechToggle');
+    if (btnSettingsSpeechToggle) {
+      addTapListener(btnSettingsSpeechToggle, () => {
+        if (window.MoliAudioEngine && typeof window.MoliAudioEngine.toggleChannel === 'function') {
+          window.MoliAudioEngine.toggleChannel('speech');
+        }
+        updateSettingsModalUI();
+        audio.playClick();
+      });
+    }
+
     const btnSettingsSoundToggle = document.getElementById('btnSettingsSoundToggle');
     if (btnSettingsSoundToggle) {
       addTapListener(btnSettingsSoundToggle, () => {
-        toggleSound();
+        if (window.MoliAudioEngine && typeof window.MoliAudioEngine.toggleChannel === 'function') {
+          const nextMuted = window.MoliAudioEngine.toggleChannel('sfx');
+          if (!nextMuted) audio.playClick();
+        } else {
+          toggleSound();
+        }
         updateSettingsModalUI();
+      });
+    }
+
+    const btnSettingsBgmToggle = document.getElementById('btnSettingsBgmToggle');
+    if (btnSettingsBgmToggle) {
+      addTapListener(btnSettingsBgmToggle, () => {
+        if (window.MoliAudioEngine && typeof window.MoliAudioEngine.toggleChannel === 'function') {
+          window.MoliAudioEngine.toggleChannel('bgm');
+        }
+        updateSettingsModalUI();
+        audio.playClick();
       });
     }
 
@@ -35250,6 +34908,13 @@
       window.addEventListener('touchstart', onFirstUserInteraction, { once: true, passive: true });
     }
 
+    function getHomeBgmVolume() {
+      const mult = (window.MoliAudioEngine && typeof window.MoliAudioEngine.getBgmMultiplier === 'function')
+        ? window.MoliAudioEngine.getBgmMultiplier()
+        : 1.0;
+      return Math.max(0, Math.min(1, 0.32 * mult));
+    }
+
     // 1) ZORUNLU AUTOPLAY VE HATA YAKALAMA (Try/Catch)
     function playMusic() {
       if (!moliAudio) return;
@@ -35258,13 +34923,13 @@
         stopMusic(true);
         return;
       }
-      if (isMutedByUser) {
+      if (isMutedByUser || (window.MoliAudioEngine && !window.MoliAudioEngine.isChannelAudible('bgm'))) {
         updateUi(false);
         return;
       }
 
       moliAudio.muted = false;
-      moliAudio.volume = 0.32;
+      moliAudio.volume = getHomeBgmVolume();
 
       try {
         const playPromise = moliAudio.play();
@@ -35343,6 +35008,23 @@
         if (isCurrentlyPlaying) moliAudio.pause();
       } else {
         if (isAtHome() && !isMutedByUser) playMusic();
+      }
+    });
+
+    window.addEventListener('moli:duckchange', () => {
+      if (moliAudio && isCurrentlyPlaying) {
+        moliAudio.volume = getHomeBgmVolume();
+      }
+    });
+    window.addEventListener('moli:channelchange', (ev) => {
+      const detail = ev && ev.detail ? ev.detail : {};
+      if (detail.channel === 'bgm' && detail.state) {
+        isMutedByUser = Boolean(detail.state.muted);
+      }
+      if (window.MoliAudioEngine && !window.MoliAudioEngine.isChannelAudible('bgm')) {
+        stopMusic(false);
+      } else if (isAtHome() && !isMutedByUser) {
+        playMusic();
       }
     });
 
@@ -35447,11 +35129,18 @@
         gameAudio.load();
       }
 
-      gameAudio.volume = BGM_VOLUME;
+      function getEffectiveGameBgmVolume() {
+        const mult = (window.MoliAudioEngine && typeof window.MoliAudioEngine.getBgmMultiplier === 'function')
+          ? window.MoliAudioEngine.getBgmMultiplier()
+          : 1.0;
+        return Math.max(0, Math.min(1, BGM_VOLUME * mult));
+      }
+
+      gameAudio.volume = getEffectiveGameBgmVolume();
       gameAudio.loop = true;
 
       // 3) TERCİHİ HATIRLAMA: Kullanıcı daha önce kapattıysa MÜZİK OTOMATİK KAPALI GELSİN!
-      if (isMutedByUser) {
+      if (isMutedByUser || (window.MoliAudioEngine && !window.MoliAudioEngine.isChannelAudible('bgm'))) {
         gameAudio.pause();
         try { gameAudio.currentTime = 0; } catch (e) {}
         isPlaying = false;
@@ -35504,6 +35193,9 @@
         isMutedByUser = false;
         localStorage.setItem(STORAGE_KEY, 'false');
         localStorage.setItem('dersebimola_game_music_muted', 'false');
+        if (window.MoliAudioEngine && typeof window.MoliAudioEngine.setChannelMuted === 'function') {
+          window.MoliAudioEngine.setChannelMuted('bgm', false);
+        }
         if (currentCategory) {
           play(currentCategory);
         } else {
@@ -35514,9 +35206,32 @@
         isMutedByUser = true;
         localStorage.setItem(STORAGE_KEY, 'true');
         localStorage.setItem('dersebimola_game_music_muted', 'true');
+        if (window.MoliAudioEngine && typeof window.MoliAudioEngine.setChannelMuted === 'function') {
+          window.MoliAudioEngine.setChannelMuted('bgm', true);
+        }
         stop(false);
       }
     }
+
+    window.addEventListener('moli:duckchange', () => {
+      if (gameAudio && isPlaying) {
+        const mult = (window.MoliAudioEngine && typeof window.MoliAudioEngine.getBgmMultiplier === 'function')
+          ? window.MoliAudioEngine.getBgmMultiplier()
+          : 1.0;
+        gameAudio.volume = Math.max(0, Math.min(1, BGM_VOLUME * mult));
+      }
+    });
+    window.addEventListener('moli:channelchange', (ev) => {
+      const detail = ev && ev.detail ? ev.detail : {};
+      if (detail.channel === 'bgm' && detail.state) {
+        isMutedByUser = Boolean(detail.state.muted);
+      }
+      if (window.MoliAudioEngine && !window.MoliAudioEngine.isChannelAudible('bgm')) {
+        stop(false);
+      } else if (gameAudio && currentCategory && !isMutedByUser) {
+        play(currentCategory);
+      }
+    });
 
     // Tıklama delegasyonu (Tüm oyun içi müzik butonları için tek tetikleyici)
     document.addEventListener('click', (e) => {
@@ -36161,24 +35876,14 @@
       const speechQuote = document.getElementById('enLabSpeechText');
       if (speechQuote) speechQuote.textContent = `"${text}"`;
 
-      if (typeof window.speakEnglish === 'function') {
+      if (window.MoliAudioEngine && typeof window.MoliAudioEngine.speak === 'function') {
+        window.MoliAudioEngine.speak(text, { mode: 'en', grade: this.currentGrade || state.currentGrade, onEnd: onEnded });
+      } else if (typeof window.speakEnglish === 'function') {
         window.speakEnglish(text, onEnded);
       } else if (typeof audio !== 'undefined' && audio.speakEnglishText) {
         audio.speakEnglishText(text, onEnded);
-      } else if ('speechSynthesis' in window) {
-        try {
-          window.speechSynthesis.cancel();
-          const u = new SpeechSynthesisUtterance(text);
-          u.lang = 'en-US';
-          u.rate = 0.88;
-          u.pitch = 1.05;
-          if (onEnded) u.onended = onEnded;
-          window.speechSynthesis.speak(u);
-        } catch (e) {
-          if (onEnded) onEnded();
-        }
-      } else {
-        if (onEnded) onEnded();
+      } else if (onEnded) {
+        onEnded();
       }
     },
 
@@ -37669,12 +37374,12 @@
 
     addTapListener(stage.querySelector('#btnMqsListen'), () => {
       audio.playClick();
-      readCurrentQuestion();
+      readCurrentQuestion(true);
     });
 
     addTapListener(stage.querySelector('#btnMqsDuelListen'), () => {
       audio.playClick();
-      readCurrentQuestion();
+      readCurrentQuestion(true);
     });
 
     addTapListener(stage.querySelector('#btnMqsUntimed'), () => {
@@ -38239,11 +37944,23 @@
 
     const hintCard = stage.querySelector('#mqsMoliHintCard');
     const hintText = stage.querySelector('#mqsMoliHintText');
+    const hintPlainText = mqsBuildPedagogicalHint(state.currentQuestion);
     if (hintText) {
-      hintText.innerHTML = replaceEmojisWith3D(mqsBuildPedagogicalHint(state.currentQuestion), 'inline-3d-icon');
+      hintText.innerHTML = replaceEmojisWith3D(hintPlainText, 'inline-3d-icon');
     }
     if (hintCard) {
       hintCard.classList.remove('hide');
+    }
+    if (window.MoliAudioEngine && typeof window.MoliAudioEngine.speak === 'function') {
+      const hintMode = (typeof window.MoliAudioEngine.detectModeFromContext === 'function')
+        ? window.MoliAudioEngine.detectModeFromContext({
+            gameType: state.currentGameType,
+            subject: state.currentSubject,
+            grade: state.currentGrade,
+            text: hintPlainText
+          })
+        : 'tr';
+      window.MoliAudioEngine.speak(hintPlainText, { mode: hintMode, grade: state.currentGrade, recordForRepeat: false });
     }
   }
 
@@ -47932,20 +47649,16 @@ var MindGamesEngine = window.MindGamesEngine = {
   // -------------------------------------------------------------
   speak(text) {
     if (!text) return;
+    if (window.MoliAudioEngine && typeof window.MoliAudioEngine.speak === 'function') {
+      window.MoliAudioEngine.speak(text, { mode: 'tr' });
+      return;
+    }
     if (window.MoliVoiceEngine && typeof window.MoliVoiceEngine.speak === 'function') {
       window.MoliVoiceEngine.speak(text);
       return;
     }
     if (typeof audio !== 'undefined' && audio.speakTurkishText) {
       audio.speakTurkishText(text);
-    } else if ('speechSynthesis' in window) {
-      try {
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(text);
-        u.lang = 'tr-TR';
-        u.rate = 0.92;
-        window.speechSynthesis.speak(u);
-      } catch (err) {}
     }
   },
 
@@ -51135,15 +50848,7 @@ matrix: [
   }
 
   function bilsemEnsureSoundOn() {
-    try {
-      const st = window.__DERSE_BI_MOLA_STATE__;
-      if (st) { st.isMuted = false; st.soundEnabled = true; }
-      window.isMuted = false;
-      window.soundEnabled = true;
-      try { localStorage.setItem('isMuted', 'false'); } catch (e) {}
-      const icon = document.getElementById('topbarMuteIcon');
-      if (icon) icon.textContent = '🔊';
-    } catch (e) {}
+    // Kullanicinin genel ses veya konusma kanali kapatma tercihine saygi gosterilir; zorla ses acilmaz.
   }
 
   function bilsemStopFallback() {
@@ -51156,53 +50861,28 @@ matrix: [
   function bilsemFallbackSpeak(cleanText, seq) {
     if (seq !== bilsemSpeechSeq) return;
     bilsemStopFallback();
-    const viaSynth = () => {
-      if (!('speechSynthesis' in window)) return;
-      try {
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(cleanText);
-        u.lang = 'tr-TR';
-        u.rate = 0.9;
-        const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-        const tr = voices.find(v => (v.lang || '').toLowerCase().startsWith('tr'));
-        if (tr) u.voice = tr;
-        window.speechSynthesis.speak(u);
-      } catch (e) {}
-    };
-    try {
-      const a = new Audio('https://translate.google.com/translate_tts?ie=UTF-8&tl=tr&client=tw-ob&q=' + encodeURIComponent(cleanText));
-      a.setAttribute('referrerpolicy', 'no-referrer');
-      try { a.referrerPolicy = 'no-referrer'; } catch (e) {}
-      bilsemFallbackAudio = a;
-      a.onerror = () => { if (seq === bilsemSpeechSeq) viaSynth(); };
-      const pr = a.play();
-      if (pr && typeof pr.catch === 'function') pr.catch(() => { if (seq === bilsemSpeechSeq) viaSynth(); });
-    } catch (e) {
-      viaSynth();
+    if (window.MoliAudioEngine && typeof window.MoliAudioEngine.speak === 'function') {
+      window.MoliAudioEngine.speak(cleanText, { mode: 'tr' });
     }
   }
 
   function speak(text) {
     const cleanText = bilsemCleanSpeechText(text);
     if (!cleanText) return;
-    bilsemEnsureSoundOn();
     const seq = ++bilsemSpeechSeq;
     bilsemStopFallback();
 
-    let mainOk = false;
+    if (window.MoliAudioEngine && typeof window.MoliAudioEngine.speak === 'function') {
+      window.MoliAudioEngine.speak(cleanText, { mode: 'tr' });
+      return;
+    }
     try {
       if (window.MoliVoiceEngine && typeof window.MoliVoiceEngine.speak === 'function') {
         window.MoliVoiceEngine.speak(cleanText);
-        mainOk = true;
       } else if (typeof window.derseBiMolaSpeakText === 'function') {
         window.derseBiMolaSpeakText(cleanText);
-        mainOk = true;
       }
-    } catch (e) {
-      mainOk = false;
-    }
-
-    if (!mainOk) bilsemFallbackSpeak(cleanText, seq);
+    } catch (e) {}
   }
   function speakCurrentQuestion() {
     let text = '';

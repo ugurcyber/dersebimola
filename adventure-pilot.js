@@ -239,9 +239,22 @@
     const mascotCol = document.createElement('div');
     mascotCol.className = 'adv-mascot-col';
     mascotCol.innerHTML = `
-      <div class="adv-speech-bubble" id="advMoliBubble">Harika gidiyorsun! Doğru cevabı seç!</div>
+      <div class="adv-speech-bubble" id="advMoliBubble" role="button" tabindex="0" title="Moli'yi Dinle">Harika gidiyorsun! Doğru cevabı seç!</div>
       <img src="assets/mascot/moly/wave/el_sallama_000.webp" class="adv-moli-figure" alt="Maskot Moli" width="260" height="260">
     `;
+    const bubbleEl = mascotCol.querySelector('#advMoliBubble');
+    if (bubbleEl) {
+      const speakAdvBubble = () => {
+        const msg = (bubbleEl.textContent || '').trim();
+        if (msg && window.MoliAudioEngine && typeof window.MoliAudioEngine.speak === 'function') {
+          window.MoliAudioEngine.speak(msg, { mode: 'tr', recordForRepeat: false });
+        }
+      };
+      bubbleEl.addEventListener('click', speakAdvBubble);
+      bubbleEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); speakAdvBubble(); }
+      });
+    }
 
     const board = document.createElement('div');
     board.className = 'adv-board';

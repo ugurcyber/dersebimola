@@ -377,6 +377,7 @@
   // ------------------------------------------------------------------------
   function startWaterSound() {
     if (state.waterAudio.active) return;
+    if (window.MoliAudioEngine && typeof window.MoliAudioEngine.isChannelAudible === 'function' && !window.MoliAudioEngine.isChannelAudible('sfx')) return;
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
 
@@ -466,8 +467,15 @@
     }
   }
 
+  window.addEventListener('moli:channelchange', () => {
+    if (state.waterAudio.active && window.MoliAudioEngine && typeof window.MoliAudioEngine.isChannelAudible === 'function' && !window.MoliAudioEngine.isChannelAudible('sfx')) {
+      stopWaterSound();
+    }
+  });
+
   function playTimerBell() {
     if (!state.settings.rewardSound) return;
+    if (window.MoliAudioEngine && typeof window.MoliAudioEngine.isChannelAudible === 'function' && !window.MoliAudioEngine.isChannelAudible('sfx')) return;
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return;
@@ -496,6 +504,7 @@
 
   function playFeedEffect(isLevelUp) {
     if (!state.settings.rewardSound) return;
+    if (window.MoliAudioEngine && typeof window.MoliAudioEngine.isChannelAudible === 'function' && !window.MoliAudioEngine.isChannelAudible('sfx')) return;
     if (isLevelUp) {
       if (window.MoliFX && typeof window.MoliFX.playWin === 'function') {
         window.MoliFX.playWin();

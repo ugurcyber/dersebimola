@@ -62,6 +62,9 @@
   }
 
   function isFxMuted() {
+    if (window.MoliAudioEngine && typeof window.MoliAudioEngine.isChannelAudible === 'function') {
+      return !window.MoliAudioEngine.isChannelAudible('sfx');
+    }
     return fxState.muted === true || window.isMuted === true;
   }
 
@@ -70,10 +73,26 @@
     try {
       localStorage.setItem(STORAGE_KEY_MUTE, fxState.muted ? '1' : '0');
     } catch (e) {}
+    if (window.MoliAudioEngine && typeof window.MoliAudioEngine.setChannelMuted === 'function') {
+      try {
+        const currentCh = window.MoliAudioEngine.getChannelState('sfx');
+        if (currentCh && currentCh.muted !== fxState.muted) {
+          window.MoliAudioEngine.setChannelMuted('sfx', fxState.muted);
+        }
+      } catch (e) {}
+    }
     syncAllMuteButtonsUI();
     if (!fxState.muted) {
       playClick();
     }
+  }
+
+  function syncFromEngine() {
+    if (window.MoliAudioEngine && typeof window.MoliAudioEngine.getChannelState === 'function') {
+      const ch = window.MoliAudioEngine.getChannelState('sfx');
+      fxState.muted = Boolean(ch && ch.muted);
+    }
+    syncAllMuteButtonsUI();
   }
 
   function toggleFxMuted() {
@@ -680,7 +699,8 @@
     confetti,
     toggleMute: toggleFxMuted,
     setMuted: setFxMuted,
-    isMuted: isFxMuted
+    isMuted: isFxMuted,
+    syncFromEngine
   };
 
   if (document.readyState === 'loading') {

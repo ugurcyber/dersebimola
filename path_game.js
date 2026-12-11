@@ -599,7 +599,11 @@
   }
 
   function getAudioContext() {
-    if (window.isMuted === true) return null;
+    if (window.MoliAudioEngine && typeof window.MoliAudioEngine.isChannelAudible === 'function') {
+      if (!window.MoliAudioEngine.isChannelAudible('sfx')) return null;
+    } else if (window.isMuted === true) {
+      return null;
+    }
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return null;
     try {
@@ -733,31 +737,26 @@
       state.speakTimer = null;
     }
     try {
-      if (window.MoliVoiceEngine && typeof window.MoliVoiceEngine.stop === 'function') {
+      if (window.MoliAudioEngine && typeof window.MoliAudioEngine.interrupt === 'function') {
+        window.MoliAudioEngine.interrupt('path_stop');
+      } else if (window.MoliVoiceEngine && typeof window.MoliVoiceEngine.stop === 'function') {
         window.MoliVoiceEngine.stop();
       }
-    } catch (e) {}
-    try {
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     } catch (e) {}
   }
 
   function speakText(text) {
     if (!text || !state.isOpen) return;
     stopVoice();
-    if (window.MoliVoiceEngine && typeof window.MoliVoiceEngine.speak === 'function') {
-      try {
-        window.MoliVoiceEngine.speak(text);
-        return;
-      } catch (e) {}
+    if (window.MoliAudioEngine && typeof window.MoliAudioEngine.speak === 'function') {
+      const mode = typeof window.MoliAudioEngine.detectModeFromContext === 'function'
+        ? window.MoliAudioEngine.detectModeFromContext({ gameType: 'path_game', text })
+        : 'tr';
+      window.MoliAudioEngine.speak(text, { mode });
+      return;
     }
-    if ('speechSynthesis' in window) {
-      try {
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = 'tr-TR';
-        utter.rate = 0.95;
-        window.speechSynthesis.speak(utter);
-      } catch (e) {}
+    if (window.MoliVoiceEngine && typeof window.MoliVoiceEngine.speak === 'function') {
+      try { window.MoliVoiceEngine.speak(text); } catch (e) {}
     }
   }
 

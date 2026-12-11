@@ -542,12 +542,11 @@
     workshopState.isSpeaking = false;
     workshopState.isReadingAll = false;
     try {
-      if (window.MoliVoiceEngine && typeof window.MoliVoiceEngine.stop === 'function') {
+      if (window.MoliAudioEngine && typeof window.MoliAudioEngine.interrupt === 'function') {
+        window.MoliAudioEngine.interrupt('story_stop');
+      } else if (window.MoliVoiceEngine && typeof window.MoliVoiceEngine.stop === 'function') {
         window.MoliVoiceEngine.stop();
       }
-    } catch (e) {}
-    try {
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     } catch (e) {}
     updateSpeakButtonUI();
   }
@@ -579,27 +578,17 @@
   }
 
   function speakText(textToSpeak, onDone) {
+    if (window.MoliAudioEngine && typeof window.MoliAudioEngine.speakDynamic === 'function') {
+      window.MoliAudioEngine.speakDynamic(textToSpeak, { mode: 'tr', onEnd: onDone });
+      return;
+    }
     if (window.MoliVoiceEngine && typeof window.MoliVoiceEngine.speak === 'function') {
       try {
         window.MoliVoiceEngine.speak(textToSpeak, onDone);
         return;
       } catch (e) {}
     }
-
-    if ('speechSynthesis' in window) {
-      try {
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(textToSpeak);
-        utter.lang = 'tr-TR';
-        utter.rate = 0.96;
-        utter.onend = onDone;
-        utter.onerror = onDone;
-        window.speechSynthesis.speak(utter);
-        return;
-      } catch (e) {}
-    }
-
-    onDone();
+    if (onDone) onDone();
   }
 
   function speakCurrentStoryPageOnly() {
@@ -689,7 +678,11 @@
   }
 
   function playWorkshopApplauseAndFanfare() {
-    if (window.isMuted === true) return;
+    if (window.MoliAudioEngine && typeof window.MoliAudioEngine.isChannelAudible === 'function') {
+      if (!window.MoliAudioEngine.isChannelAudible('sfx')) return;
+    } else if (window.isMuted === true) {
+      return;
+    }
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
 

@@ -84,7 +84,11 @@
   }
 
   function getAudioContext() {
-    if (window.isMuted === true) return null;
+    if (window.MoliAudioEngine && typeof window.MoliAudioEngine.isChannelAudible === 'function') {
+      if (!window.MoliAudioEngine.isChannelAudible('sfx')) return null;
+    } else if (window.isMuted === true) {
+      return null;
+    }
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return null;
     try {
@@ -290,35 +294,33 @@
     requestAnimationFrame(tick);
   }
 
-  function speakWithMoli(text) {
+  function speakWithMoli(text, isPersonal = false) {
     if (!text) return;
-    try {
-      if (window.MoliVoiceEngine && typeof window.MoliVoiceEngine.stop === 'function') {
-        window.MoliVoiceEngine.stop();
+    if (window.MoliAudioEngine) {
+      if (isPersonal && typeof window.MoliAudioEngine.speakPersonal === 'function') {
+        window.MoliAudioEngine.speakPersonal(text, { mode: 'tr' });
+        return;
       }
-    } catch (e) {}
-
+      if (typeof window.MoliAudioEngine.speakDynamic === 'function') {
+        window.MoliAudioEngine.speakDynamic(text, { mode: 'tr' });
+        return;
+      }
+    }
     if (window.MoliVoiceEngine && typeof window.MoliVoiceEngine.speak === 'function') {
       try {
         window.MoliVoiceEngine.speak(text);
-        return;
-      } catch (e) {}
-    }
-
-    if ('speechSynthesis' in window) {
-      try {
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = 'tr-TR';
-        utter.rate = 0.95;
-        window.speechSynthesis.speak(utter);
       } catch (e) {}
     }
   }
 
   function speakStudentName(studentName) {
     if (!studentName) return;
-    speakWithMoli(`Şanslı öğrencimiz: ${studentName}!`);
+    if (window.MoliAudioEngine && typeof window.MoliAudioEngine.speak === 'function' && typeof window.MoliAudioEngine.enqueue === 'function') {
+      window.MoliAudioEngine.speak('Şanslı öğrencimiz!', { mode: 'tr', policy: 'static', recordForRepeat: false });
+      window.MoliAudioEngine.enqueue(studentName, { mode: 'tr', policy: 'personal', recordForRepeat: false });
+      return;
+    }
+    speakWithMoli(studentName, true);
   }
 
   // OCR veya elle girilen satırları temizle (okul numaralarını, sıra rakamlarını, sembolleri ayıkla, Türkçe karakterleri koru)

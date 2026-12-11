@@ -490,7 +490,11 @@
   }
 
   function getAudioContext() {
-    if (window.isMuted === true) return null;
+    if (window.MoliAudioEngine && typeof window.MoliAudioEngine.isChannelAudible === 'function') {
+      if (!window.MoliAudioEngine.isChannelAudible('sfx')) return null;
+    } else if (window.isMuted === true) {
+      return null;
+    }
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return null;
     try {
@@ -594,31 +598,26 @@
 
   function stopVoice() {
     try {
-      if (window.MoliVoiceEngine && typeof window.MoliVoiceEngine.stop === 'function') {
+      if (window.MoliAudioEngine && typeof window.MoliAudioEngine.interrupt === 'function') {
+        window.MoliAudioEngine.interrupt('memory_stop');
+      } else if (window.MoliVoiceEngine && typeof window.MoliVoiceEngine.stop === 'function') {
         window.MoliVoiceEngine.stop();
       }
-    } catch (e) {}
-    try {
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     } catch (e) {}
   }
 
   function speakWithMoli(text) {
     if (!text || !state.isOpen) return;
     stopVoice();
-    if (window.MoliVoiceEngine && typeof window.MoliVoiceEngine.speak === 'function') {
-      try {
-        window.MoliVoiceEngine.speak(text);
-        return;
-      } catch (e) {}
+    if (window.MoliAudioEngine && typeof window.MoliAudioEngine.speak === 'function') {
+      const mode = typeof window.MoliAudioEngine.detectModeFromContext === 'function'
+        ? window.MoliAudioEngine.detectModeFromContext({ gameType: 'memory_game', text })
+        : 'tr';
+      window.MoliAudioEngine.speak(text, { mode });
+      return;
     }
-    if ('speechSynthesis' in window) {
-      try {
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = 'tr-TR';
-        utter.rate = 0.96;
-        window.speechSynthesis.speak(utter);
-      } catch (e) {}
+    if (window.MoliVoiceEngine && typeof window.MoliVoiceEngine.speak === 'function') {
+      try { window.MoliVoiceEngine.speak(text); } catch (e) {}
     }
   }
 
@@ -1074,7 +1073,12 @@
           playMatchApplauseSound(allDone);
           window.MoliFX?.playCorrect(allDone ? '🏆 Tüm Çiftler Bulundu!' : '+10 ⭐ Harika!');
 
-          if (c1.spoken) {
+          if (state.activeTopicId === 'english' && c1.word && window.MoliAudioEngine && typeof window.MoliAudioEngine.speak === 'function') {
+            window.MoliAudioEngine.speak(String(c1.word) + '!', { mode: 'en' });
+            if (c1.tr) {
+              window.MoliAudioEngine.enqueue(String(c1.tr) + '!', { mode: 'tr' });
+            }
+          } else if (c1.spoken) {
             speakWithMoli(c1.spoken);
           }
 
