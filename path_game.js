@@ -748,6 +748,10 @@
   function speakText(text) {
     if (!text || !state.isOpen) return;
     stopVoice();
+    if (state.workshop && window.MoliWorkshopBridge) {
+      window.MoliWorkshopBridge.speak(text);
+      return;
+    }
     if (window.MoliAudioEngine && typeof window.MoliAudioEngine.speak === 'function') {
       const mode = typeof window.MoliAudioEngine.detectModeFromContext === 'function'
         ? window.MoliAudioEngine.detectModeFromContext({ gameType: 'path_game', text })
@@ -878,6 +882,8 @@
   }
 
   function getActiveTopicQuestions(topicId) {
+    // Moli Oyun Atölyesi: öğretmenin özel soruları normal havuzun yerine geçer
+    if (state.workshop) return state.workshop.questions;
     const topic = PATH_TOPICS[topicId] || PATH_TOPICS.reading1;
     if (topicId === 'reading1') {
       return buildDynamicPathReading1Questions();
@@ -887,7 +893,7 @@
 
   function drawNextQuestionFromBag(topicId) {
     const pool = getActiveTopicQuestions(topicId);
-    const bagKey = topicId === 'reading1'
+    const bagKey = state.workshop ? '__workshop' : topicId === 'reading1'
       ? `reading1_${state.activeLetterGroupId}_${state.activeLetterFilter}`
       : topicId;
     let bag = state.bagByTopic[bagKey];
@@ -1059,7 +1065,7 @@
     questionArea.innerHTML = `
       <div class="mpg-question-box">
         <div class="mpg-q-top">
-          <span class="mpg-topic-badge">${escapeHtml(topic.badge)}</span>
+          <span class="mpg-topic-badge">${escapeHtml(state.workshop ? state.workshop.badge : topic.badge)}</span>
           <span class="mpg-step-badge">🐾 Adım: <strong>${state.currentStep} / ${TOTAL_STEPS}</strong></span>
         </div>
         ${state.activeTopicId === 'clock23'
@@ -1655,6 +1661,14 @@
           grid-template-columns: 1fr;
         }
       }
+      #${MODAL_ID}[data-workshop] .mpg-topics-bar,
+      #${MODAL_ID}[data-workshop] [id$="ReadingSelectorWrap"] { display: none !important; }
+      #${MODAL_ID}[data-workshop] button,
+      #${MODAL_ID}[data-workshop] [class*="question"],
+      #${MODAL_ID}[data-workshop] [class*="target-value"] { overflow-wrap: break-word; }
+      #${MODAL_ID}[data-workshop] .mpg-question-prompt { font-size: clamp(1.1rem, 1.9vw, 1.75rem); line-height: 1.3; }
+      #${MODAL_ID}[data-workshop] .mpg-answer-card { padding: 16px 14px; font-size: clamp(1.1rem, 1.8vw, 1.75rem); line-height: 1.25; gap: 8px; }
+      #${MODAL_ID}[data-workshop] .mpg-card-leaf { font-size: 1.5rem; }
     `;
     document.head.appendChild(style);
   }
@@ -1748,6 +1762,7 @@
   }
 
   function openPathGame(initialTopicId) {
+    if (initialTopicId !== 'workshop') clearWorkshopMode();
     buildModal();
     state.isOpen = true;
     const modal = document.getElementById(MODAL_ID);
@@ -1766,9 +1781,44 @@
     if (confetti) confetti.remove();
     const modal = document.getElementById(MODAL_ID);
     if (modal) modal.classList.remove('is-open');
+    clearWorkshopMode();
+  }
+
+
+  // ===== MOLİ OYUN ATÖLYESİ (Özel Sınavlarım) =====
+  function clearWorkshopMode() {
+    const modal = document.getElementById(MODAL_ID);
+    if (modal) modal.removeAttribute('data-workshop');
+    if (!state.workshop) return;
+    state.workshop = null;
+    delete state.bagByTopic.__workshop;
+    state.currentQuestion = null;
+    state.activeTopicId = state.workshopPrevTopicId || 'reading1';
+    state.workshopPrevTopicId = null;
+  }
+
+  function openWorkshopGame(title, items) {
+    const bridge = window.MoliWorkshopBridge;
+    const questions = bridge ? bridge.toThreeChoice(items) : [];
+    if (!questions.length) return false;
+    if (!state.workshop) state.workshopPrevTopicId = state.activeTopicId;
+    const cleanTitle = String(title || '').trim();
+    state.workshop = {
+      title: cleanTitle,
+      badge: cleanTitle ? `📝 ${cleanTitle}` : '📝 Özel Sınav',
+      questions
+    };
+    // Düz metin konu dalı: saat/kesir çizimleri ve okuma filtreleri devre dışı kalır
+    state.activeTopicId = 'addsub12';
+    delete state.bagByTopic.__workshop;
+    buildModal();
+    document.getElementById(MODAL_ID).setAttribute('data-workshop', '');
+    openPathGame('workshop');
+    return true;
   }
 
   window.openMoliPathGame = openPathGame;
+  window.openMoliPathWorkshop = openWorkshopGame;
   window.closeMoliPathGame = closePathGame;
 
   function injectAndBindShowcaseCard() {

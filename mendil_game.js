@@ -802,6 +802,10 @@
   function speakText(text) {
     if (!text || !state.isOpen) return;
     stopVoice();
+    if (state.workshop && window.MoliWorkshopBridge) {
+      window.MoliWorkshopBridge.speak(text);
+      return;
+    }
     if (window.MoliAudioEngine && typeof window.MoliAudioEngine.speak === 'function') {
       const mode = typeof window.MoliAudioEngine.detectModeFromContext === 'function'
         ? window.MoliAudioEngine.detectModeFromContext({ gameType: 'mendil_game', text })
@@ -891,6 +895,8 @@
   }
 
   function getActiveTopicQuestions(topicId) {
+    // Moli Oyun Atölyesi: öğretmenin özel soruları normal havuzun yerine geçer
+    if (state.workshop) return state.workshop.questions;
     const topic = MENDIL_TOPICS[topicId] || MENDIL_TOPICS.reading1;
     if (topicId === 'reading1') {
       return buildDynamicReading1Questions();
@@ -900,7 +906,7 @@
 
   function drawNextQuestionFromBag(topicId) {
     const pool = getActiveTopicQuestions(topicId);
-    const bagKey = topicId === 'reading1'
+    const bagKey = state.workshop ? '__workshop' : topicId === 'reading1'
       ? `reading1_${state.activeLetterGroupId}_${state.activeLetterFilter}`
       : topicId;
     let bag = state.bagByTopic[bagKey];
@@ -1143,7 +1149,7 @@
 
     if (centerCol) {
       centerCol.innerHTML = `
-        <div class="mmg-topic-pill">${escapeHtml(topic.badge)}</div>
+        <div class="mmg-topic-pill">${escapeHtml(state.workshop ? state.workshop.badge : topic.badge)}</div>
 
         <!-- Moli + Elinde Yeşil Mendil Sahnesi (%30 Büyütülmüş) -->
         <div class="mmg-moli-referee-box">
@@ -1988,6 +1994,17 @@
           font-size: 1.65rem;
         }
       }
+      #${MODAL_ID}[data-workshop] .mmg-topics-bar,
+      #${MODAL_ID}[data-workshop] [id$="ReadingSelectorWrap"] { display: none !important; }
+      #${MODAL_ID}[data-workshop] button,
+      #${MODAL_ID}[data-workshop] [class*="question"],
+      #${MODAL_ID}[data-workshop] [class*="target-value"] { overflow-wrap: break-word; }
+      #${MODAL_ID}[data-workshop] .mmg-question-card { padding: 18px; gap: 12px; }
+      #${MODAL_ID}[data-workshop] .mmg-question-text { font-size: clamp(1.1rem, 1.85vw, 1.7rem); line-height: 1.3; }
+      #${MODAL_ID}[data-workshop] .mmg-answer-card { min-height: 92px; padding: 14px 16px; font-size: clamp(1.1rem, 1.8vw, 1.75rem); line-height: 1.25; }
+      @media (max-width: 768px) {
+        #${MODAL_ID}[data-workshop] .mmg-answer-card { min-height: 64px; font-size: 1.1rem; }
+      }
     `;
     document.head.appendChild(style);
   }
@@ -2091,6 +2108,7 @@
   }
 
   function openMendilGame(initialTopicId) {
+    if (initialTopicId !== 'workshop') clearWorkshopMode();
     buildModal();
     state.isOpen = true;
     const modal = document.getElementById(MODAL_ID);
@@ -2106,9 +2124,44 @@
     if (confetti) confetti.remove();
     const modal = document.getElementById(MODAL_ID);
     if (modal) modal.classList.remove('is-open');
+    clearWorkshopMode();
+  }
+
+
+  // ===== MOLİ OYUN ATÖLYESİ (Özel Sınavlarım) =====
+  function clearWorkshopMode() {
+    const modal = document.getElementById(MODAL_ID);
+    if (modal) modal.removeAttribute('data-workshop');
+    if (!state.workshop) return;
+    state.workshop = null;
+    delete state.bagByTopic.__workshop;
+    state.currentQuestion = null;
+    state.activeTopicId = state.workshopPrevTopicId || 'reading1';
+    state.workshopPrevTopicId = null;
+  }
+
+  function openWorkshopGame(title, items) {
+    const bridge = window.MoliWorkshopBridge;
+    const questions = bridge ? bridge.toThreeChoice(items) : [];
+    if (!questions.length) return false;
+    if (!state.workshop) state.workshopPrevTopicId = state.activeTopicId;
+    const cleanTitle = String(title || '').trim();
+    state.workshop = {
+      title: cleanTitle,
+      badge: cleanTitle ? `📝 ${cleanTitle}` : '📝 Özel Sınav',
+      questions
+    };
+    // Düz metin konu dalı: saat/kesir çizimleri ve okuma filtreleri devre dışı kalır
+    state.activeTopicId = 'addsub12';
+    delete state.bagByTopic.__workshop;
+    buildModal();
+    document.getElementById(MODAL_ID).setAttribute('data-workshop', '');
+    openMendilGame('workshop');
+    return true;
   }
 
   window.openMoliMendilGame = openMendilGame;
+  window.openMoliMendilWorkshop = openWorkshopGame;
   window.closeMoliMendilGame = closeMendilGame;
 
   function injectAndBindShowcaseCard() {

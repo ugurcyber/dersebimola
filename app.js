@@ -27107,10 +27107,56 @@
     });
   }
 
+  // Moli Oyun Atölyesi: Özel Sınavlarım soruları ile açılabilen oyunlar
+  const QUIZ_WORKSHOP_GAMES = [
+    { id: 'wheel', label: '🎡 Akıllı Çark', opener: 'openMoliWorkshopWheel' },
+    { id: 'mendil', label: '🧣 Mendil Kapmaca', opener: 'openMoliMendilWorkshop' },
+    { id: 'turbo', label: '🏎️ Turbo Otoban', opener: 'openMoliTurboWorkshop' },
+    { id: 'path', label: '🐸 Neşeli Patika', opener: 'openMoliPathWorkshop' }
+  ];
+
+  // Ortak soru dönüştürücü: dört şıklı sorudan doğru cevap + iki farklı yanlış cevap.
+  // Seslendirme merkezi Moli Ses Motorunun kişisel politikası ile yapılır (kayıt/tekrar tutulmaz).
+  window.MoliWorkshopBridge = {
+    toThreeChoice(items) {
+      if (!Array.isArray(items)) return [];
+      const norm = value => String(value).replace(/\s+/g, ' ').trim().normalize('NFC').toLocaleLowerCase('tr-TR');
+      const result = [];
+      for (const item of items) {
+        const prompt = typeof item?.prompt === 'string' ? item.prompt.trim() : '';
+        const answer = typeof item?.answer === 'string' ? item.answer.trim() : '';
+        if (!prompt || !answer || !Array.isArray(item.options)) continue;
+        const seen = new Set([norm(answer)]);
+        const wrongs = [];
+        for (const option of item.options) {
+          const text = typeof option === 'string' ? option.trim() : '';
+          if (!text || seen.has(norm(text))) continue;
+          seen.add(norm(text));
+          wrongs.push(text);
+        }
+        if (wrongs.length < 2) continue;
+        for (let i = wrongs.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [wrongs[i], wrongs[j]] = [wrongs[j], wrongs[i]];
+        }
+        result.push({ promptText: prompt, spokenText: prompt, answer, distractors: [wrongs[0], wrongs[1]] });
+      }
+      return result;
+    },
+    speak(text) {
+      const engine = window.MoliAudioEngine;
+      if (!engine || typeof engine.speakPersonal !== 'function' || !text) return;
+      const mode = typeof engine.detectModeFromContext === 'function'
+        ? engine.detectModeFromContext({ text }) || 'tr'
+        : 'tr';
+      engine.speakPersonal(text, { mode });
+    }
+  };
+
   function renderQuizWorkshop(content, quiz) {
     const title = typeof quiz.title === 'string' ? quiz.title.trim() : '';
     if (!title || !Array.isArray(quiz.questions) || !quiz.questions.length) {
-      content.textContent = 'Akıllı Çark için setin bir adı ve en az bir geçerli sorusu olmalı.';
+      content.textContent = 'Oyun Atölyesi için setin bir adı ve en az bir geçerli sorusu olmalı.';
       return;
     }
 
@@ -27133,8 +27179,17 @@
 
     content.innerHTML = `
       <form>
+        <fieldset class="quiz-workshop-questions quiz-workshop-games">
+          <legend>Oyun seçin</legend>
+          <div class="quiz-workshop-game-list">
+            ${QUIZ_WORKSHOP_GAMES.map((game, index) => `
+              <label><input type="radio" name="workshopGame" value="${game.id}" ${index === 0 ? 'checked' : ''}>
+                <span>${game.label}</span></label>
+            `).join('')}
+          </div>
+        </fieldset>
         <fieldset class="quiz-workshop-questions">
-          <legend>Akıllı Çark · En fazla ${limit} soru seçin</legend>
+          <legend>En fazla ${limit} soru seçin</legend>
           <div class="quiz-workshop-options">
             ${questions.map(({ prompt }, index) => `
               <label><input type="checkbox" ${index < limit ? 'checked' : ''}>
@@ -27143,10 +27198,10 @@
           </div>
         </fieldset>
         <p class="quiz-workshop-selection" role="status"></p>
-        <button type="submit" class="btn-play-quiz-board">Akıllı Çark'ı Başlat</button>
+        <button type="submit" class="btn-play-quiz-board">Oyunu Başlat</button>
       </form>`;
     const form = content.querySelector('form');
-    const checks = Array.from(form.querySelectorAll('input'));
+    const checks = Array.from(form.querySelectorAll('.quiz-workshop-options input'));
     const submit = form.querySelector('button');
     const status = form.querySelector('[role="status"]');
     function syncSelection() {
@@ -27157,12 +27212,14 @@
     }
     // Seçim kutuları modal arka planının 280 ms global debounce'una takılmasın;
     // farklı kutulara art arda hızlı dokunuşların her biri algılanmalı.
-    form.querySelector('.quiz-workshop-options').addEventListener('click', e => e.stopPropagation());
+    form.querySelectorAll('.quiz-workshop-options, .quiz-workshop-game-list').forEach(area => {
+      area.addEventListener('click', e => e.stopPropagation());
+    });
     form.addEventListener('change', syncSelection);
     form.addEventListener('submit', event => {
       event.preventDefault();
       if (!state.teacherSession?.isLoggedIn) {
-        showToast('Akıllı Çark atölyesi için öğretmen girişi yapın.');
+        showToast('Oyun Atölyesi için öğretmen girişi yapın.');
         return;
       }
       const selected = questions.filter((_, index) => checks[index].checked);
@@ -27171,8 +27228,10 @@
         syncSelection();
         return;
       }
-      if (!window.openMoliWorkshopWheel?.(title, selected)) {
-        showToast('Akıllı Çark açılamadı. Yeniden deneyin.');
+      const game = QUIZ_WORKSHOP_GAMES.find(item => item.id === form.elements.workshopGame.value) || QUIZ_WORKSHOP_GAMES[0];
+      const opener = window[game.opener];
+      if (typeof opener !== 'function' || !opener(title, selected)) {
+        showToast(`${game.label} açılamadı. Yeniden deneyin.`);
         return;
       }
       closeModal(DOM.modalCustomQ);

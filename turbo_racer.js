@@ -869,6 +869,10 @@
   function speakText(text) {
     if (!text || !state.isOpen) return;
     stopVoice();
+    if (state.workshop && window.MoliWorkshopBridge) {
+      window.MoliWorkshopBridge.speak(text);
+      return;
+    }
     if (window.MoliAudioEngine && typeof window.MoliAudioEngine.speak === 'function') {
       const mode = typeof window.MoliAudioEngine.detectModeFromContext === 'function'
         ? window.MoliAudioEngine.detectModeFromContext({ gameType: 'turbo_racer', text })
@@ -977,6 +981,8 @@
   }
 
   function getActiveTopicQuestions(topicId) {
+    // Moli Oyun Atölyesi: öğretmenin özel soruları normal havuzun yerine geçer
+    if (state.workshop) return state.workshop.questions;
     const topic = TURBO_TOPICS[topicId] || TURBO_TOPICS.reading1;
     if (topicId === 'reading1') {
       return buildDynamicReading1Questions();
@@ -986,7 +992,7 @@
 
   function drawNextQuestionFromBag(topicId) {
     const pool = getActiveTopicQuestions(topicId);
-    const bagKey = topicId === 'reading1'
+    const bagKey = state.workshop ? '__workshop' : topicId === 'reading1'
       ? `reading1_${state.activeLetterGroupId}_${state.activeLetterFilter}`
       : topicId;
     let bag = state.bagByTopic[bagKey];
@@ -1068,7 +1074,7 @@
     const q = state.currentQuestion;
 
     panel.innerHTML = `
-      <div class="mtr-topic-badge">${escapeHtml(topic.badge)}</div>
+      <div class="mtr-topic-badge">${escapeHtml(state.workshop ? state.workshop.badge : topic.badge)}</div>
       <div class="mtr-moli-coach-row">
         <img src="assets/mascot/moli.webp" class="mtr-moli-avatar" alt="Pilot Moli" width="73" height="73">
         <div class="mtr-coach-tip">
@@ -1742,7 +1748,34 @@
       ctx.shadowOffsetY = 2;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(text, gx + gw / 2, gy + gateH / 2 + (isMobile ? 7 : 9));
+      if (state.workshop) {
+        // Öğretmen cevapları uzun olabilir: kelime sınırından en fazla 2 satıra böl ve tabelaya sığdır
+        const maxW = Math.max(20, gw - 16);
+        const centerX = gx + gw / 2;
+        const baseY = gy + gateH / 2 + (isMobile ? 7 : 9);
+        const words = text.split(/\s+/).filter(Boolean);
+        if (words.length > 1 && ctx.measureText(text).width > maxW) {
+          let bestIdx = 1;
+          let bestDiff = Infinity;
+          for (let i = 1; i < words.length; i++) {
+            const w1 = ctx.measureText(words.slice(0, i).join(' ')).width;
+            const w2 = ctx.measureText(words.slice(i).join(' ')).width;
+            const diff = Math.abs(w1 - w2);
+            if (diff < bestDiff) { bestDiff = diff; bestIdx = i; }
+          }
+          const line1 = words.slice(0, bestIdx).join(' ');
+          const line2 = words.slice(bestIdx).join(' ');
+          const twoLineFont = Math.min(fontSize, isMobile ? 15 : 21);
+          ctx.font = `900 ${twoLineFont}px "Fredoka", "Nunito", sans-serif`;
+          const lineStep = twoLineFont * 1.15;
+          ctx.fillText(line1, centerX, baseY - lineStep * 0.45, maxW);
+          ctx.fillText(line2, centerX, baseY + lineStep * 0.55, maxW);
+        } else {
+          ctx.fillText(text, centerX, baseY, maxW);
+        }
+      } else {
+        ctx.fillText(text, gx + gw / 2, gy + gateH / 2 + (isMobile ? 7 : 9));
+      }
       ctx.restore();
     }
   }
@@ -2647,6 +2680,12 @@
           z-index: 12;
         }
       }
+      #${MODAL_ID}[data-workshop] .mtr-topics-bar,
+      #${MODAL_ID}[data-workshop] [id$="ReadingSelectorWrap"] { display: none !important; }
+      #${MODAL_ID}[data-workshop] button,
+      #${MODAL_ID}[data-workshop] [class*="question"],
+      #${MODAL_ID}[data-workshop] [class*="target-value"] { overflow-wrap: break-word; }
+      #${MODAL_ID}[data-workshop] .mtr-target-value { font-size: clamp(1.1rem, 1.8vw, 1.65rem); line-height: 1.3; }
     `;
     document.head.appendChild(style);
   }
@@ -2819,6 +2858,7 @@
   }
 
   function openTurboRacer(initialTopicId) {
+    if (initialTopicId !== 'workshop') clearWorkshopMode();
     buildModal();
     state.isOpen = true;
     const modal = document.getElementById(MODAL_ID);
@@ -2841,9 +2881,44 @@
     if (confetti) confetti.remove();
     const modal = document.getElementById(MODAL_ID);
     if (modal) modal.classList.remove('is-open');
+    clearWorkshopMode();
+  }
+
+
+  // ===== MOLİ OYUN ATÖLYESİ (Özel Sınavlarım) =====
+  function clearWorkshopMode() {
+    const modal = document.getElementById(MODAL_ID);
+    if (modal) modal.removeAttribute('data-workshop');
+    if (!state.workshop) return;
+    state.workshop = null;
+    delete state.bagByTopic.__workshop;
+    state.currentQuestion = null;
+    state.activeTopicId = state.workshopPrevTopicId || 'reading1';
+    state.workshopPrevTopicId = null;
+  }
+
+  function openWorkshopGame(title, items) {
+    const bridge = window.MoliWorkshopBridge;
+    const questions = bridge ? bridge.toThreeChoice(items) : [];
+    if (!questions.length) return false;
+    if (!state.workshop) state.workshopPrevTopicId = state.activeTopicId;
+    const cleanTitle = String(title || '').trim();
+    state.workshop = {
+      title: cleanTitle,
+      badge: cleanTitle ? `📝 ${cleanTitle}` : '📝 Özel Sınav',
+      questions
+    };
+    // Düz metin konu dalı: saat/kesir çizimleri ve okuma filtreleri devre dışı kalır
+    state.activeTopicId = 'addsub12';
+    delete state.bagByTopic.__workshop;
+    buildModal();
+    document.getElementById(MODAL_ID).setAttribute('data-workshop', '');
+    openTurboRacer('workshop');
+    return true;
   }
 
   window.openMoliTurboRacer = openTurboRacer;
+  window.openMoliTurboWorkshop = openWorkshopGame;
   window.closeMoliTurboRacer = closeTurboRacer;
 
   function injectAndBindShowcaseCard() {

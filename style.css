@@ -5644,6 +5644,16 @@ input:checked + .slider:before {
   border-radius: 10px;
 }
 
+.quiz-workshop-games {
+  margin-bottom: 10px;
+}
+
+.quiz-workshop-game-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 4px 10px;
+}
+
 .quiz-workshop-options {
   max-height: 14rem;
   overflow-y: auto;
