@@ -446,7 +446,7 @@
 
     state.indexPromise = (async () => {
       try {
-        const res = await fetch(EMA_CONFIG.indexUrl, { cache: 'default' });
+        const res = await fetch(EMA_CONFIG.indexUrl, { cache: 'no-cache' });
         if (res && res.ok) {
           const data = await res.json();
           if (data && Array.isArray(data.anahtarlar)) {
@@ -461,7 +461,7 @@
       }
       // Kesme isareti takma ad tablosu (istege bagli; yoksa sessizce atlanir)
       try {
-        const aliasRes = await fetch(EMA_CONFIG.aliasUrl, { cache: 'default' });
+        const aliasRes = await fetch(EMA_CONFIG.aliasUrl, { cache: 'no-cache' });
         if (aliasRes && aliasRes.ok) {
           const aliasData = await aliasRes.json();
           setAliasMap(aliasData && aliasData.takmaAdlar);

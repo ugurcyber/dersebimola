@@ -841,19 +841,14 @@
     } else {
       const picked = shuffleArray(ENGLISH_PAIRS).slice(0, pairCount);
       picked.forEach((item) => {
-        const artHtml = build3DIllustrationHtml(item);
-        deck.push({
+        const card = {
           pairId: item.id,
           kind: 'art3d',
-          html: artHtml,
-          spoken: item.spoken
-        });
-        deck.push({
-          pairId: item.id,
-          kind: 'art3d',
-          html: artHtml,
-          spoken: item.spoken
-        });
+          html: build3DIllustrationHtml(item),
+          word: item.word,
+          tr: item.tr
+        };
+        deck.push(card, { ...card });
       });
     }
 
