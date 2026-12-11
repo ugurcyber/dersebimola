@@ -27155,6 +27155,9 @@
       submit.disabled = count === 0 || count > limit;
       status.textContent = `${count} / ${limit} soru seçildi`;
     }
+    // Seçim kutuları modal arka planının 280 ms global debounce'una takılmasın;
+    // farklı kutulara art arda hızlı dokunuşların her biri algılanmalı.
+    form.querySelector('.quiz-workshop-options').addEventListener('click', e => e.stopPropagation());
     form.addEventListener('change', syncSelection);
     form.addEventListener('submit', event => {
       event.preventDefault();
