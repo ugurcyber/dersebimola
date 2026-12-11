@@ -16,6 +16,25 @@
   const CONFETTI_CANVAS_ID = 'moli-turbo-confetti-canvas';
   const TARGET_CORRECT = 8;
   const MAX_LIVES = 3;
+  const PACE_KEY = 'moli_turbo_pace_v1';
+  const RACE_PACES = Object.freeze({
+    slow: { label: 'Yavaş', factor: .60 },
+    normal: { label: 'Normal', factor: 1 },
+    fast: { label: 'Hızlı', factor: 1.28 }
+  });
+
+  function isRacePace(value) {
+    return Object.prototype.hasOwnProperty.call(RACE_PACES, value);
+  }
+
+  function readRacePace() {
+    try {
+      const saved = localStorage.getItem(PACE_KEY);
+      return isRacePace(saved) ? saved : null;
+    } catch (_) {
+      return null;
+    }
+  }
 
   // 1. SINIF MEB MAARİF MODELİ 29 HARF TAM ÖĞRETİM SIRASI VE KESİN KÜMÜLATİF FİLTRE
   const MEB_ORDER = ['A','N','E','T','İ','L','O','K','U','R','I','M','Ü','S','Ö','Y','D','Z','Ç','B','G','C','Ş','P','H','V','Ğ','F','J'];
@@ -449,6 +468,7 @@
   const state = {
     isOpen: false,
     activeTopicId: 'reading1',
+    savedPace: readRacePace(),
     activeLetterGroupId: 'g1',
     activeLetterFilter: 'ALL',
     bagByTopic: {},
@@ -1004,6 +1024,25 @@
     }
   }
 
+  function activeRacePace() {
+    return state.savedPace || (state.activeTopicId === 'reading1' ? 'slow' : 'normal');
+  }
+
+  function syncRacePaceButtons(modal = document.getElementById(MODAL_ID)) {
+    if (!modal) return;
+    const active = activeRacePace();
+    modal.querySelectorAll('[data-race-pace]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.racePace === active));
+    });
+  }
+
+  function setRacePace(pace) {
+    if (!isRacePace(pace)) return;
+    state.savedPace = pace;
+    try { localStorage.setItem(PACE_KEY, pace); } catch (_) {}
+    syncRacePaceButtons();
+  }
+
   function updateHudBar() {
     const correctEl = document.getElementById('moliTurboHudCorrect');
     const livesEl = document.getElementById('moliTurboHudLives');
@@ -1201,6 +1240,7 @@
     });
 
     syncLetterGroupsBarUI();
+    syncRacePaceButtons();
     spawnNextGate(true);
 
     state.clockTimer = setInterval(() => {
@@ -1365,10 +1405,16 @@
     // Araba doğru şeritteyken TURBO basılırsa veya doğru kapıdan geçildiyse hızlanır
     const turboMultiplier = isTurboTime ? (isCorrectLane || state.gateEvaluated ? 2.25 : 1.55) : 1;
 
-    // İlkokul seviyesine uygun, çocukların rahatça okuyup karar verebileceği hız
-    const baseGateSpeed = h * 0.21; // ~5 saniyede yukarıdan arabaya ulaşır
-    const gateSpeed = baseGateSpeed * turboMultiplier;
-    const roadSpeed = 195 * turboMultiplier;
+    const pace = activeRacePace();
+    const factor = RACE_PACES[pace].factor;
+    const baseGateSpeed = h * .21;
+    // Yavaş modda turbo görseli kalır ama henüz yanıtlanmamış kapıyı hızlandırmaz.
+    // Geçilmiş kapı, yeni soruyu gereksiz yere bekletmemek için normal hızla çıkabilir.
+    const gateFactor = pace === 'slow'
+      ? (state.gateEvaluated ? Math.max(1, turboMultiplier * factor) : factor)
+      : turboMultiplier * factor;
+    const gateSpeed = baseGateSpeed * gateFactor;
+    const roadSpeed = 195 * factor * turboMultiplier;
 
     state.roadOffset = (state.roadOffset + roadSpeed * dt) % 80;
 
@@ -1393,7 +1439,7 @@
 
     // 8 Doğru tamamlandıysa Damalı Bitiş Çizgisi arabaya doğru gelsin
     if (state.finishLineActive) {
-      state.finishLineY += baseGateSpeed * 1.85 * dt;
+      state.finishLineY += baseGateSpeed * Math.max(.82, factor) * 1.85 * dt;
       if (state.finishLineY >= carBaseY - 25) {
         onFinishLineCrossed();
       }
@@ -2061,6 +2107,40 @@
         box-shadow: 0 8px 20px rgba(15, 23, 42, 0.28);
       }
 
+      #${MODAL_ID} .mtr-pace-controls {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        min-width: 0;
+        padding: 3px 5px 3px 9px;
+        border: 1px solid #64748B;
+        background: #172743;
+        border-radius: 14px;
+        color: #F8FAFC;
+        font: 700 .92rem 'Fredoka', 'Nunito', sans-serif;
+      }
+      #${MODAL_ID} .mtr-pace-btn {
+        min-width: 52px;
+        min-height: 38px;
+        padding: 3px 8px;
+        border: 2px solid transparent;
+        border-radius: 9px;
+        color: #F1F5F9;
+        background: #354561;
+        font: inherit;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      #${MODAL_ID} .mtr-pace-btn[aria-pressed="true"] {
+        border-color: #FFF2B1;
+        background: #FDE68A;
+        color: #40240B;
+      }
+      #${MODAL_ID} .mtr-pace-btn:focus-visible {
+        outline: 2px solid #7DD3FC;
+        outline-offset: 1px;
+      }
+
       /* Ana Sahne: %30 Büyütülmüş Sol Hedef Kutu + Orta/Sağ 3 Şeritli Otoban */
       #${MODAL_ID} .mtr-main-stage {
         flex: 1;
@@ -2460,8 +2540,16 @@
         #${MODAL_ID} .mtr-hud-bar {
           margin: 3px auto 0;
           padding: 0 8px;
-          gap: 6px;
-          flex-wrap: nowrap;
+          gap: 5px;
+          flex-wrap: wrap;
+        }
+        #${MODAL_ID} .mtr-pace-controls {
+          font-size: .78rem;
+          padding: 2px 4px 2px 7px;
+        }
+        #${MODAL_ID} .mtr-pace-btn {
+          min-height: 34px;
+          min-width: 47px;
         }
         #${MODAL_ID} .mtr-hud-pill {
           padding: 3px 9px;
@@ -2622,6 +2710,12 @@
         <div class="mtr-hud-pill" id="moliTurboHudCorrect">✅ Doğru: <strong>0 / 8</strong></div>
         <div class="mtr-hud-pill" id="moliTurboHudLives">❤️❤️❤️ <span>(3 Can)</span></div>
         <div class="mtr-hud-pill" id="moliTurboHudTime">⏱️ Süre: <strong>00:00</strong></div>
+        <div class="mtr-pace-controls" role="group" aria-label="Yarış hızı">
+          <span aria-hidden="true">Hız:</span>
+          ${Object.entries(RACE_PACES).map(([id, pace]) =>
+            `<button class="mtr-pace-btn" type="button" data-race-pace="${id}" aria-pressed="false">${pace.label}</button>`
+          ).join('')}
+        </div>
       </div>
 
       <!-- Ana Sahne: Sol Hedef Kutu + Orta 3 Şeritli Otoban -->
@@ -2649,6 +2743,10 @@
     document.body.appendChild(modal);
 
     document.getElementById('moliTurboCloseBtn').addEventListener('click', closeTurboRacer);
+
+    modal.querySelectorAll('[data-race-pace]').forEach((btn) => {
+      btn.addEventListener('click', () => setRacePace(btn.dataset.racePace));
+    });
 
     modal.querySelectorAll('.mtr-topic-tab').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -2706,6 +2804,7 @@
         return;
       }
       if (state.gameOverType) return;
+      if (e.key === ' ' && e.target instanceof Element && e.target.matches('[data-race-pace]')) return;
 
       if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
         e.preventDefault();
