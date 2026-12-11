@@ -27035,7 +27035,9 @@
 
   function renderSavedQuizzesList() {
     if (!DOM.savedQuizzesList) return;
-    const count = state.customQuizzes.length;
+    const quizzes = state.customQuizzes.filter(quiz => quiz && typeof quiz === 'object');
+    const canUseWorkshop = state.teacherSession?.isLoggedIn;
+    const count = quizzes.length;
     if (DOM.savedQuizzesCountBadge) {
       DOM.savedQuizzesCountBadge.textContent = `${count} Sınav`;
     }
@@ -27051,14 +27053,14 @@
       return;
     }
 
-    DOM.savedQuizzesList.innerHTML = state.customQuizzes.map(quiz => `
-      <div class="saved-quiz-card" data-quiz-id="${quiz.id}">
+    DOM.savedQuizzesList.innerHTML = quizzes.map((quiz, index) => `
+      <div class="saved-quiz-card" data-quiz-id="${escapeHtml(quiz.id)}">
         <div class="quiz-card-header">
           <div class="quiz-card-title-group">
             <span class="quiz-card-icon">📝</span>
             <h4 class="quiz-card-title">${escapeHtml(quiz.title)}</h4>
           </div>
-          <span class="quiz-card-count-badge">${quiz.questions ? quiz.questions.length : 0} Soru</span>
+          <span class="quiz-card-count-badge">${Array.isArray(quiz.questions) ? quiz.questions.length : 0} Soru</span>
         </div>
         <div class="quiz-card-meta">
           <span>📅 ${escapeHtml(quiz.createdAt || 'Bugün')}</span>
@@ -27066,15 +27068,27 @@
           <span>Akıllı Tahta Düellosu</span>
         </div>
         <div class="quiz-card-actions">
-          <button type="button" class="btn-play-quiz-board" data-play-quiz-id="${quiz.id}" title="Bu sınavı akıllı tahtada hemen oynat">
+          <button type="button" class="btn-play-quiz-board" data-play-quiz-id="${escapeHtml(quiz.id)}" title="Bu sınavı akıllı tahtada hemen oynat">
             <span>🚀 Tahtada Oynat</span>
           </button>
-          <button type="button" class="btn-del-quiz" data-del-quiz-id="${quiz.id}" title="Bu sınavı kalıcı olarak sil">
+          <button type="button" class="btn-del-quiz" data-del-quiz-id="${escapeHtml(quiz.id)}" title="Bu sınavı kalıcı olarak sil">
             <span>🗑️ Sil</span>
           </button>
         </div>
+        ${canUseWorkshop ? `<details class="quiz-workshop" data-quiz-workshop="${index}">
+          <summary>Oyun Olarak Oyna</summary>
+          <div class="quiz-workshop-content"></div>
+        </details>` : ''}
       </div>
     `).join('');
+
+    DOM.savedQuizzesList.querySelectorAll('[data-quiz-workshop]').forEach(details => {
+      const quiz = quizzes[Number(details.dataset.quizWorkshop)];
+      details.addEventListener('toggle', () => {
+        const content = details.querySelector('.quiz-workshop-content');
+        if (details.open && !content.hasChildNodes()) renderQuizWorkshop(content, quiz);
+      });
+    });
 
     // "🚀 Tahtada Oynat" Dinleyicileri
     DOM.savedQuizzesList.querySelectorAll('[data-play-quiz-id]').forEach(btn => {
@@ -27091,6 +27105,76 @@
         deleteCustomQuiz(quizId);
       });
     });
+  }
+
+  function renderQuizWorkshop(content, quiz) {
+    const title = typeof quiz.title === 'string' ? quiz.title.trim() : '';
+    if (!title || !Array.isArray(quiz.questions) || !quiz.questions.length) {
+      content.textContent = 'Akıllı Çark için setin bir adı ve en az bir geçerli sorusu olmalı.';
+      return;
+    }
+
+    const limit = 12;
+    const letters = ['A', 'B', 'C', 'D'];
+    const plainText = value => typeof value === 'string' ? value.trim() : '';
+    const questions = [];
+    for (const [index, entry] of quiz.questions.entries()) {
+      const prompt = plainText(entry?.question);
+      const options = letters.map(letter => plainText(entry?.options?.[letter]));
+      const answerIndex = letters.indexOf(entry?.correctOption);
+      const uniqueOptions = new Set(options.map(option => option.replace(/\s+/g, ' ').normalize('NFC').toLocaleLowerCase('tr-TR')));
+      if (!prompt || options.includes('') || uniqueOptions.size !== letters.length || answerIndex < 0 ||
+          (entry.correctText != null && plainText(entry.correctText) !== options[answerIndex])) {
+        content.textContent = `${index + 1}. soru eksik veya hatalı. Soru metnini, dört farklı şıkkı ve doğru cevabı kontrol edin.`;
+        return;
+      }
+      questions.push({ prompt, options, answer: options[answerIndex] });
+    }
+
+    content.innerHTML = `
+      <form>
+        <fieldset class="quiz-workshop-questions">
+          <legend>Akıllı Çark · En fazla ${limit} soru seçin</legend>
+          <div class="quiz-workshop-options">
+            ${questions.map(({ prompt }, index) => `
+              <label><input type="checkbox" ${index < limit ? 'checked' : ''}>
+                <span>${index + 1}. ${escapeHtml(prompt)}</span></label>
+            `).join('')}
+          </div>
+        </fieldset>
+        <p class="quiz-workshop-selection" role="status"></p>
+        <button type="submit" class="btn-play-quiz-board">Akıllı Çark'ı Başlat</button>
+      </form>`;
+    const form = content.querySelector('form');
+    const checks = Array.from(form.querySelectorAll('input'));
+    const submit = form.querySelector('button');
+    const status = form.querySelector('[role="status"]');
+    function syncSelection() {
+      const count = checks.filter(input => input.checked).length;
+      checks.forEach(input => { input.disabled = count >= limit && !input.checked; });
+      submit.disabled = count === 0 || count > limit;
+      status.textContent = `${count} / ${limit} soru seçildi`;
+    }
+    form.addEventListener('change', syncSelection);
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      if (!state.teacherSession?.isLoggedIn) {
+        showToast('Akıllı Çark atölyesi için öğretmen girişi yapın.');
+        return;
+      }
+      const selected = questions.filter((_, index) => checks[index].checked);
+      if (!selected.length || selected.length > limit) {
+        showToast(`1–${limit} soru seçin.`);
+        syncSelection();
+        return;
+      }
+      if (!window.openMoliWorkshopWheel?.(title, selected)) {
+        showToast('Akıllı Çark açılamadı. Yeniden deneyin.');
+        return;
+      }
+      closeModal(DOM.modalCustomQ);
+    });
+    syncSelection();
   }
 
   function startCustomQuiz(quizId) {

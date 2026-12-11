@@ -5624,6 +5624,53 @@ input:checked + .slider:before {
   margin-top: 2px;
 }
 
+.quiz-workshop summary {
+  color: #0f766e;
+  cursor: pointer;
+  font-weight: 800;
+  padding: 8px 0;
+}
+
+.quiz-workshop-content,
+.quiz-workshop-questions {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.quiz-workshop-questions {
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+}
+
+.quiz-workshop-options {
+  max-height: 14rem;
+  overflow-y: auto;
+}
+
+.quiz-workshop-questions label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 36px;
+}
+
+.quiz-workshop-questions input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.quiz-workshop-selection {
+  margin: 8px 0;
+}
+
+.quiz-workshop button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
 .btn-play-quiz-board {
   flex: 1;
   background: linear-gradient(135deg, #ff6b00 0%, #ea580c 100%);

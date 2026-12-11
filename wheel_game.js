@@ -532,6 +532,7 @@
   // OYUN DURUMU (STATE)
   const wheelState = {
     activeTopicId: 'reading1',
+    workshop: null,
     activeLetterGroupId: 'g1',
     activeLetterFilter: 'ALL', // 'ALL' veya seçilen harf ('A', 'N', 'E' vb.)
     slices: [],               // Aktif çarktaki dilimler (başlangıçta 12 dilim)
@@ -950,8 +951,12 @@
     return out;
   }
 
+  function getWheelTopic(topicId) {
+    return topicId === 'workshop' ? wheelState.workshop : WHEEL_TOPICS[topicId];
+  }
+
   function getActiveTopicPool(topicId) {
-    const topic = WHEEL_TOPICS[topicId] || WHEEL_TOPICS.reading1;
+    const topic = getWheelTopic(topicId) || WHEEL_TOPICS.reading1;
     if (topicId === 'reading1') {
       const grp = wheelState.activeLetterGroupId || 'g1';
       const letter = wheelState.activeLetterFilter || 'ALL';
@@ -1319,8 +1324,9 @@
     const container = document.getElementById('moliWheelResultCard');
     if (!container) return;
 
-    const topic = WHEEL_TOPICS[wheelState.activeTopicId] || WHEEL_TOPICS.reading1;
+    const topic = getWheelTopic(wheelState.activeTopicId) || WHEEL_TOPICS.reading1;
     const item = wheelState.selectedItem;
+    const isWorkshop = wheelState.activeTopicId === 'workshop';
     const pal = wheelState.selectedSliceColor || SLICE_PALETTE[3];
 
     if (!item) {
@@ -1346,7 +1352,13 @@
       : '';
 
     let pickedDisplayInnerHtml = `<div class="mwg-picked-value">${formatWordWithHighlightHtml(item.label, wheelState.activeLetterFilter)}</div>`;
-    if (wheelState.activeTopicId === 'clock23') {
+    if (isWorkshop) {
+      pickedDisplayInnerHtml = `
+        <div class="mwg-workshop-label">${escapeHtml(item.label)}</div>
+        <ol class="mwg-workshop-options" type="A">
+          ${item.options.map(option => `<li>${escapeHtml(option)}</li>`).join('')}
+        </ol>`;
+    } else if (wheelState.activeTopicId === 'clock23') {
       pickedDisplayInnerHtml = `
         <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
           ${buildAnalogClockSvg(item.label, 155)}
@@ -1383,7 +1395,7 @@
           </span>
         </div>
 
-        <p class="mwg-prompt-text">${escapeHtml(topic.prompt)}</p>
+        <p class="mwg-prompt-text">${escapeHtml(isWorkshop ? item.prompt : topic.prompt)}</p>
 
         <!-- BÜYÜTÜLMÜŞ SONUÇ DİLİM KUTUSU (Analog Saat / Kesir Pastası / Kelime) -->
         <div class="mwg-picked-display" style="background:${pal.bg}; border-color:${pal.accent}; color:${pal.text};">
@@ -1422,6 +1434,16 @@
     const listenBtn = document.getElementById('moliWheelListenBtn');
     if (listenBtn) {
       listenBtn.addEventListener('click', () => {
+        if (isWorkshop) {
+          const engine = window.MoliAudioEngine;
+          const mode = engine?.detectModeFromContext({ text: item.prompt }) || 'tr';
+          const choices = item.options.map((option, index) => `${'ABCD'[index]} şıkkı: ${option}.`);
+          const text = wheelState.answerRevealed
+            ? `${item.prompt} Doğru cevap: ${item.answer}.`
+            : [item.prompt, ...choices].join(' ');
+          engine?.speakPersonal(text, { mode });
+          return;
+        }
         const textToRead = wheelState.answerRevealed
           ? `${item.spoken} Cevap: ${item.answer}`
           : item.spoken;
@@ -1537,7 +1559,7 @@
   }
 
   function switchTopic(topicId) {
-    if (!WHEEL_TOPICS[topicId]) return;
+    if (!getWheelTopic(topicId)) return;
     if (wheelState.isSpinning) {
       wheelState.isSpinning = false;
       if (wheelState.animFrameId) cancelAnimationFrame(wheelState.animFrameId);
@@ -1548,6 +1570,8 @@
     wheelState.selectedItem = null;
     wheelState.answerRevealed = false;
     wheelState.rotation = 0;
+
+    document.getElementById(MODAL_ID).toggleAttribute('data-workshop', topicId === 'workshop');
 
     document.querySelectorAll(`#${MODAL_ID} .mwg-topic-tab`).forEach((btn) => {
       const active = btn.getAttribute('data-topic-id') === topicId;
@@ -2015,6 +2039,24 @@
         color: #334155;
       }
 
+      #${MODAL_ID}[data-workshop] .mwg-topics-bar {
+        display: none;
+      }
+      #${MODAL_ID}[data-workshop] .mwg-result-card {
+        overflow-wrap: anywhere;
+      }
+      #${MODAL_ID} .mwg-workshop-label {
+        font-weight: 800;
+      }
+      #${MODAL_ID} .mwg-workshop-options {
+        margin: 8px 0 0;
+        padding-inline-start: 1.6rem;
+        text-align: start;
+      }
+      #${MODAL_ID} .mwg-workshop-options li + li {
+        margin-top: 5px;
+      }
+
       #${MODAL_ID} .mwg-picked-display {
         border: 3.5px solid;
         border-radius: 18px;
@@ -2294,13 +2336,31 @@
 
   function openWheelGame(initialTopicId) {
     buildModal();
-    if (initialTopicId && WHEEL_TOPICS[initialTopicId]) {
+    if (initialTopicId && getWheelTopic(initialTopicId)) {
       switchTopic(initialTopicId);
     } else {
       drawWheelCanvas();
     }
     const modal = document.getElementById(MODAL_ID);
     if (modal) modal.classList.add('is-open');
+  }
+
+  function openWorkshopWheel(title, questions) {
+    if (!Array.isArray(questions) || questions.length < 1 || questions.length > 12) return false;
+    const previousTopicId = wheelState.workshop?.previousTopicId || wheelState.activeTopicId;
+    wheelState.workshop = {
+      badge: title,
+      previousTopicId,
+      items: questions.map(({ prompt, options, answer }, index) => ({
+        label: `S${index + 1}`,
+        prompt,
+        options: [...options],
+        answer
+      }))
+    };
+    openWheelGame('workshop');
+    document.getElementById('moliWheelSpinBtn').focus();
+    return true;
   }
 
   function closeWheelGame() {
@@ -2320,10 +2380,16 @@
 
     const modal = document.getElementById(MODAL_ID);
     if (modal) modal.classList.remove('is-open');
+    if (wheelState.workshop) {
+      const { previousTopicId } = wheelState.workshop;
+      wheelState.workshop = null;
+      switchTopic(previousTopicId);
+    }
   }
 
   // Global Erişim Fonksiyonları
   window.openMoliSmartWheel = openWheelGame;
+  window.openMoliWorkshopWheel = openWorkshopWheel;
   window.closeMoliSmartWheel = closeWheelGame;
 
   // Popüler Oyunlar vitrinindeki kartı ve varsa dinamik tetikleyicileri bağla
