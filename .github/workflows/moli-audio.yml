@@ -1,0 +1,22 @@
+name: Moli ses regresyonu
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  audio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Ses regresyonları
+        run: node --test tests/moli-audio.test.cjs
+      - name: Eksik Türkçe MP3 taraması
+        run: node tools/ses-uretimi/extract_platform_missing.js --check

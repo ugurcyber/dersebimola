@@ -15,6 +15,10 @@ const engine = require(path.join(WT, 'moli-audio-engine.js'));
 
 const indexData = JSON.parse(fs.readFileSync(path.join(WT, 'sesler/index.json'), 'utf8'));
 const existingKeys = new Set(indexData.anahtarlar || []);
+const checkOnly = process.argv.includes('--check');
+const aliases = checkOnly
+  ? JSON.parse(fs.readFileSync(path.join(WT, 'sesler/kesme-takma-adlari.json'), 'utf8')).takmaAdlar
+  : {};
 
 function stripEmojiHtml(s) {
   let out = String(s == null ? '' : s).normalize('NFC');
@@ -37,7 +41,10 @@ function hasExistingMp3(rawStr, normalizedStr) {
     clean && !/[.!?]$/.test(clean) ? clean + '.' : '',
     normalizedStr
   ].filter(Boolean);
-  return candidates.some((c) => existingKeys.has(engine.speechKey(c)));
+  return candidates.some((candidate) => {
+    const key = engine.speechKey(candidate);
+    return existingKeys.has(key) || existingKeys.has(aliases[key]);
+  });
 }
 
 function decodeJsEscape(s) {
@@ -185,12 +192,16 @@ const header = [
   `# Toplam yeni benzersiz cumle: ${outputLines.length}`,
   ''
 ];
-fs.writeFileSync(outPath, header.concat(outputLines).join('\n') + '\n', 'utf8');
+if (!checkOnly) {
+  fs.writeFileSync(outPath, header.concat(outputLines).join('\n') + '\n', 'utf8');
+}
 
 console.log(JSON.stringify({
   rawCollected: rawCollected.size,
   skippedExisting,
   skippedEnglish,
   toGenerate: outputLines.length,
-  outPath
+  ...(checkOnly ? { missing: outputLines } : { outPath })
 }, null, 2));
+
+if (checkOnly && outputLines.length) process.exitCode = 1;
