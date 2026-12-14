@@ -66,6 +66,7 @@
     noRepeat: true,
     isDrawing: false,
     selectedStudent: null,
+    pickerResultName: null,
     drawTimer: null,
     ocrLoading: false,
     tesseractPromise: null,
@@ -294,33 +295,36 @@
     requestAnimationFrame(tick);
   }
 
-  function speakWithMoli(text, isPersonal = false) {
+  // Kura sonuçları kişisel: anons arşivine bakma, tekrar hafızasına yazma.
+  async function speakDrawResult(names, { feedback, replay = false } = {}) {
+    const text = (Array.isArray(names) ? names : [names]).filter(Boolean).join(' ve ');
     if (!text) return;
-    if (window.MoliAudioEngine) {
-      if (isPersonal && typeof window.MoliAudioEngine.speakPersonal === 'function') {
-        window.MoliAudioEngine.speakPersonal(text, { mode: 'tr' });
-        return;
-      }
-      if (typeof window.MoliAudioEngine.speakDynamic === 'function') {
-        window.MoliAudioEngine.speakDynamic(text, { mode: 'tr' });
-        return;
-      }
-    }
-    if (window.MoliVoiceEngine && typeof window.MoliVoiceEngine.speak === 'function') {
-      try {
-        window.MoliVoiceEngine.speak(text);
-      } catch (e) {}
+    const engine = window.MoliAudioEngine;
+    if (!engine || typeof engine.speakPersonal !== 'function') return;
+    if (replay) feedback?.('');
+    const result = await engine.speakPersonal(text, { mode: 'tr' });
+    switch (result?.source) {
+      case 'skipped-no-voice':
+      case 'skipped-no-tts':
+        feedback?.('Bu tarayıcıda Türkçe okuma sesi yok. İsim ekranda görünüyor.');
+        break;
+      case 'device-tts-error':
+        feedback?.('İsim okunamadı. Tarayıcının Türkçe ses ayarını kontrol et.');
+        break;
+      case 'skipped-muted':
+        if (replay) feedback?.('Ses kapalı. Önce mevcut ses ayarını aç.');
+        break;
     }
   }
 
-  function speakStudentName(studentName) {
-    if (!studentName) return;
-    if (window.MoliAudioEngine && typeof window.MoliAudioEngine.speak === 'function' && typeof window.MoliAudioEngine.enqueue === 'function') {
-      window.MoliAudioEngine.speak('Şanslı öğrencimiz!', { mode: 'tr', policy: 'static', recordForRepeat: false });
-      window.MoliAudioEngine.enqueue(studentName, { mode: 'tr', policy: 'personal', recordForRepeat: false });
-      return;
-    }
-    speakWithMoli(studentName, true);
+  function playPickerResult(replay = false) {
+    const name = state.pickerResultName;
+    const feedback = document.getElementById('moliPickerVoiceStatus');
+    return speakDrawResult(name, { replay, feedback(message) {
+      if (feedback && state.isOpen && !state.isDrawing && state.pickerResultName === name) {
+        feedback.textContent = message;
+      }
+    } });
   }
 
   // OCR veya elle girilen satırları temizle (okul numaralarını, sıra rakamlarını, sembolleri ayıkla, Türkçe karakterleri koru)
@@ -900,6 +904,7 @@
     if (state.isDrawing) return;
     state.drawnSet.clear();
     state.selectedStudent = null;
+    state.pickerResultName = null;
     persistDrawnState();
     updatePickerStatusUI();
 
@@ -908,6 +913,10 @@
     const cardEl = document.getElementById('moliPickerStageCard');
     if (cardEl) cardEl.classList.remove('is-winner', 'is-rolling');
     if (displayEl) displayEl.textContent = '🎲 Kura Hazır!';
+    const voiceStatus = document.getElementById('moliPickerVoiceStatus');
+    if (voiceStatus) voiceStatus.textContent = '';
+    const replayBtn = document.getElementById('moliPickerReadNameBtn');
+    if (replayBtn) replayBtn.hidden = true;
     if (subEl) subEl.textContent = 'Tur sıfırlandı — tüm öğrenciler yeniden kuraya dahil edildi.';
   }
 
@@ -969,6 +978,8 @@
     if (state.students.length === 0) return;
 
     state.isBarRolling = true;
+    const voiceStatus = document.getElementById('moliFloatingVoiceStatus');
+    if (voiceStatus) voiceStatus.textContent = '';
     state.floatingMode = count === 2 ? 'duel' : 'single';
     const area = document.getElementById('moliFloatingContestantsArea');
 
@@ -1014,11 +1025,12 @@
         renderFloatingContestantsArea();
         playQuickScoreSound(10);
 
-        if (winners.length === 1) {
-          speakWithMoli(`Yarışan öğrencimiz: ${winners[0]}!`);
-        } else if (winners.length >= 2) {
-          speakWithMoli(`Düello başlıyor! ${winners[0]} ve ${winners[1]}!`);
-        }
+        speakDrawResult(winners, { feedback(message) {
+          const hint = document.getElementById('moliFloatingVoiceStatus');
+          if (hint && !state.isBarRolling && state.activeContestants === winners) {
+            hint.textContent = message;
+          }
+        } });
       }
     }
 
@@ -1127,6 +1139,7 @@
           </div>
 
           <div class="mfp-contestants-area" id="moliFloatingContestantsArea" aria-live="polite"></div>
+        <div class="mfp-empty-hint" id="moliFloatingVoiceStatus" role="status"></div>
 
           <div class="mfp-right-actions">
             <button class="mfp-action-btn is-league" id="moliFloatOpenLeagueBtn" type="button" title="Tam Ekran Sınıf Ligi ve Liste Yönetimi">
@@ -1190,12 +1203,17 @@
     }
 
     state.isDrawing = true;
+    state.pickerResultName = null;
     const drawBtn = document.getElementById('moliPickerDrawBtn');
     const displayEl = document.getElementById('moliPickerStageName');
     const subEl = document.getElementById('moliPickerStageSub');
     const cardEl = document.getElementById('moliPickerStageCard');
     const quickScoreRow = document.getElementById('moliPickerStageQuickScore');
 
+    const replayBtn = document.getElementById('moliPickerReadNameBtn');
+    const voiceStatus = document.getElementById('moliPickerVoiceStatus');
+    if (replayBtn) replayBtn.hidden = true;
+    if (voiceStatus) voiceStatus.textContent = '';
     if (quickScoreRow) quickScoreRow.style.display = 'none';
     if (drawBtn) {
       drawBtn.disabled = true;
@@ -1244,6 +1262,7 @@
       } else {
         state.isDrawing = false;
         state.selectedStudent = winnerName;
+        state.pickerResultName = winnerName;
         state.activeContestants = [winnerName];
         if (state.noRepeat) {
           state.drawnSet.add(winnerName);
@@ -1272,7 +1291,8 @@
         renderFloatingContestantsArea();
         playWinnerApplauseAndFanfare();
         launchPickerConfetti();
-        speakStudentName(winnerName);
+        if (replayBtn) replayBtn.hidden = false;
+        playPickerResult();
       }
     }
 
@@ -2552,6 +2572,9 @@
         font-weight: 800;
         color: #475569;
       }
+      #moliFloatingVoiceStatus:empty,
+      #${MODAL_ID} #moliPickerVoiceStatus:empty { display: none; }
+      #${MODAL_ID} #moliPickerReadNameBtn { min-height: 44px; padding-inline: 14px; }
       #${MODAL_ID} .msp-stage-quick-score {
         display: none;
         align-items: center;
@@ -3098,6 +3121,8 @@
             <div class="msp-stage-sub" id="moliPickerStageSub">
               Aşağıdaki <strong>"🎲 KURA ÇEK"</strong> butonuna dokunarak şanslı öğrenciyi belirleyin!
             </div>
+            <button class="msp-mini-pts-btn" id="moliPickerReadNameBtn" type="button" hidden>🔊 İsmi Oku</button>
+            <div class="msp-stage-sub" id="moliPickerVoiceStatus" role="status"></div>
             <div class="msp-stage-quick-score" id="moliPickerStageQuickScore">
               <button class="msp-mini-pts-btn" type="button" id="moliStageAdd5Btn">+5 Puan Ver</button>
               <button class="msp-mini-pts-btn is-ten" type="button" id="moliStageAdd10Btn">+10 Puan Ver</button>
@@ -3249,6 +3274,8 @@
       resetBtn.addEventListener('click', resetRound);
     }
 
+    const readNameBtn = document.getElementById('moliPickerReadNameBtn');
+    readNameBtn?.addEventListener('click', () => playPickerResult(true));
     const drawBtn = document.getElementById('moliPickerDrawBtn');
     if (drawBtn) {
       drawBtn.addEventListener('click', startStudentDraw);
@@ -3340,6 +3367,7 @@
     toolsList.insertBefore(btn, toolsList.firstChild);
   }
 
+  window.moliSpeakDrawResult = speakDrawResult;
   window.openMoliStudentPicker = openStudentPicker;
   window.closeMoliStudentPicker = closeStudentPicker;
   window.toggleMoliFloatingKuraBar = toggleFloatingBar;

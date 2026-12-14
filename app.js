@@ -14915,15 +14915,7 @@
           updateTtPickerCountsUI();
           playApplauseAndCheer();
           if (typeof launchConfetti === 'function') launchConfetti();
-          if (!state.isMuted && state.soundEnabled) {
-            if (window.MoliAudioEngine && typeof window.MoliAudioEngine.speakPersonal === 'function') {
-              window.MoliAudioEngine.speak('Şanslı öğrencimiz!', { mode: 'tr', policy: 'static', recordForRepeat: false });
-              window.MoliAudioEngine.enqueue(winnerName, { mode: 'tr', policy: 'personal', recordForRepeat: false });
-              window.MoliAudioEngine.enqueue('Alkışlarla tahtaya bekliyoruz!', { mode: 'tr', policy: 'static', recordForRepeat: false });
-            } else {
-              audio.speakTurkishText(`Şanslı öğrencimiz: ${winnerName}! Alkışlarla tahtaya bekliyoruz!`);
-            }
-          }
+          window.moliSpeakDrawResult?.(winnerName, { feedback: showDrawVoiceFeedback });
         }
       }, 75);
     }
@@ -26722,9 +26714,7 @@
           const cheerText = singleCheers[Math.floor(Math.random() * singleCheers.length)];
           if (DOM.pickerMoliBubble) DOM.pickerMoliBubble.textContent = cheerText;
           changeMoliExpression('victory');
-          if (state.soundEnabled) {
-            audio.speakTurkishText(cheerText);
-          }
+          window.moliSpeakDrawResult?.(winner, { feedback: showDrawVoiceFeedback });
 
           // Anti-Repeat havuzuna otomatik ekle
           if (state.excludeTodaySelected && !state.todaySelectedStudents.includes(winner)) {
@@ -26757,9 +26747,7 @@
           const duelCheer = `${w1} ve ${w2}, sahne sizin!`;
           if (DOM.pickerMoliBubble) DOM.pickerMoliBubble.textContent = duelCheer;
           changeMoliExpression('victory');
-          if (state.soundEnabled) {
-            audio.speakTurkishText(duelCheer);
-          }
+          window.moliSpeakDrawResult?.([w1, w2], { feedback: showDrawVoiceFeedback });
 
           if (state.excludeTodaySelected) {
             if (!state.todaySelectedStudents.includes(w1)) state.todaySelectedStudents.push(w1);
@@ -26779,11 +26767,15 @@
     step();
   }
 
+  function showDrawVoiceFeedback(message) {
+    if (message) showToast(message);
+  }
+
   function speakCurrentWinnerName() {
     if (!state.lastPickedStudent) return;
     const cheer = `Sahne senin, ${state.lastPickedStudent}!`;
     if (DOM.pickerMoliBubble) DOM.pickerMoliBubble.textContent = cheer;
-    audio.speakTurkishText(cheer);
+    window.moliSpeakDrawResult?.(state.lastPickedStudent, { replay: true, feedback: showDrawVoiceFeedback });
   }
 
   function addCurrentWinnerToToday() {
