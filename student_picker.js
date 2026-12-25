@@ -297,24 +297,179 @@
     requestAnimationFrame(tick);
   }
 
+  // Kura için çevrimdışı Türkçe yedek ses. İsimler sadece bu cihazdaki Worker'a gider.
+  // Unmodified meSpeak-core 2.0.7, GPL-3.0; see moli-kura-tr-license.txt.
+  let kuraVoiceWorker = null;
+  let kuraVoiceReady = null;
+  let kuraVoiceContext = null;
+  let kuraVoiceSequence = 0;
+  let kuraVoiceActive = null;
+  let kuraSpeakSequence = 0;
+
+  function loadKuraTurkishVoice() {
+    if (kuraVoiceReady) return kuraVoiceReady;
+    kuraVoiceReady = new Promise((resolve, reject) => {
+      let worker;
+      let timer;
+      const fail = () => {
+        clearTimeout(timer);
+        worker?.terminate();
+        kuraVoiceWorker = null;
+        reject(new Error('Kura Türkçe sesi yüklenemedi'));
+      };
+      try {
+        worker = new Worker('moli-kura-tr-worker.js?v=1');
+        kuraVoiceWorker = worker;
+        timer = setTimeout(fail, 12000);
+        worker.onerror = fail;
+        worker.onmessage = ({ data }) => {
+          if (data.rsp === 'ready') {
+            worker.postMessage({ job: 'loadVoice', jobId: 'tr', args: ['moli-kura-tr.json?v=1'] });
+          } else if (data.rsp === 'voiceLoaded') {
+            if (!data.success) { fail(); return; }
+            clearTimeout(timer);
+            worker.onmessage = null;
+            worker.onerror = null;
+            resolve(worker);
+          }
+        };
+      } catch (e) { fail(); }
+    }).catch(error => { kuraVoiceReady = null; throw error; });
+    return kuraVoiceReady;
+  }
+
+  function prepareKuraSpeech() {
+    const engine = window.MoliAudioEngine;
+    if (!engine?.isChannelAudible?.('speech')) return;
+    // Preload voice list and unlock only the fallback audio context on the actual tap.
+    try { window.speechSynthesis?.getVoices(); } catch (e) {}
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx && !kuraVoiceContext) kuraVoiceContext = new AudioCtx();
+      if (kuraVoiceContext?.state === 'suspended') kuraVoiceContext.resume().catch(() => {});
+    } catch (e) {}
+    if (!engine.selectDeviceVoice?.('tr-TR')) loadKuraTurkishVoice().catch(() => {});
+  }
+
+  function stopKuraBackup() {
+    if (kuraVoiceActive) kuraVoiceActive.stop();
+  }
+
+  async function playKuraTurkishBackup(text, requestId) {
+    const engine = window.MoliAudioEngine;
+    if (!engine?.isChannelAudible?.('speech')) return 'muted';
+    const ctx = kuraVoiceContext;
+    if (!ctx) return 'failed';
+    stopKuraBackup();
+    const id = 'kura-local-' + (++kuraVoiceSequence);
+    let stopped = false;
+    let source = null;
+    let gain = null;
+    let finishPlayback;
+    const handle = {
+      id,
+      stop() {
+        if (stopped) return;
+        stopped = true;
+        try { source?.stop(); } catch (e) {}
+        try { source?.disconnect(); gain?.disconnect(); } catch (e) {}
+        if (kuraVoiceActive === handle) kuraVoiceActive = null;
+        engine.releaseExternalSpeech?.(id);
+        finishPlayback?.('interrupted');
+      },
+      syncVolume() {
+        if (!engine.isChannelAudible('speech')) { handle.stop(); return; }
+        if (gain) gain.gain.value = engine.getEffectiveVolume('speech', 0.85);
+      }
+    };
+    engine.claimExternalSpeech?.(handle);
+    kuraVoiceActive = handle;
+    try {
+      const worker = await loadKuraTurkishVoice();
+      if (stopped || requestId !== kuraSpeakSequence) return 'interrupted';
+      const wav = await new Promise((resolve, reject) => {
+        const jobId = id;
+        const cleanup = () => {
+          clearTimeout(timer);
+          worker.removeEventListener('message', onMessage);
+          worker.removeEventListener('error', onError);
+        };
+        const onError = () => { cleanup(); reject(new Error('Türkçe yedek ses hatası')); };
+        const onMessage = ({ data }) => {
+          if (data.rsp !== 'wav' || data.jobId !== jobId) return;
+          cleanup(); resolve(data.audiodata);
+        };
+        const timer = setTimeout(onError, 8000);
+        worker.addEventListener('message', onMessage);
+        worker.addEventListener('error', onError);
+        const phrase = text.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 200);
+        worker.postMessage({job:'speak',jobId,args:['-w','wav.wav','-a','100','-g','6','-p','47','-s','145','-b','1','-v','tr','--path=/espeak',' ' + phrase]});
+      });
+      if (stopped || requestId !== kuraSpeakSequence) return 'interrupted';
+      if (!engine.isChannelAudible('speech')) return 'muted';
+      const buffer = await ctx.decodeAudioData(wav);
+      if (stopped || requestId !== kuraSpeakSequence) return 'interrupted';
+      if (ctx.state === 'suspended') await ctx.resume();
+      if (ctx.state !== 'running' || stopped) return 'failed';
+      if (!engine.isChannelAudible('speech')) return 'muted';
+      source = ctx.createBufferSource();
+      gain = ctx.createGain();
+      source.buffer = buffer;
+      source.connect(gain);
+      gain.connect(ctx.destination);
+      handle.syncVolume();
+      if (stopped) return 'muted';
+      return await new Promise(resolve => {
+        finishPlayback = resolve;
+        source.onended = () => resolve('played');
+        source.start();
+      });
+    } catch (e) {
+      return stopped ? 'interrupted' : 'failed';
+    } finally {
+      handle.stop();
+    }
+  }
+
+  window.addEventListener('moli:channelchange', () => kuraVoiceActive?.syncVolume());
+  // Existing legacy and teacher-tool kura buttons use the same name announcement.
+  document.addEventListener('click', event => {
+    if (event.target.closest?.('#btnSpinWheel, #moliFloatDraw1Btn, #moliFloatDraw2Btn, #moliPickerDrawBtn, #moliPickerReadNameBtn, #moliFloatReadNamesBtn, #btnSpeakStudentName, #btnTtDrawStudent')) {
+      prepareKuraSpeech();
+      stopKuraBackup();
+    }
+  }, true);
+
   // Kura sonuçları kişisel: anons arşivine bakma, tekrar hafızasına yazma.
   async function speakDrawResult(names, { feedback, replay = false } = {}) {
     const text = (Array.isArray(names) ? names : [names]).filter(Boolean).join(' ve ');
     if (!text) return;
     const engine = window.MoliAudioEngine;
     if (!engine || typeof engine.speakPersonal !== 'function') return;
-    if (replay) feedback?.('');
-    const result = await engine.speakPersonal(text, { mode: 'tr' });
+    const requestId = ++kuraSpeakSequence;
+    stopKuraBackup();
+    feedback?.('');
+    if (replay) prepareKuraSpeech();
+    let result;
+    try { result = await engine.speakPersonal(text, { mode: 'tr' }); }
+    catch (e) { result = { source: 'device-tts-error' }; }
+    if (requestId !== kuraSpeakSequence) return;
     switch (result?.source) {
       case 'skipped-no-voice':
       case 'skipped-no-tts':
-        feedback?.('Bu tarayıcıda Türkçe okuma sesi yok. İsim ekranda görünüyor.');
-        break;
       case 'device-tts-error':
-        feedback?.('İsim okunamadı. Tarayıcının Türkçe ses ayarını kontrol et.');
+        feedback?.('Türkçe yedek ses hazırlanıyor…');
+        const backup = await playKuraTurkishBackup(text, requestId);
+        if (requestId !== kuraSpeakSequence) return;
+        if (backup === 'played') feedback?.('');
+        else if (backup === 'muted') feedback?.('Ses kapalı.');
+        else if (backup !== 'interrupted') feedback?.('İsim okunamadı. 🔊 İsmi Oku ile tekrar dene.');
         break;
       case 'skipped-muted':
-        if (replay) feedback?.('Ses kapalı. Önce mevcut ses ayarını aç.');
+        feedback?.('Ses kapalı. Önce mevcut ses ayarını aç.');
+        break;
+      case 'interrupted':
+        feedback?.('Okumak için 🔊 İsmi Oku düğmesini kullan.');
         break;
     }
   }
@@ -987,6 +1142,8 @@
       return;
     }
 
+    prepareKuraSpeech();
+    stopKuraBackup();
     state.isBarRolling = true;
     const voiceStatus = document.getElementById('moliFloatingVoiceStatus');
     if (voiceStatus) voiceStatus.textContent = '';
@@ -1051,6 +1208,8 @@
     updatePickerStatusUI();
     const area = document.getElementById('moliFloatingContestantsArea');
     if (!area) return;
+    const replay = document.getElementById('moliFloatReadNamesBtn');
+    if (replay) replay.hidden = !state.activeContestants.length;
 
     if (!state.activeContestants || state.activeContestants.length === 0) {
       const rem = getRemainingStudents().length;
@@ -1154,6 +1313,7 @@
         <div class="mfp-empty-hint" id="moliFloatingVoiceStatus" role="status"></div>
 
           <div class="mfp-right-actions">
+            <button class="mfp-action-btn is-league" id="moliFloatReadNamesBtn" type="button" hidden title="Seçilen isimleri sesli oku">🔊 İsmi Oku</button>
             <button class="mfp-action-btn is-league" id="moliFloatOpenLeagueBtn" type="button" title="Tam Ekran Sınıf Ligi ve Liste Yönetimi">
               <span aria-hidden="true">🏆</span>
               <span>Lig</span>
@@ -1171,6 +1331,15 @@
       document.getElementById('moliFloatDraw2Btn').addEventListener('click', (e) => {
         e.stopPropagation();
         startFloatingQuickDraw(2);
+      });
+      document.getElementById('moliFloatReadNamesBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        prepareKuraSpeech();
+        const names = state.activeContestants;
+        speakDrawResult(names, { replay: true, feedback(message) {
+          const hint = document.getElementById('moliFloatingVoiceStatus');
+          if (hint && state.activeContestants === names) hint.textContent = message;
+        } });
       });
       document.getElementById('moliFloatOpenLeagueBtn').addEventListener('click', (e) => {
         e.stopPropagation();
@@ -1211,6 +1380,8 @@
     const plan = planFairDraw(state.students, state.drawnSet, state.lastDraw, 1);
     const pool = getRemainingStudents().length ? getRemainingStudents() : state.students.slice();
 
+    prepareKuraSpeech();
+    stopKuraBackup();
     state.isDrawing = true;
     state.pickerResultName = null;
     const drawBtn = document.getElementById('moliPickerDrawBtn');
@@ -2577,6 +2748,7 @@
         font-weight: 800;
         color: #475569;
       }
+      #moliFloatReadNamesBtn[hidden] { display: none !important; }
       #moliFloatingVoiceStatus:empty,
       #${MODAL_ID} #moliPickerVoiceStatus:empty { display: none; }
       #${MODAL_ID} #moliPickerReadNameBtn { min-height: 44px; padding-inline: 14px; }
