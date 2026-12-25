@@ -319,7 +319,7 @@
         reject(new Error('Kura Türkçe sesi yüklenemedi'));
       };
       try {
-        worker = new Worker('kura-ema/ema-worker.js?v=1', { type: 'module' });
+        worker = new Worker('kura-ema/ema-worker.js?v=2', { type: 'module' });
         kuraVoiceWorker = worker;
         timer = setTimeout(fail, 180000);
         worker.onerror = fail;

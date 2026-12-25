@@ -1,5 +1,5 @@
 // Name speech runs entirely inside the board. No names are sent to a server.
-import { EMA, RATE } from './tts.js';
+import { EMA, RATE } from './tts.js?v=2';
 let modelPromise;
 let queue = Promise.resolve();
 async function init() {

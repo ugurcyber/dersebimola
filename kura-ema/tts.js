@@ -199,8 +199,8 @@ export class EMA {
   // precision "fp16" loads the half-size sound graph from models/fp16/ (fp32 at its edges). Text and decoder stay
   // fp32: on WebGPU their fp16 versions go wrong (see export/to_fp16.py).
   static async load(backend = "webgpu", base = "models/", onProgress = () => {}, precision = "fp32") {
-    ort = await import(ORT + (backend === "webgpu" ? "ort.webgpu.min.mjs" : "ort.wasm.min.mjs"));
-    ort.env.wasm.wasmPaths = ORT;
+    ort = await import(ORT + (backend === "webgpu" ? "ort.webgpu.min.mjs" : "ort.wasm.min.js"));
+    ort.env.wasm.wasmPaths = backend === "wasm" ? { mjs: ORT + "ort-wasm-simd-threaded.js" } : ORT;
     ort.env.wasm.numThreads = 1;
     if (backend === 'wasm') {
       ort.env.wasm.wasmBinary = await joinedBytes(ORT + 'ort-wasm-simd-threaded.wasm', 2);
