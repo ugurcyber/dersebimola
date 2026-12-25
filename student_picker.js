@@ -297,8 +297,9 @@
     requestAnimationFrame(tick);
   }
 
-  // Kura için çevrimdışı Türkçe yedek ses. İsimler sadece bu cihazdaki Worker'a gider.
-  // Unmodified meSpeak-core 2.0.7, GPL-3.0; see moli-kura-tr-license.txt.
+  // Kura için mevcut EMA Lightning modelinin cihaz içi ONNX sürümü.
+  // Bu Worker'a verilen kişisel isimler tarayıcı dışına çıkmaz.
+  // Apache-2.0 kaynak/lisans: kura-ema/NOTICE ve LICENSE.
   let kuraVoiceWorker = null;
   let kuraVoiceReady = null;
   let kuraVoiceContext = null;
@@ -318,24 +319,32 @@
         reject(new Error('Kura Türkçe sesi yüklenemedi'));
       };
       try {
-        worker = new Worker('moli-kura-tr-worker.js?v=1');
+        worker = new Worker('kura-ema/ema-worker.js?v=1', { type: 'module' });
         kuraVoiceWorker = worker;
-        timer = setTimeout(fail, 12000);
+        timer = setTimeout(fail, 180000);
         worker.onerror = fail;
         worker.onmessage = ({ data }) => {
+          if (data.rsp === 'error') { fail(); return; }
           if (data.rsp === 'ready') {
-            worker.postMessage({ job: 'loadVoice', jobId: 'tr', args: ['moli-kura-tr.json?v=1'] });
-          } else if (data.rsp === 'voiceLoaded') {
-            if (!data.success) { fail(); return; }
             clearTimeout(timer);
             worker.onmessage = null;
             worker.onerror = null;
             resolve(worker);
           }
         };
+        worker.postMessage({ job: 'init', jobId: 'init' });
       } catch (e) { fail(); }
     }).catch(error => { kuraVoiceReady = null; throw error; });
     return kuraVoiceReady;
+  }
+
+  function preferKuraEma(engine) {
+    // Pardus/Linux akıllı tahtada mevcut EMA sesini doğrudan kullan.
+    // Telefonda uygun Türkçe cihaz sesi varsa büyük model indirmeye gerek yok.
+    const ua = navigator.userAgent || '';
+    const platform = navigator.platform || '';
+    return (/Pardus|Linux/i.test(ua + ' ' + platform) && !/Android/i.test(ua))
+      || !engine.selectDeviceVoice?.('tr-TR');
   }
 
   function prepareKuraSpeech() {
@@ -348,7 +357,7 @@
       if (AudioCtx && !kuraVoiceContext) kuraVoiceContext = new AudioCtx();
       if (kuraVoiceContext?.state === 'suspended') kuraVoiceContext.resume().catch(() => {});
     } catch (e) {}
-    if (!engine.selectDeviceVoice?.('tr-TR')) loadKuraTurkishVoice().catch(() => {});
+    if (preferKuraEma(engine)) loadKuraTurkishVoice().catch(() => {});
   }
 
   function stopKuraBackup() {
@@ -365,6 +374,7 @@
     let stopped = false;
     let source = null;
     let gain = null;
+    let level = 1;
     let finishPlayback;
     const handle = {
       id,
@@ -379,7 +389,7 @@
       },
       syncVolume() {
         if (!engine.isChannelAudible('speech')) { handle.stop(); return; }
-        if (gain) gain.gain.value = engine.getEffectiveVolume('speech', 0.85);
+        if (gain) gain.gain.value = Math.min(level, 2.5) * engine.getEffectiveVolume('speech', 1);
       }
     };
     engine.claimExternalSpeech?.(handle);
@@ -387,7 +397,7 @@
     try {
       const worker = await loadKuraTurkishVoice();
       if (stopped || requestId !== kuraSpeakSequence) return 'interrupted';
-      const wav = await new Promise((resolve, reject) => {
+      const audio = await new Promise((resolve, reject) => {
         const jobId = id;
         const cleanup = () => {
           clearTimeout(timer);
@@ -396,18 +406,23 @@
         };
         const onError = () => { cleanup(); reject(new Error('Türkçe yedek ses hatası')); };
         const onMessage = ({ data }) => {
-          if (data.rsp !== 'wav' || data.jobId !== jobId) return;
-          cleanup(); resolve(data.audiodata);
+          if (data.jobId !== jobId) return;
+          if (data.rsp === 'error') { onError(); return; }
+          if (data.rsp !== 'audio') return;
+          cleanup(); resolve(data);
         };
-        const timer = setTimeout(onError, 8000);
+        const timer = setTimeout(onError, 60000);
         worker.addEventListener('message', onMessage);
         worker.addEventListener('error', onError);
         const phrase = text.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 200);
-        worker.postMessage({job:'speak',jobId,args:['-w','wav.wav','-a','100','-g','6','-p','47','-s','145','-b','1','-v','tr','--path=/espeak',' ' + phrase]});
+        worker.postMessage({ job: 'speak', jobId, text: phrase.normalize('NFC') });
       });
       if (stopped || requestId !== kuraSpeakSequence) return 'interrupted';
       if (!engine.isChannelAudible('speech')) return 'muted';
-      const buffer = await ctx.decodeAudioData(wav);
+      if (!(audio.pcm instanceof Float32Array) || audio.rate !== 48000 || !audio.pcm.length) return 'failed';
+      const buffer = ctx.createBuffer(1, audio.pcm.length, audio.rate);
+      buffer.copyToChannel(audio.pcm, 0);
+      level = engine.computeNormalizedGain?.(buffer) || 1;
       if (stopped || requestId !== kuraSpeakSequence) return 'interrupted';
       if (ctx.state === 'suspended') await ctx.resume();
       if (ctx.state !== 'running' || stopped) return 'failed';
@@ -450,6 +465,18 @@
     stopKuraBackup();
     feedback?.('');
     if (replay) prepareKuraSpeech();
+    if (!engine.isChannelAudible?.('speech')) { feedback?.('Ses kapalı. Önce mevcut ses ayarını aç.'); return; }
+    if (preferKuraEma(engine)) {
+      feedback?.('Moli Türkçe ismi okuyor… İlk kullanımda doğal ses modeli yüklenebilir.');
+      const backup = await playKuraTurkishBackup(text, requestId);
+      if (requestId !== kuraSpeakSequence) return;
+      if (backup === 'played') { feedback?.(''); return; }
+      if (backup === 'muted') { feedback?.('Ses kapalı.'); return; }
+      if (backup === 'interrupted') return;
+      // Baska bir dil veya eski mekanik sesi kullanma.
+      feedback?.('Doğal Moli sesi yüklenemedi. 🔊 İsmi Oku ile tekrar dene.');
+      return;
+    }
     let result;
     try { result = await engine.speakPersonal(text, { mode: 'tr' }); }
     catch (e) { result = { source: 'device-tts-error' }; }
@@ -458,7 +485,7 @@
       case 'skipped-no-voice':
       case 'skipped-no-tts':
       case 'device-tts-error':
-        feedback?.('Türkçe yedek ses hazırlanıyor…');
+        feedback?.('Doğal Moli sesi hazırlanıyor…');
         const backup = await playKuraTurkishBackup(text, requestId);
         if (requestId !== kuraSpeakSequence) return;
         if (backup === 'played') feedback?.('');
