@@ -26,6 +26,7 @@
 
   const STORAGE_KEY_LIST = 'moli_student_picker_list_v1';
   const STORAGE_KEY_DRAWN = 'moli_student_picker_drawn_v1';
+  const STORAGE_KEY_LAST_DRAW = 'moli_student_picker_last_draw_v1';
   const STORAGE_KEY_NO_REPEAT = 'moli_student_picker_norepeat_v1';
   const STORAGE_KEY_SCORES = 'moli_student_picker_scores_v1';
   const TESSERACT_CDN_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
@@ -63,6 +64,7 @@
     students: [],
     scores: {}, // { 'Ahmet Yılmaz': 25, ... }
     drawnSet: new Set(),
+    lastDraw: [],
     noRepeat: true,
     isDrawing: false,
     selectedStudent: null,
@@ -430,6 +432,7 @@
       state.scores = {};
     }
 
+    state.drawnSet = new Set();
     try {
       const savedDrawn = localStorage.getItem(STORAGE_KEY_DRAWN);
       if (savedDrawn) {
@@ -441,16 +444,11 @@
       }
     } catch (e) {}
 
+    state.noRepeat = true;
     try {
-      const savedNoRepeat = localStorage.getItem(STORAGE_KEY_NO_REPEAT);
-      if (savedNoRepeat !== null) {
-        state.noRepeat = savedNoRepeat !== '0';
-      } else {
-        state.noRepeat = true;
-      }
-    } catch (e) {
-      state.noRepeat = true;
-    }
+      const last = JSON.parse(localStorage.getItem(STORAGE_KEY_LAST_DRAW) || '[]');
+      state.lastDraw = Array.isArray(last) ? last.filter(name => state.students.includes(name)) : [];
+    } catch (e) { state.lastDraw = []; }
   }
 
   function saveScoresToStorage() {
@@ -504,13 +502,15 @@
       if (!validSet.has(name)) state.drawnSet.delete(name);
     });
 
+    state.lastDraw = state.lastDraw.filter(name => validSet.has(name));
     try {
       const savedRoster = JSON.stringify(state.students);
       const rosterChanged = localStorage.getItem(STORAGE_KEY_LIST) !== savedRoster;
       localStorage.setItem(STORAGE_KEY_LIST, savedRoster);
       if (rosterChanged) window.dispatchEvent(new Event('moli:class-roster-saved'));
       localStorage.setItem(STORAGE_KEY_DRAWN, JSON.stringify(Array.from(state.drawnSet)));
-      localStorage.setItem(STORAGE_KEY_NO_REPEAT, state.noRepeat ? '1' : '0');
+      localStorage.setItem(STORAGE_KEY_NO_REPEAT, '1');
+      localStorage.setItem(STORAGE_KEY_LAST_DRAW, JSON.stringify(state.lastDraw));
     } catch (e) {}
 
     updatePickerStatusUI();
@@ -621,6 +621,7 @@
         state.drawnSet.delete(oldName);
         state.drawnSet.add(cleaned);
       }
+      state.lastDraw = state.lastDraw.map(n => n === oldName ? cleaned : n);
       state.activeContestants = state.activeContestants.map((n) => (n === oldName ? cleaned : n));
       if (state.selectedStudent === oldName) {
         state.selectedStudent = cleaned;
@@ -835,7 +836,6 @@
 
     state.students = importedStudents;
     state.scores = { ...state.scores, ...importedScores };
-    state.drawnSet.clear();
     state.editingIndex = -1;
     saveScoresToStorage();
     persistStudentsAndRefreshUI(`✅ ${importedStudents.length} öğrenci ve puanları Akıllı Tahta'ya yüklendi!`);
@@ -857,7 +857,8 @@
   function persistDrawnState() {
     try {
       localStorage.setItem(STORAGE_KEY_DRAWN, JSON.stringify(Array.from(state.drawnSet)));
-      localStorage.setItem(STORAGE_KEY_NO_REPEAT, state.noRepeat ? '1' : '0');
+      localStorage.setItem(STORAGE_KEY_NO_REPEAT, '1');
+      localStorage.setItem(STORAGE_KEY_LAST_DRAW, JSON.stringify(state.lastDraw));
     } catch (e) {}
   }
 
@@ -868,41 +869,43 @@
     return state.students.filter((name) => !state.drawnSet.has(name));
   }
 
-  // "Çıkan tekrar çıkmasın" kuralıyla N adet rastgele öğrenci seçer
-  function drawRandomContestants(count) {
-    if (!state.students || state.students.length === 0) {
-      loadStoredState();
-    }
-    if (state.students.length === 0) return [];
-
-    const needed = Math.min(count, state.students.length);
-    let pool = getRemainingStudents();
-
-    if (pool.length < needed) {
-      state.drawnSet.clear();
-      persistDrawnState();
-      pool = state.students.slice();
-    }
-
+  // Finish the current round before beginning another, even for an odd-sized duel roster.
+  function planFairDraw(students, drawn, previous, count) {
+    const names = [...new Set(students)];
+    const history = new Set([...drawn].filter(name => names.includes(name)));
+    const last = new Set(previous);
     const picked = [];
-    const copy = pool.slice();
-    for (let i = 0; i < needed; i++) {
-      const idx = Math.floor(Math.random() * copy.length);
-      const chosen = copy.splice(idx, 1)[0];
+    const needed = Math.min(Math.max(0, count), names.length);
+    while (picked.length < needed) {
+      if (history.size === names.length) history.clear();
+      let pool = names.filter(name => !history.has(name) && !picked.includes(name));
+      if (!pool.length) break;
+      const fresh = pool.filter(name => !last.has(name));
+      if (fresh.length) pool = fresh;
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
       picked.push(chosen);
-      if (state.noRepeat) {
-        state.drawnSet.add(chosen);
-      }
+      history.add(chosen);
     }
+    return { picked, drawn: [...history], lastDraw: picked.slice() };
+  }
 
+  function commitFairDraw(plan) {
+    state.drawnSet = new Set(plan.drawn);
+    state.lastDraw = plan.lastDraw;
     persistDrawnState();
     updatePickerStatusUI();
-    return picked;
+    return plan.picked;
+  }
+
+  function drawRandomContestants(count) {
+    if (!state.students.length) return [];
+    return commitFairDraw(planFairDraw(state.students, state.drawnSet, state.lastDraw, count));
   }
 
   function resetRound() {
-    if (state.isDrawing) return;
+    if (state.isDrawing || state.isBarRolling) return;
     state.drawnSet.clear();
+    state.lastDraw = [];
     state.selectedStudent = null;
     state.pickerResultName = null;
     persistDrawnState();
@@ -926,6 +929,8 @@
       ? Math.max(0, total - state.drawnSet.size)
       : total;
 
+    const remainingFloat = document.getElementById('moliFloatingRemaining');
+    if (remainingFloat) remainingFloat.textContent = `Kalan: ${remaining}/${total}`;
     const countEl = document.getElementById('moliPickerRemainingBadge');
     if (countEl) {
       countEl.innerHTML = `👥 Kalan: <strong>${remaining} / ${total}</strong>`;
@@ -971,11 +976,16 @@
   }
 
   function startFloatingQuickDraw(count) {
-    if (state.isBarRolling) return;
+    if (state.isBarRolling || state.isDrawing || window.moliLegacyDrawBusy) return;
     if (!state.students || state.students.length === 0) {
       loadStoredState();
     }
     if (state.students.length === 0) return;
+    if (count === 2 && state.students.length < 2) {
+      const hint = document.getElementById('moliFloatingVoiceStatus');
+      if (hint) hint.textContent = 'Düello için en az 2 öğrenci gerekli.';
+      return;
+    }
 
     state.isBarRolling = true;
     const voiceStatus = document.getElementById('moliFloatingVoiceStatus');
@@ -1038,6 +1048,7 @@
   }
 
   function renderFloatingContestantsArea() {
+    updatePickerStatusUI();
     const area = document.getElementById('moliFloatingContestantsArea');
     if (!area) return;
 
@@ -1139,6 +1150,7 @@
           </div>
 
           <div class="mfp-contestants-area" id="moliFloatingContestantsArea" aria-live="polite"></div>
+        <span class="mfp-empty-hint" id="moliFloatingRemaining"></span>
         <div class="mfp-empty-hint" id="moliFloatingVoiceStatus" role="status"></div>
 
           <div class="mfp-right-actions">
@@ -1177,13 +1189,14 @@
   // 2) TAM EKRAN KURA ÇEKİMİ (2.5 Saniye Heyecanlı Dönüş)
   // =========================================================================
   function startStudentDraw() {
-    if (state.isDrawing) return;
+    if (state.isDrawing || state.isBarRolling || window.moliLegacyDrawBusy) return;
 
     const textarea = document.getElementById('moliPickerTextarea');
     if (textarea) {
       const currentList = parseStudentTextarea(textarea.value);
       if (currentList.length > 0) {
         state.students = currentList;
+        persistStudentsAndRefreshUI();
       }
     }
 
@@ -1195,12 +1208,8 @@
       return;
     }
 
-    let pool = getRemainingStudents();
-    if (pool.length === 0) {
-      state.drawnSet.clear();
-      persistDrawnState();
-      pool = state.students.slice();
-    }
+    const plan = planFairDraw(state.students, state.drawnSet, state.lastDraw, 1);
+    const pool = getRemainingStudents().length ? getRemainingStudents() : state.students.slice();
 
     state.isDrawing = true;
     state.pickerResultName = null;
@@ -1227,8 +1236,7 @@
       subEl.textContent = '✨ İsimler dönüyor... Şanslı öğrenci kim olacak?';
     }
 
-    const winnerIndex = Math.floor(Math.random() * pool.length);
-    const winnerName = pool[winnerIndex];
+    const winnerName = plan.picked[0];
 
     const delays = [
       55, 55, 60, 60, 65, 70, 75, 80, 90, 100,
@@ -1264,10 +1272,7 @@
         state.selectedStudent = winnerName;
         state.pickerResultName = winnerName;
         state.activeContestants = [winnerName];
-        if (state.noRepeat) {
-          state.drawnSet.add(winnerName);
-          persistDrawnState();
-        }
+        commitFairDraw(plan);
 
         if (cardEl) {
           cardEl.classList.remove('is-rolling');
@@ -3102,8 +3107,8 @@
 
             <div class="msp-controls-right">
               <label class="msp-norepeat-label" for="moliPickerNoRepeatChk">
-                <input type="checkbox" id="moliPickerNoRepeatChk" ${state.noRepeat ? 'checked' : ''}>
-                <span>☑️ Çıkan öğrenci tekrar çıkmasın</span>
+                <input type="checkbox" id="moliPickerNoRepeatChk" checked disabled>
+                <span>☑️ Her öğrenci sırayla (tekrarsız)</span>
               </label>
 
               <button class="msp-reset-btn" id="moliPickerResetRoundBtn" type="button">
@@ -3260,15 +3265,6 @@
       importSyncBtn.addEventListener('click', handleImportClassListFromText);
     }
 
-    const noRepeatChk = document.getElementById('moliPickerNoRepeatChk');
-    if (noRepeatChk) {
-      noRepeatChk.addEventListener('change', (e) => {
-        state.noRepeat = !!e.target.checked;
-        persistDrawnState();
-        updatePickerStatusUI();
-      });
-    }
-
     const resetBtn = document.getElementById('moliPickerResetRoundBtn');
     if (resetBtn) {
       resetBtn.addEventListener('click', resetRound);
@@ -3367,6 +3363,16 @@
     toolsList.insertBefore(btn, toolsList.firstChild);
   }
 
+  window.moliPlanFairDraw = planFairDraw;
+  window.moliFairDrawBusy = () => state.isDrawing || state.isBarRolling;
+  window.moliSharedFairDraw = (roster, count) => {
+    if (state.isDrawing || state.isBarRolling) return null;
+    const names = [...new Set(roster)];
+    if (names.length !== state.students.length || !names.every(n => state.students.includes(n))) return null;
+    const result = drawRandomContestants(count);
+    renderFloatingContestantsArea();
+    return { picked: result, drawn: [...state.drawnSet], lastDraw: state.lastDraw.slice() };
+  };
   window.moliSpeakDrawResult = speakDrawResult;
   window.openMoliStudentPicker = openStudentPicker;
   window.closeMoliStudentPicker = closeStudentPicker;

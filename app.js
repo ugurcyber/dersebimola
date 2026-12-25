@@ -26610,27 +26610,21 @@
       return;
     }
 
-    // Aday havuzunu hesapla
-    let pool = state.classRoster.slice();
-    if (state.excludeTodaySelected && state.todaySelectedStudents.length > 0) {
-      const filtered = pool.filter(n => !state.todaySelectedStudents.includes(n));
-      const minRequired = (state.pickerMode === 'duel') ? 2 : 1;
-      if (filtered.length >= minRequired) {
-        pool = filtered;
-      } else {
-        showToast('ℹ️ Sınıftaki tüm öğrenciler kuradan geçti! Havuz otomatik olarak yenilendi.');
-        state.todaySelectedStudents = [];
-        StorageManager.saveTodaySelected();
-        renderTodaySelectedUI();
-        pool = state.classRoster.slice();
-      }
+    if (DOM.btnSpinWheel.disabled || window.moliFairDrawBusy?.() || window.moliLegacyDrawBusy) return;
+    const drawMode = state.pickerMode;
+    const count = drawMode === 'duel' ? 2 : 1;
+    const pool = state.classRoster.slice();
+    if (typeof window.moliPlanFairDraw !== 'function') {
+      showToast('Kura yükleniyor, lütfen tekrar deneyin.');
+      return;
     }
+    window.moliLegacyDrawBusy = true;
 
     // UI'ı kura çekim moduna al
     DOM.btnSpinWheel.disabled = true;
     if (DOM.pickerResultActions) DOM.pickerResultActions.classList.add('hide');
 
-    if (state.pickerMode === 'single') {
+    if (drawMode === 'single') {
       DOM.singleSlotCard.classList.remove('winner-celebrate');
       DOM.singleSlotCard.classList.add('spinning');
       DOM.singleSlotSub.textContent = 'Kura çekiliyor...';
@@ -26658,7 +26652,7 @@
 
     function step() {
       // Rastgele geçici isimleri göster
-      if (state.pickerMode === 'single') {
+      if (drawMode === 'single') {
         const rand = pool[Math.floor(Math.random() * pool.length)];
         DOM.singleSlotName.textContent = rand;
       } else {
@@ -26688,15 +26682,24 @@
         }
 
         DOM.btnSpinWheel.disabled = false;
+        window.moliLegacyDrawBusy = false;
+        let last = [];
+        try { last = JSON.parse(localStorage.getItem('moli_legacy_last_draw_v1') || '[]'); } catch (e) {}
+        const result = window.moliSharedFairDraw?.(pool, count)
+          || window.moliPlanFairDraw(pool, state.todaySelectedStudents, Array.isArray(last) ? last : [], count);
+        state.todaySelectedStudents = result.drawn;
+        try { localStorage.setItem('moli_legacy_last_draw_v1', JSON.stringify(result.lastDraw)); } catch (e) {}
+        StorageManager.saveTodaySelected();
+        renderTodaySelectedUI();
 
         // Zafer Zili, Melodi ve Konfeti
         audio.playCymbalTada();
         audio.playVictory();
         confetti.burst(window.innerWidth / 2, window.innerHeight * 0.45, 45);
 
-        if (state.pickerMode === 'single') {
+        if (drawMode === 'single') {
           // Nihai Kazananı Kesin Seç
-          const winner = pool[Math.floor(Math.random() * pool.length)];
+          const winner = result.picked[0];
           state.lastPickedStudent = winner;
 
           DOM.singleSlotCard.classList.remove('spinning');
@@ -26716,21 +26719,10 @@
           changeMoliExpression('victory');
           window.moliSpeakDrawResult?.(winner, { feedback: showDrawVoiceFeedback });
 
-          // Anti-Repeat havuzuna otomatik ekle
-          if (state.excludeTodaySelected && !state.todaySelectedStudents.includes(winner)) {
-            state.todaySelectedStudents.push(winner);
-            StorageManager.saveTodaySelected();
-            renderTodaySelectedUI();
-          }
-
           showToast(`🎯 Seçilen Öğrenci: ${winner}`);
         } else {
           // 2 Öğrenci Düello Seçimi
-          const w1 = pool[Math.floor(Math.random() * pool.length)];
-          let w2 = pool[Math.floor(Math.random() * pool.length)];
-          while (w2 === w1 && pool.length > 1) {
-            w2 = pool[Math.floor(Math.random() * pool.length)];
-          }
+          const [w1, w2] = result.picked;
 
           state.player1.name = w1;
           state.player2.name = w2;
@@ -26748,13 +26740,6 @@
           if (DOM.pickerMoliBubble) DOM.pickerMoliBubble.textContent = duelCheer;
           changeMoliExpression('victory');
           window.moliSpeakDrawResult?.([w1, w2], { feedback: showDrawVoiceFeedback });
-
-          if (state.excludeTodaySelected) {
-            if (!state.todaySelectedStudents.includes(w1)) state.todaySelectedStudents.push(w1);
-            if (!state.todaySelectedStudents.includes(w2)) state.todaySelectedStudents.push(w2);
-            StorageManager.saveTodaySelected();
-            renderTodaySelectedUI();
-          }
 
           if (DOM.btnApplySelectedStudents) DOM.btnApplySelectedStudents.classList.remove('hide');
           showToast(`⚔️ Düello Yarışmacıları: ${w1} vs ${w2}`);
@@ -27503,6 +27488,8 @@
       clearTimeout(spinTimer);
       spinTimer = null;
     }
+    window.moliLegacyDrawBusy = false;
+    if (DOM.btnSpinWheel) DOM.btnSpinWheel.disabled = false;
 
     // 3) Açık olabilecek tüm modal/popup, bildirim ve efektleri kapat
     if (DOM.modalConfirmExit) DOM.modalConfirmExit.classList.add('hide');
@@ -33535,7 +33522,8 @@
     if (DOM.btnResetTodaySelected) addTapListener(DOM.btnResetTodaySelected, resetTodaySelected);
     if (DOM.chkExcludeToday) {
       DOM.chkExcludeToday.addEventListener('change', () => {
-        state.excludeTodaySelected = DOM.chkExcludeToday.checked;
+        state.excludeTodaySelected = true;
+        DOM.chkExcludeToday.checked = true;
         updatePickerPoolStatus();
       });
     }
