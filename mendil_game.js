@@ -1275,10 +1275,11 @@
 
       const hasWonMatch = state.scores[teamNum] >= TARGET_SCORE;
       playApplauseAndPointSound(hasWonMatch);
-      window.MoliFX?.playCorrect(hasWonMatch ? '🏆 Şampiyon!' : '+10 ⭐ Harika!');
+      window.MoliFX?.playCorrect(hasWonMatch ? '🏆 Şampiyon!' : '⭐ Harika!');
 
       if (hasWonMatch) {
         state.matchWinner = teamNum;
+        window.MoliLeague?.award('mendil', 'Mendil Kapmaca', teamNum);
         launchMendilConfetti(true);
         window.MoliFX?.confetti();
         state.nextRoundTimer = setTimeout(() => {

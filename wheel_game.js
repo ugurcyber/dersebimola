@@ -545,6 +545,7 @@
     animFrameId: null,
     lastTickSliceIdx: -1,
     selectedItem: null,
+    leagueAwarded: false,
     selectedSliceColor: null,
     answerRevealed: false,
     audioCtx: null
@@ -1424,6 +1425,7 @@
             <span aria-hidden="true">🔊</span>
             <span>Dinle</span>
           </button>
+          <button class="mwg-action-btn mwg-btn-listen" id="moliWheelGradeBtn" type="button" ${wheelState.leagueAwarded ? 'disabled' : ''}>${wheelState.leagueAwarded ? '✅ Puan Kaydedildi' : '✅ Etkinliği Bitir +1 Puan'}</button>
           <button class="mwg-action-btn mwg-btn-reveal ${wheelState.answerRevealed ? 'is-active' : ''}" id="moliWheelRevealBtn" type="button">
             <span>${revealBtnLabel}</span>
           </button>
@@ -1451,6 +1453,16 @@
       });
     }
 
+    const gradeBtn = document.getElementById('moliWheelGradeBtn');
+    if (gradeBtn) gradeBtn.addEventListener('click', () => {
+      if (wheelState.leagueAwarded || wheelState.isSpinning) return;
+      if (window.MoliLeague?.award('smart_wheel', 'Akıllı Çark', 1)) {
+        wheelState.leagueAwarded = true;
+        renderResultCard(false);
+      } else {
+        gradeBtn.textContent = 'Önce Kura / Lig’den öğrenci seçin';
+      }
+    });
     const revealBtn = document.getElementById('moliWheelRevealBtn');
     if (revealBtn) {
       revealBtn.addEventListener('click', () => {
@@ -1460,7 +1472,7 @@
         if (!wasRevealed) {
           playWheelApplauseAndFanfare();
           launchWheelConfetti();
-          window.MoliFX?.playCorrect('+10 ⭐ Harika!');
+          window.MoliFX?.playCorrect('Cevap açıldı');
           window.MoliFX?.confetti({ playWinSound: false });
         }
       });
@@ -2335,6 +2347,7 @@
   }
 
   function openWheelGame(initialTopicId) {
+    wheelState.leagueAwarded = false;
     buildModal();
     if (initialTopicId && getWheelTopic(initialTopicId)) {
       switchTopic(initialTopicId);
@@ -2343,6 +2356,7 @@
     }
     const modal = document.getElementById(MODAL_ID);
     if (modal) modal.classList.add('is-open');
+    renderResultCard(false);
   }
 
   function openWorkshopWheel(title, questions) {

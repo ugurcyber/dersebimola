@@ -1049,6 +1049,7 @@
 
       if (c1.pairId === c2.pairId) {
         setTimeout(() => {
+          if (!state.isOpen || state.cards[i1] !== c1 || state.cards[i2] !== c2) return;
           c1.matched = true;
           c2.matched = true;
           state.matchedPairs += 1;
@@ -1066,7 +1067,7 @@
           const totalPairs = state.cardCount / 2;
           const allDone = state.matchedPairs >= totalPairs;
           playMatchApplauseSound(allDone);
-          window.MoliFX?.playCorrect(allDone ? '🏆 Tüm Çiftler Bulundu!' : '+10 ⭐ Harika!');
+          window.MoliFX?.playCorrect(allDone ? '🏆 Tüm Çiftler Bulundu!' : '⭐ Harika!');
 
           if (state.activeTopicId === 'english' && c1.word && window.MoliAudioEngine && typeof window.MoliAudioEngine.speak === 'function') {
             window.MoliAudioEngine.speak(String(c1.word) + '!', { mode: 'en' });
@@ -1079,6 +1080,8 @@
 
           if (allDone) {
             state.isFinished = true;
+            if (state.players === 2) window.MoliLeague?.winner('memory_match', 'Kart Eşleştirme', state.p1Score, state.p2Score);
+            else window.MoliLeague?.award('memory_match', 'Kart Eşleştirme', 1);
             launchMemoryConfetti();
             window.MoliFX?.confetti();
             setTimeout(() => {

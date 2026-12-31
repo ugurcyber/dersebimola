@@ -14915,6 +14915,7 @@
           updateTtPickerCountsUI();
           playApplauseAndCheer();
           if (typeof launchConfetti === 'function') launchConfetti();
+          window.MoliLeague?.select([winnerName]);
           window.moliSpeakDrawResult?.(winnerName, { feedback: showDrawVoiceFeedback });
         }
       }, 75);
@@ -15771,6 +15772,7 @@
     if (val === t.currentQ.answer) {
       // ✅ DOĞRU CEVAP: 1 Adım SOLA (Öğrenciye) çek
       t.isLocked = true;
+
       btnEl.classList.add('correct');
       audio.playCorrect();
       audio.playPop();
@@ -15783,6 +15785,7 @@
 
       if (t.ropePos <= -5) {
         t.isOver = true;
+        window.MoliLeague?.award('tug', 'Çarpma Savaşı', 1);
         renderArcadeTugStage();
         audio.playFanfare();
         if (typeof launchConfetti === 'function') launchConfetti();
@@ -16070,6 +16073,8 @@
 
   function triggerDuelVictory(blueWon) {
     const t = ArcadeHub.tug;
+    if (t.isOver) return;
+    window.MoliLeague?.award('tug', 'Çarpma Savaşı', blueWon ? 1 : 2);
     t.isOver = true;
     if (blueWon) t.p1Score += 1;
     else t.p2Score += 1;
@@ -16108,6 +16113,7 @@
     if (!playerQ) return;
 
     if (val === playerQ.answer) {
+
       if (isBlue) {
         t.p1Locked = true;
         t.p1Streak += 1;
@@ -16224,6 +16230,7 @@
 
   function generateSudokuBoard(mode) {
     const s = ArcadeHub.sudoku;
+    s.leagueAwarded = false;
     s.mode = mode;
     if (mode === 'fruit4') {
       s.size = 4; s.boxR = 2; s.boxC = 2;
@@ -16572,6 +16579,7 @@
     }
 
     if (wrongCount === 0 && emptyCount === 0) {
+      if (!s.leagueAwarded) { s.leagueAwarded = true; window.MoliLeague?.award('sudoku', 'Çocuk Sudokusu', 1); }
       audio.playFanfare();
       if (typeof launchConfetti === 'function') launchConfetti();
       if (!state.isMuted && state.soundEnabled) {
@@ -16858,6 +16866,7 @@
       // 2) KAZANAN EKRANI (MODAL) VE GÖRSEL ŞÖLEN (Konfeti + Alkış/Zafer Sesi)
       if (res.winner === 'X') {
         x.scoreX += 1;
+        window.MoliLeague?.award('xox', 'Akıllı XOX', 1);
         audio.playFanfare();
         if (typeof launchConfetti === 'function') {
           launchConfetti();
@@ -16874,6 +16883,7 @@
         }, 280);
       } else if (res.winner === 'O') {
         x.scoreO += 1;
+        if (!x.vsAi) window.MoliLeague?.award('xox', 'Akıllı XOX', 2);
         audio.playFanfare();
         if (typeof launchConfetti === 'function') {
           launchConfetti();
@@ -16893,6 +16903,8 @@
           });
         }, 280);
       } else if (res.winner === 'draw') {
+        window.MoliLeague?.award('xox', 'Akıllı XOX', 1);
+        if (!x.vsAi) window.MoliLeague?.award('xox', 'Akıllı XOX', 2);
         audio.playVictory();
         setTimeout(() => {
           showArcadeVictoryModal({
@@ -17392,6 +17404,7 @@
     const selectedOpt = q.options[optIdx];
 
     if (selectedOpt === q.answer) {
+
       audio.playCorrect();
       c.canDrop = true;
       c.bannerText = '🎯 Harika! Şimdi jetonunu bırakmak istediğin sütuna dokun!';
@@ -17440,6 +17453,7 @@
 
       if (res.winner === 'R') {
         c.scoreR += 1;
+        window.MoliLeague?.award('connect4', 'Hedef 4', 1);
         audio.playFanfare();
         if (typeof launchConfetti === 'function') {
           launchConfetti();
@@ -17456,6 +17470,7 @@
         }, 320);
       } else if (res.winner === 'Y') {
         c.scoreY += 1;
+        if (!c.vsAi) window.MoliLeague?.award('connect4', 'Hedef 4', 2);
         audio.playFanfare();
         if (typeof launchConfetti === 'function') {
           launchConfetti();
@@ -17475,6 +17490,8 @@
           });
         }, 320);
       } else if (res.winner === 'draw') {
+        window.MoliLeague?.award('connect4', 'Hedef 4', 1);
+        if (!c.vsAi) window.MoliLeague?.award('connect4', 'Hedef 4', 2);
         audio.playVictory();
         setTimeout(() => {
           showArcadeVictoryModal({
@@ -17930,6 +17947,7 @@
 
   function triggerBombExplosion() {
     const b = ArcadeHub.bomb;
+    if (b.isExploded) return;
     stopBombTimer();
     b.isExploded = true;
 
@@ -17947,6 +17965,7 @@
     for (let i = 0; i < b.playerCount; i++) {
       if (i !== b.activePlayer) {
         b.scores[i] += 1;
+        window.MoliLeague?.award('bomb', 'Saatli Bomba', i + 1);
       }
     }
 
@@ -18106,6 +18125,7 @@
 
     if (chosen === q.answer) {
       // DOĞRU CEVAP: Bombayı hemen sıradaki oyuncuya fırlat!
+
       audio.playCorrect();
       b.isPassing = true;
       b.bannerText = '⚡ Harika! Bombayı Rakibe Pasladın! 💨💣➡️';
@@ -18571,6 +18591,7 @@
 
       const earned = 10;
       m.score += earned;
+
       if (m.mode === 'duel') {
         if (m.currentTurnPlayer === 1) m.p1Score += earned;
         else m.p2Score += earned;
@@ -18655,6 +18676,7 @@
 
   function finishMoleStage() {
     const m = ArcadeHub.mole;
+    if (m.isOver) return;
     stopMoleGameEngine();
     m.isOver = true;
 
@@ -18684,6 +18706,7 @@
         return;
       } else {
         // 2. Oyuncu da tamamladı, kazananı belirle
+        window.MoliLeague?.winner('mole', 'Köstebek Avı', m.p1Score, m.p2Score);
         let winText = '';
         let winSub = '';
         let winIcon = '🏆';
@@ -18720,6 +18743,7 @@
     }
 
     // Solo Rekor Modu Bitişi
+    window.MoliLeague?.award('mole', 'Köstebek Avı', 1);
     setTimeout(() => {
       showArcadeVictoryModal({
         title: "🎉 SÜRE DOLDU! HARİKA BİR AV ÇIKARDIN!",
@@ -18958,6 +18982,7 @@
     const w = ArcadeHub.wheel;
     w.state = 'question';
     w.activePlayer = 1;
+    w.leagueAwarded = false;
     w.round = 1;
     w.maxRounds = 8;
     w.wheelRotation = 0;
@@ -19242,6 +19267,7 @@
 
     if (chosen === q.answer) {
       // DOĞRU CEVAP: Ödül alanını aktif et!
+
       audio.playCorrect();
       w.state = 'reward_choice';
       w.bannerText = '🎉 Doğru Bildin! Şimdi şansını seç: Çarkı mı çevireceksin, Sürpriz Kutu mu açacaksın?';
@@ -19476,6 +19502,10 @@
 
   function finishWheelGame() {
     const w = ArcadeHub.wheel;
+    if (w.leagueAwarded) return;
+    w.leagueAwarded = true;
+    if (w.mode === 'duel') window.MoliLeague?.winner('chance_wheel', 'Şans Çarkı', w.p1Score, w.p2Score);
+    else window.MoliLeague?.award('chance_wheel', 'Şans Çarkı', 1);
     audio.playFanfare();
     if (typeof launchConfetti === 'function') launchConfetti();
 
@@ -19718,6 +19748,7 @@
 
       if (c1.pairId === c2.pairId) {
         setTimeout(() => {
+          if (ArcadeHub.activeGame !== 'memory' || m.cards[i1] !== c1 || m.cards[i2] !== c2) return;
           c1.matched = true;
           c2.matched = true;
           m.matchedCount += 1;
@@ -19729,6 +19760,8 @@
           m.busy = false;
           audio.playCorrect();
           if (m.matchedCount >= m.gridSize / 2) {
+            if (m.players === 2) window.MoliLeague?.winner('arcade_memory', 'Hafıza Kartları', m.p1Score, m.p2Score);
+            else window.MoliLeague?.award('arcade_memory', 'Hafıza Kartları', 1);
             audio.playFanfare();
             if (typeof launchConfetti === 'function') launchConfetti();
             let vicTitle = '';
@@ -20072,6 +20105,7 @@
         f.isOver = true;
         f.won = true;
         f.streak += 1;
+        window.MoliLeague?.award('flower', 'Çiçeği Kurtar', 1);
         audio.playFanfare();
         if (typeof launchConfetti === 'function') launchConfetti();
         if (!state.isMuted && state.soundEnabled) {
@@ -20307,12 +20341,14 @@
     if (choiceBool === b.currentItem.a) {
       b.answered = true;
       audio.playCorrect();
+
       if (playerNum === 1) b.p1Score += 1;
       else b.p2Score += 1;
 
       const who = playerNum === 1 ? '🔵 1. Oyuncu' : '🟠 2. Oyuncu';
       if (b.p1Score >= b.targetScore || b.p2Score >= b.targetScore) {
         b.isOver = true;
+        window.MoliLeague?.award('buzzer', 'Hızlı Bilgi Düellosu', playerNum);
         renderArcadeBuzzerStage(`🏆 ${who} Doğru Bildi! ${b.currentItem.exp}`);
         audio.playFanfare();
         if (typeof launchConfetti === 'function') launchConfetti();
@@ -20521,6 +20557,7 @@
             p.remove();
 
             if (t.snappedCount >= t.slots.length) {
+              window.MoliLeague?.award('tangram', 'Tangram', 1);
               setTimeout(() => {
                 showArcadeVictoryModal({
                   title: '🎉 TEBRİKLER! FİGÜR TAMAMLANDI!',
@@ -20715,6 +20752,8 @@
       c.lastCraft = recipe.result;
       if (!c.discovered.includes(recipe.result.id)) {
         c.discovered.push(recipe.result.id);
+        if (c.discovered.length === 8) window.MoliLeague?.award('craft', 'Sentez Atölyesi', 1);
+
       }
       c.slotA = null;
       c.slotB = null;
@@ -20950,10 +20989,12 @@
           audio.playCorrect();
           e.connections.push({ from: fromId, to: toId });
           e.connectedCount++;
+
           startNode.classList.add('connected');
           rightBtn.classList.add('connected');
 
           if (e.connectedCount >= 4) {
+            if (e.connectedCount === 4) window.MoliLeague?.award('energy', 'Enerji Hattı', 1);
             drawAllLines();
             setTimeout(() => {
               showArcadeVictoryModal({
@@ -21114,6 +21155,8 @@
           const timeDiff = Math.abs(p1DoneTime - p2DoneTime);
           if (timeDiff < 700) {
             s.isOver = true;
+            window.MoliLeague?.award('sync', 'Senkron Görev', 1);
+            window.MoliLeague?.award('sync', 'Senkron Görev', 2);
             audio.playFanfare();
             showArcadeVictoryModal({
               title: '🚀 PORTAL ATEŞLENDİ! SÜPER SENKRON!',
@@ -23997,6 +24040,7 @@
 
     addStar() {
       this.score++;
+      window.MoliLeague?.practiceStep('english:' + this.currentGrade + ':' + this.currentGame, 'İngilizce · ' + ({paint:'Renkler',monster:'Canavar',body:'Vücudumuz',balloon:'Balon',room:'Oda',train:'Tren',clock:'Saat',city:'Şehir'}[this.currentGame] || this.currentGame), 1);
       if (typeof audio !== 'undefined' && audio.playCorrect) audio.playCorrect();
       const scoreEl = document.getElementById('kidsScoreText');
       if (scoreEl) scoreEl.textContent = `${this.score} / ${this.maxScore}`;
@@ -24449,6 +24493,7 @@
     },
 
     switchGame(gameKey, grade) {
+      window.MoliLeague?.resetPractice();
       this.currentGame = gameKey;
       this.currentGrade = grade || this.currentGrade;
 
@@ -24558,6 +24603,7 @@
 
     addStar() {
       this.score++;
+      window.MoliLeague?.practiceStep('english:' + this.currentGrade + ':' + this.currentGame, 'İngilizce · ' + ({paint:'Renkler',monster:'Canavar',body:'Vücudumuz',balloon:'Balon',room:'Oda',train:'Tren',clock:'Saat',city:'Şehir'}[this.currentGame] || this.currentGame), 1);
       if (typeof audio !== 'undefined' && audio.playCorrect) audio.playCorrect();
       const scoreEl = document.getElementById('advScoreText');
       if (scoreEl) scoreEl.textContent = `${this.score} / ${this.maxScore}`;
@@ -24892,6 +24938,7 @@
     },
 
     switchGame(gameKey, grade) {
+      window.MoliLeague?.resetPractice();
       this.currentGame = gameKey;
       this.currentGrade = grade || this.currentGrade;
 
@@ -26688,6 +26735,7 @@
         const result = window.moliSharedFairDraw?.(pool, count)
           || window.moliPlanFairDraw(pool, state.todaySelectedStudents, Array.isArray(last) ? last : [], count);
         state.todaySelectedStudents = result.drawn;
+        window.MoliLeague?.select(result.picked, false);
         try { localStorage.setItem('moli_legacy_last_draw_v1', JSON.stringify(result.lastDraw)); } catch (e) {}
         StorageManager.saveTodaySelected();
         renderTodaySelectedUI();
@@ -26701,6 +26749,9 @@
           // Nihai Kazananı Kesin Seç
           const winner = result.picked[0];
           state.lastPickedStudent = winner;
+          state.player1.name = winner;
+          state.player2.name = '2. Öğrenci (Kırmızı)';
+          updatePlayerNamesUI();
 
           DOM.singleSlotCard.classList.remove('spinning');
           DOM.singleSlotCard.classList.add('winner-celebrate');
@@ -26790,6 +26841,18 @@
       audio.playClick();
       showToast(`🚀 Düello yarışmacıları güncellendi: ${s1} ve ${s2}`);
     }
+  }
+
+  // Keep the lesson panel names consistent with the visible Kura / Lig player slots.
+  window.moliApplyLeagueContestants = function(names) {
+    state.player1.name = names[0] || '1. Öğrenci (Mavi)';
+    state.player2.name = names[1] || '2. Öğrenci (Kırmızı)';
+    updatePlayerNamesUI();
+  };
+
+  function recordLessonLeaguePoint(playerNum) {
+    const key = 'lesson:' + state.currentGrade + ':' + state.currentGameType + (state.currentGameType === 'custom_quiz' && state.activeCustomQuiz?.id ? ':' + state.activeCustomQuiz.id : '');
+    window.MoliLeague?.award(key, state.currentGrade + '. Sınıf · ' + getCurrentGameTitle(), playerNum);
   }
 
   function updatePlayerNamesUI() {
@@ -27257,6 +27320,7 @@
      13. SINIF LİGİ & PUAN TABLOSU
      ========================================================================== */
   function openLeaderboardModal() {
+    if (window.openMoliStudentPicker) { window.openMoliStudentPicker('league'); return; }
     renderLeaderboard();
     openModal(DOM.modalLeaderboard);
   }
@@ -27350,6 +27414,7 @@
     lockInteractions(500);
     state.currentGameType = gameType;
     state.matchStartTime = Date.now();
+    state.leagueRoundAwarded = false;
     state.player1.score = 0;
     state.player2.score = 0;
     state.player1.streak = 0;
@@ -27839,6 +27904,7 @@
   }
 
   function awardPointAndProgress(playerNum, optionIndex = null, cx = null, cy = null) {
+    if (state.isQuestionAnswered) return;
     state.isQuestionAnswered = true;
     changeMoliExpression('correct');
 
@@ -27909,14 +27975,14 @@
 
       // Juiciness: Ekranda alev parçacıkları patlasın
       particles.burst(cx, cy, 'fire');
-      spawnFloatingScore(cx, cy, `+10 Puan 🔥 ${streak}x SERİ!`, true);
+      spawnFloatingScore(cx, cy, `🔥 ${streak}x SERİ!`, true);
     } else {
       audio.playCorrect();
       audio.playScorePoints();
 
       // Juiciness: Konfeti / yıldız parçacıkları patlasın ve "+10 Puan" yukarı süzülsün
       particles.burst(cx, cy, 'stars');
-      spawnFloatingScore(cx, cy, '+10 Puan', false);
+      spawnFloatingScore(cx, cy, '⭐ Doğru!', false);
     }
 
     renderScoreTrack();
@@ -33055,6 +33121,14 @@
 
     const isSolo = (state.gameMode === 'solo');
     const isP1 = (winner === state.player1);
+    if (state.currentView === 'duel' && !state.leagueRoundAwarded) {
+      state.leagueRoundAwarded = true;
+      if (typeof mqsIsActive === 'function' && mqsIsActive() && mqsState.mode === 'solo') recordLessonLeaguePoint(1);
+      else if (typeof mqsIsActive === 'function' && mqsIsActive()) {
+        if (mqsState.player1Score >= mqsState.player2Score) recordLessonLeaguePoint(1);
+        if (mqsState.player2Score >= mqsState.player1Score) recordLessonLeaguePoint(2);
+      } else recordLessonLeaguePoint(isSolo || isP1 ? 1 : 2);
+    }
 
     if (isSolo) {
       if (DOM.victorySubtitle) DOM.victorySubtitle.textContent = 'BİREYSEL PRATİK GÖREVİ';
@@ -33128,7 +33202,7 @@
 
     // Analytics: Oyun / Düello Tamamlandı Raporu (Kullanım Süresi, Kazanan ve Skorlarla)
     const durationSec = state.matchStartTime ? Math.round((Date.now() - state.matchStartTime) / 1000) : 0;
-    const winnerName = isSolo ? state.player1.name : (winner ? winner.name : 'Berabere');
+    const winnerName = isSolo ? 'solo' : (winner === state.player1 ? 'player1' : winner === state.player2 ? 'player2' : 'Berabere');
     AnalyticsTracker.trackGameFinish(
       state.currentGameType,
       lastVictoryGameTitle,
@@ -36031,6 +36105,7 @@
     // Puan Ekleme
     addScore(points) {
       this.score += points;
+      window.MoliLeague?.practiceStep('english_lab:' + this.currentGrade + ':' + this.currentGame, 'İngilizce · ' + this.currentGame, 1, points);
       const el = document.getElementById('enLabScoreVal');
       if (el) el.textContent = `${this.score} Pts`;
       if (typeof audio !== 'undefined' && audio.playSuccess) audio.playSuccess();
@@ -36304,6 +36379,7 @@
     },
 
     setGame(gameKey) {
+      window.MoliLeague?.resetPractice();
       this.currentGame = gameKey;
       
       document.querySelectorAll('#enLabGameTabs .funlab-tab').forEach(tab => {
@@ -38113,6 +38189,7 @@
     if (isCorrect) {
       if (clickedBtn) clickedBtn.classList.add('is-correct');
       mqsState.score += 10;
+
       state.player1.score += 1;
       const scoreEl = stage.querySelector('#mqsScoreBadge');
       if (scoreEl) scoreEl.textContent = `🏆 Puan: ${mqsState.score}`;
@@ -38200,6 +38277,7 @@
 
       if (player === 1) {
         mqsState.player1Score += 10;
+
         state.player1.score += 1;
         if (p1Panel) p1Panel.classList.add('is-winner');
         const p1ScoreEl = stage.querySelector('#mqsP1ScoreText');
@@ -38208,6 +38286,7 @@
         if (topP1) topP1.textContent = `🔵 Mavi: ${mqsState.player1Score}`;
       } else {
         mqsState.player2Score += 10;
+
         state.player2.score += 1;
         if (p2Panel) p2Panel.classList.add('is-winner');
         const p2ScoreEl = stage.querySelector('#mqsP2ScoreText');
@@ -47809,6 +47888,7 @@ var MindGamesEngine = window.MindGamesEngine = {
     }
     this.currentGame = gameKey;
     this.score = 0;
+    window.MoliLeague?.resetPractice();
 
     // Diğer ekranları gizle
     if (typeof DOM !== 'undefined') {
@@ -47959,6 +48039,7 @@ var MindGamesEngine = window.MindGamesEngine = {
   // OYUN DEĞİŞTİRME (switchGame)
   // -------------------------------------------------------------
   switchGame(gameKey) {
+    window.MoliLeague?.resetPractice();
     this.currentGame = gameKey;
     this.isLocked = false;
 
@@ -48097,6 +48178,7 @@ var MindGamesEngine = window.MindGamesEngine = {
     this.isLocked = true;
     this.score += 10;
     this.updateScoreHud();
+    window.MoliLeague?.practiceStep('mind:' + this.currentGrade + ':' + this.currentGame, 'Zekâ Oyunu · ' + (this.currentGame || '').replace(/_/g, ' '), 1);
 
     if (typeof audio !== 'undefined' && audio.playSuccess) audio.playSuccess();
     this.speak(cheerText);
@@ -50241,6 +50323,7 @@ matrix: [
 
     const cfg = GRADE_CONFIG[activeGrade];
     activeCategory = options.category || cfg.defaultCategory;
+    window.MoliLeague?.resetPractice();
 
     // Badge güncelle
     const badgeEl = document.getElementById('bilsemExamBadge');
@@ -50324,6 +50407,7 @@ matrix: [
     if (!QUESTION_BANK[cat]) return;
     clearCountdown();
     activeCategory = cat;
+    window.MoliLeague?.resetPractice();
     updateTabButtons();
     nextQuestion();
   }
@@ -50833,6 +50917,7 @@ matrix: [
                 } catch (e) {}
 
                 currentScore += 10;
+      window.MoliLeague?.practiceStep('bilsem:' + activeGrade + ':' + activeCategory, 'BİLSEM · ' + (GRADE_CONFIG[activeGrade]?.tabs.find(tab => tab.cat === activeCategory)?.txt || activeCategory), 1);
                 updateScoreUI();
 
                 const speechEl = document.getElementById('bilsemSpeechText');
@@ -50927,6 +51012,7 @@ matrix: [
       } catch (e) {}
 
       currentScore += 10;
+      window.MoliLeague?.practiceStep('bilsem:' + activeGrade + ':' + activeCategory, 'BİLSEM · ' + (GRADE_CONFIG[activeGrade]?.tabs.find(tab => tab.cat === activeCategory)?.txt || activeCategory), 1);
       updateScoreUI();
 
       const speechEl = document.getElementById('bilsemSpeechText');

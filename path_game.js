@@ -1124,8 +1124,9 @@
 
       playJumpBoingSound(reachedGoal);
       launchPathConfetti(reachedGoal);
-      window.MoliFX?.playCorrect(reachedGoal ? '🏰 Kaleye Ulaştın!' : '+10 ⭐ Harika!');
+      window.MoliFX?.playCorrect(reachedGoal ? '🏰 Kaleye Ulaştın!' : '⭐ Harika!');
       if (reachedGoal) {
+        window.MoliLeague?.award('path', 'Neşeli Patika', 1);
         window.MoliFX?.confetti();
       }
 

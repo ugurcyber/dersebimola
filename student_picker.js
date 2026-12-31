@@ -29,6 +29,9 @@
   const STORAGE_KEY_LAST_DRAW = 'moli_student_picker_last_draw_v1';
   const STORAGE_KEY_NO_REPEAT = 'moli_student_picker_norepeat_v1';
   const STORAGE_KEY_SCORES = 'moli_student_picker_scores_v1';
+  const STORAGE_KEY_LEAGUE = 'moli_student_picker_league_v2';
+  const LEGACY_LEAGUE_KEY = 'dersebimola_league';
+  const BASE_GAME_LABELS = { previous: 'Önceki / öğretmen puanları', legacy: 'Eski düello galibiyetleri', manual: 'Öğretmen puanı', imported: 'Aktarılan puanlar' };
   const TESSERACT_CDN_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
 
   const DEFAULT_SAMPLE_STUDENTS = [
@@ -62,7 +65,11 @@
     isBarRolling: false,
     barRollTimer: null,
     students: [],
-    scores: {}, // { 'Ahmet Yılmaz': 25, ... }
+    scores: Object.create(null),
+    gameScores: Object.create(null),
+    gameLabels: { ...BASE_GAME_LABELS },
+    leagueFilter: 'all',
+    scoringReady: false,
     drawnSet: new Set(),
     lastDraw: [],
     noRepeat: true,
@@ -130,7 +137,7 @@
     } catch (e) {}
   }
 
-  // +5 / +10 hızlı puan verildiğinde neşeli çan & hafif alkış sesi
+  // Hızlı ödül verildiğinde neşeli çan & hafif alkış sesi
   function playQuickScoreSound(points) {
     const ctx = getAudioContext();
     if (!ctx) return;
@@ -602,17 +609,7 @@
 
     state.students = savedStudents === null ? DEFAULT_SAMPLE_STUDENTS.slice() : savedStudents;
 
-    try {
-      const savedScores = localStorage.getItem(STORAGE_KEY_SCORES);
-      if (savedScores) {
-        const parsedScores = JSON.parse(savedScores);
-        if (parsedScores && typeof parsedScores === 'object') {
-          state.scores = parsedScores;
-        }
-      }
-    } catch (e) {
-      state.scores = {};
-    }
+    loadLeagueScores(savedStudents !== null);
 
     state.drawnSet = new Set();
     try {
@@ -633,44 +630,157 @@
     } catch (e) { state.lastDraw = []; }
   }
 
+  const safePoints = value => Math.max(0, Math.min(Number.MAX_SAFE_INTEGER, Math.floor(Number(value) || 0)));
+  const leagueNameKey = value => String(value || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('tr-TR');
+  function rosterName(name) {
+    const key = leagueNameKey(name);
+    return key ? state.students.find(n => leagueNameKey(n) === key) || null : null;
+  }
+
+  function addLeagueValue(name, game, points) {
+    const amount = safePoints(points);
+    if (!name || !amount) return false;
+    const row = state.gameScores[name] || (state.gameScores[name] = Object.create(null));
+    row[game] = safePoints((row[game] || 0) + amount);
+    state.scores[name] = Object.values(row).reduce((sum, value) => safePoints(sum + value), 0);
+    return true;
+  }
+
+  function loadLeagueScores(hasSavedRoster) {
+    if (state.scoringReady) return;
+    state.scoringReady = true;
+    state.scores = Object.create(null);
+    state.gameScores = Object.create(null);
+    let versioned = null;
+    try { versioned = JSON.parse(localStorage.getItem(STORAGE_KEY_LEAGUE) || 'null'); } catch (_) {}
+    if (versioned && versioned.version === 2 && versioned.games && typeof versioned.games === 'object') {
+      Object.entries(versioned.labels || {}).forEach(([id, label]) => {
+        if (typeof label === 'string' && !['__proto__','constructor','prototype'].includes(id)) state.gameLabels[id] = label;
+      });
+      Object.entries(versioned.games).forEach(([name, row]) => {
+        if (row && typeof row === 'object') Object.entries(row).forEach(([id, pts]) => addLeagueValue(name, id, pts));
+      });
+      return;
+    }
+    // Existing teacher totals stay intact. Import one point per old duel win once; original old records stay untouched.
+    try {
+      const old = JSON.parse(localStorage.getItem(STORAGE_KEY_SCORES) || '{}');
+      Object.entries(old || {}).forEach(([name, pts]) => addLeagueValue(rosterName(name) || name, 'previous', pts));
+      const legacy = JSON.parse(localStorage.getItem(LEGACY_LEAGUE_KEY) || '{}');
+      if (hasSavedRoster) Object.entries(legacy || {}).forEach(([name, entry]) => {
+        const matched = rosterName(name);
+        if (matched && entry && typeof entry === 'object') addLeagueValue(matched, 'legacy', entry.wins);
+      });
+    } catch (_) {}
+    saveScoresToStorage();
+  }
+
   function saveScoresToStorage() {
     try {
-      localStorage.setItem(STORAGE_KEY_SCORES, JSON.stringify(state.scores));
-    } catch (e) {}
+      localStorage.setItem(STORAGE_KEY_LEAGUE, JSON.stringify({ version: 2, games: state.gameScores, labels: state.gameLabels }));
+      // Existing teacher panel and copy-to-board features read the total map.
+      try { localStorage.setItem(STORAGE_KEY_SCORES, JSON.stringify(state.scores)); } catch (_) {}
+      return true;
+    } catch (e) {
+      leagueFeedback('⚠️ Puan kalıcı kaydedilemedi. Tarayıcı depolamasını kontrol edin.');
+      return false;
+    }
   }
 
-  function getStudentScore(name) {
-    return Number(state.scores[name] || 0);
+  function getStudentScore(name, game = 'all') {
+    return game === 'all' ? safePoints(state.scores[name]) : safePoints(state.gameScores[name]?.[game]);
   }
 
-  function addStudentPoints(name, deltaPoints, btnEl) {
-    if (!name) return;
-    const current = getStudentScore(name);
-    state.scores[name] = Math.max(0, current + deltaPoints);
+  function leagueFeedback(message) {
+    const hint = document.getElementById('moliLeagueAutoStatus');
+    if (hint) hint.textContent = message;
+    const live = document.getElementById('moliLeagueSaveStatus');
+    if (live) live.textContent = message;
+  }
+
+  function refreshLeagueScores() {
+    renderFloatingContestantsArea();
+    renderInteractiveStudentRows();
+    if (state.isOpen && state.activeModalTab === 'league') renderLeagueTab();
+  }
+
+  function awardGamePoints(gameId, label, slot = 1) {
+    // No selected pupil, or an unassigned/AI slot: never invent a recipient.
+    if (state.isDrawing || state.isBarRolling || window.moliLegacyDrawBusy) return false;
+    const points = 1;
+    const name = rosterName(state.activeContestants[slot - 1]);
+    if (!name) {
+      leagueFeedback('Puan kaydı için önce Kura / Lig ile yarışmacıyı seçin.');
+      return false;
+    }
+    const id = String(gameId || '').trim().slice(0, 160);
+    if (!id || id === 'all' || ['__proto__','constructor','prototype'].includes(id)) return false;
+    state.gameLabels[id] = String(label || id).slice(0, 150);
+    const previousValue = getStudentScore(name, id);
+    const previousTotal = getStudentScore(name);
+    if (!addLeagueValue(name, id, points)) return false;
+    const saved = saveScoresToStorage();
+    if (!saved) {
+      if (previousValue) state.gameScores[name][id] = previousValue;
+      else delete state.gameScores[name][id];
+      state.scores[name] = previousTotal;
+    }
+    refreshLeagueScores();
+    leagueFeedback(saved ? name + ' +' + safePoints(points) + ' • ' + state.gameLabels[id] : '⚠️ Puan kalıcı kaydedilemedi.');
+    return saved;
+  }
+
+  let practiceGame = null, practiceCorrect = 0;
+  function resetPractice() { practiceGame = null; practiceCorrect = 0; }
+  function practiceStep(gameId, label) {
+    if (!rosterName(state.activeContestants[0]) || state.isDrawing || state.isBarRolling || window.moliLegacyDrawBusy) return false;
+    if (practiceGame !== gameId) { practiceGame = gameId; practiceCorrect = 0; }
+    practiceCorrect++;
+    if (practiceCorrect < 5) {
+      leagueFeedback('Tur: ' + practiceCorrect + '/5 doğru • 5 doğru tamamlanınca +1');
+      return false;
+    }
+    practiceCorrect = 0;
+    return awardGamePoints(gameId, label, 1);
+  }
+  function awardWinner(gameId, label, first, second) {
+    if (first >= second) awardGamePoints(gameId, label, 1);
+    if (second >= first) awardGamePoints(gameId, label, 2);
+  }
+
+  function setLeagueContestants(names, updateGame = true) {
+    resetPractice();
+    const list = Array.isArray(names) ? names.map(rosterName) : [];
+    // Preserve player slot order, never shift an unmatched player into another slot.
+    state.activeContestants = list.length && list.every(Boolean) && new Set(list).size === list.length ? list : [];
+    state.selectedStudent = state.activeContestants[0] || null;
+    state.floatingMode = state.activeContestants.length >= 2 ? 'duel' : state.activeContestants.length ? 'single' : 'none';
+    if (updateGame && typeof window.moliApplyLeagueContestants === 'function') window.moliApplyLeagueContestants(state.activeContestants.slice());
+    renderFloatingContestantsArea();
+  }
+
+  function addStudentPoints(name, deltaPoints, btnEl, game = 'manual') {
+    name = rosterName(name);
+    if (!name || !addLeagueValue(name, game, deltaPoints)) return;
     saveScoresToStorage();
     playQuickScoreSound(deltaPoints);
-
     if (btnEl) {
       btnEl.classList.remove('is-pulsing');
       void btnEl.offsetWidth;
       btnEl.classList.add('is-pulsing');
     }
-
-    renderFloatingContestantsArea();
-    renderInteractiveStudentRows();
-    if (state.isOpen && state.activeModalTab === 'league') {
-      renderLeagueTab();
-    }
+    refreshLeagueScores();
   }
 
   function resetAllLeagueScores() {
-    const ok = window.confirm('Sınıf Ligi puanlarını sıfırlayıp yeni bir lig haftası/ayı başlatmak istediğinize emin misiniz?');
+    const ok = window.confirm('Tüm oyun ve öğretmen puanlarını sıfırlayıp yeni bir lig başlatmak istediğinize emin misiniz?');
     if (!ok) return;
-    state.scores = {};
+    state.scores = Object.create(null);
+    state.gameScores = Object.create(null);
+    state.gameLabels = { ...BASE_GAME_LABELS };
+    state.leagueFilter = 'all';
     saveScoresToStorage();
-    renderFloatingContestantsArea();
-    renderInteractiveStudentRows();
-    renderLeagueTab();
+    refreshLeagueScores();
   }
 
   function persistStudentsAndRefreshUI(feedbackMessage) {
@@ -685,6 +795,7 @@
     });
 
     state.lastDraw = state.lastDraw.filter(name => validSet.has(name));
+    if (state.activeContestants.some(name => !validSet.has(name))) setLeagueContestants([]);
     try {
       const savedRoster = JSON.stringify(state.students);
       const rosterChanged = localStorage.getItem(STORAGE_KEY_LIST) !== savedRoster;
@@ -765,7 +876,7 @@
     const removedName = state.students[index];
     state.students.splice(index, 1);
     state.drawnSet.delete(removedName);
-    state.activeContestants = state.activeContestants.filter((n) => n !== removedName);
+    if (state.activeContestants.includes(removedName)) setLeagueContestants([]);
     if (state.selectedStudent === removedName) {
       state.selectedStudent = null;
     }
@@ -795,7 +906,8 @@
     // Puan ve kura geçmişini yeni isme aktar
     if (oldName !== cleaned) {
       if (Object.prototype.hasOwnProperty.call(state.scores, oldName)) {
-        state.scores[cleaned] = (state.scores[cleaned] || 0) + state.scores[oldName];
+        Object.entries(state.gameScores[oldName] || {}).forEach(([id, pts]) => addLeagueValue(cleaned, id, pts));
+        delete state.gameScores[oldName];
         delete state.scores[oldName];
         saveScoresToStorage();
       }
@@ -804,7 +916,7 @@
         state.drawnSet.add(cleaned);
       }
       state.lastDraw = state.lastDraw.map(n => n === oldName ? cleaned : n);
-      state.activeContestants = state.activeContestants.map((n) => (n === oldName ? cleaned : n));
+      if (state.activeContestants.includes(oldName)) setLeagueContestants(state.activeContestants.map(n => n === oldName ? cleaned : n));
       if (state.selectedStudent === oldName) {
         state.selectedStudent = cleaned;
       }
@@ -1017,7 +1129,10 @@
     }
 
     state.students = importedStudents;
-    state.scores = { ...state.scores, ...importedScores };
+    Object.entries(importedScores).forEach(([name, value]) => {
+      // A stale transfer cannot erase earned points or duplicate the same total.
+      addLeagueValue(name, 'imported', Math.max(0, safePoints(value) - getStudentScore(name)));
+    });
     state.editingIndex = -1;
     saveScoresToStorage();
     persistStudentsAndRefreshUI(`✅ ${importedStudents.length} öğrenci ve puanları Akıllı Tahta'ya yüklendi!`);
@@ -1088,7 +1203,7 @@
     if (state.isDrawing || state.isBarRolling) return;
     state.drawnSet.clear();
     state.lastDraw = [];
-    state.selectedStudent = null;
+    setLeagueContestants([]);
     state.pickerResultName = null;
     persistDrawnState();
     updatePickerStatusUI();
@@ -1163,9 +1278,9 @@
       loadStoredState();
     }
     if (state.students.length === 0) return;
-    if (count === 2 && state.students.length < 2) {
+    if (count > 1 && state.students.length < count) {
       const hint = document.getElementById('moliFloatingVoiceStatus');
-      if (hint) hint.textContent = 'Düello için en az 2 öğrenci gerekli.';
+      if (hint) hint.textContent = 'Kura için en az ' + count + ' öğrenci gerekli.';
       return;
     }
 
@@ -1213,15 +1328,14 @@
       } else {
         state.isBarRolling = false;
         const winners = drawRandomContestants(count);
-        state.activeContestants = winners;
-        state.selectedStudent = winners[0] || null;
+        setLeagueContestants(winners);
 
         renderFloatingContestantsArea();
         playQuickScoreSound(10);
 
         speakDrawResult(winners, { feedback(message) {
           const hint = document.getElementById('moliFloatingVoiceStatus');
-          if (hint && !state.isBarRolling && state.activeContestants === winners) {
+          if (hint && !state.isBarRolling && state.activeContestants.length === winners.length && state.activeContestants.every((n,i) => n === winners[i])) {
             hint.textContent = message;
           }
         } });
@@ -1242,7 +1356,7 @@
       const rem = getRemainingStudents().length;
       area.innerHTML = `
         <span class="mfp-empty-hint">
-          👆 Açık oyunda yarışacak öğrenciyi seçmek için <strong>🎲 1 Kişi Çek</strong> veya <strong>⚔️ 2 Kişi (Düello)</strong> butonuna dokunun (Kalan: ${rem}/${state.students.length})
+          👆 Açık oyunda yarışacak öğrenciyi seçmek için <strong>🎲 1 Kişi Çek</strong> veya <strong>⚔️ 2–4 Kişi</strong> seçin (Kalan: ${rem}/${state.students.length})
         </span>
       `;
       return;
@@ -1253,42 +1367,30 @@
       const sc = getStudentScore(name);
       area.innerHTML = `
         <div class="mfp-contestant-pill is-single">
-          <span class="mfp-badge-tag">⭐ Yarışan:</span>
+          <span class="mfp-badge-tag">⭐ 1. Oyuncu:</span>
           <strong class="mfp-name">${escapeHtml(name)}</strong>
           <span class="mfp-score-chip" title="Toplam Sınıf Ligi Puanı">${sc}p</span>
-          <button class="mfp-pts-btn is-plus5" type="button" data-add-pts="5" data-student="${escapeHtml(name)}" title="+5 Puan Ver">+5</button>
-          <button class="mfp-pts-btn is-plus10" type="button" data-add-pts="10" data-student="${escapeHtml(name)}" title="+10 Puan Ver">+10</button>
+          <button class="mfp-pts-btn is-plus5" type="button" data-add-pts="1" data-student="${escapeHtml(name)}" title="+1 Puan Ver">+1</button>
+
         </div>
       `;
     } else {
-      const n1 = state.activeContestants[0];
-      const n2 = state.activeContestants[1];
-      const s1 = getStudentScore(n1);
-      const s2 = getStudentScore(n2);
-      area.innerHTML = `
-        <div class="mfp-contestant-pill is-team1">
-          <span class="mfp-badge-tag">🟡</span>
-          <strong class="mfp-name">${escapeHtml(n1)}</strong>
-          <span class="mfp-score-chip">${s1}p</span>
-          <button class="mfp-pts-btn is-plus5" type="button" data-add-pts="5" data-student="${escapeHtml(n1)}">+5</button>
-          <button class="mfp-pts-btn is-plus10" type="button" data-add-pts="10" data-student="${escapeHtml(n1)}">+10</button>
+      area.innerHTML = state.activeContestants.map((name, i) => `
+        <div class="mfp-contestant-pill ${i % 2 ? 'is-team2' : 'is-team1'}">
+          <span class="mfp-badge-tag">${i + 1}. Oyuncu</span>
+          <strong class="mfp-name">${escapeHtml(name)}</strong>
+          <span class="mfp-score-chip">${getStudentScore(name)}p</span>
+          <button class="mfp-pts-btn is-plus5" type="button" data-add-pts="1" data-student="${escapeHtml(name)}">+1</button>
+
         </div>
-        <span class="mfp-vs-tag">vs</span>
-        <div class="mfp-contestant-pill is-team2">
-          <span class="mfp-badge-tag">🟠</span>
-          <strong class="mfp-name">${escapeHtml(n2)}</strong>
-          <span class="mfp-score-chip">${s2}p</span>
-          <button class="mfp-pts-btn is-plus5" type="button" data-add-pts="5" data-student="${escapeHtml(n2)}">+5</button>
-          <button class="mfp-pts-btn is-plus10" type="button" data-add-pts="10" data-student="${escapeHtml(n2)}">+10</button>
-        </div>
-      `;
+      `).join('');
     }
 
     area.querySelectorAll('[data-add-pts]').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         const student = btn.getAttribute('data-student');
-        const pts = parseInt(btn.getAttribute('data-add-pts'), 10) || 5;
+        const pts = parseInt(btn.getAttribute('data-add-pts'), 10) || 1;
         addStudentPoints(student, pts, btn);
       });
     });
@@ -1333,11 +1435,15 @@
               <span aria-hidden="true">⚔️</span>
               <span>2 Kişi (Düello)</span>
             </button>
+            <select id="moliFloatGroupDraw" aria-label="3 veya 4 yarışmacı çek" style="max-width:100%;padding:7px;border-radius:10px;">
+              <option value="">3–4 Kişi</option><option value="3">3 Kişi Çek</option><option value="4">4 Kişi Çek</option>
+            </select>
           </div>
 
           <div class="mfp-contestants-area" id="moliFloatingContestantsArea" aria-live="polite"></div>
         <span class="mfp-empty-hint" id="moliFloatingRemaining"></span>
         <div class="mfp-empty-hint" id="moliFloatingVoiceStatus" role="status"></div>
+        <div class="mfp-empty-hint" id="moliLeagueAutoStatus" role="status"></div>
 
           <div class="mfp-right-actions">
             <button class="mfp-action-btn is-league" id="moliFloatReadNamesBtn" type="button" hidden title="Seçilen isimleri sesli oku">🔊 İsmi Oku</button>
@@ -1345,6 +1451,7 @@
               <span aria-hidden="true">🏆</span>
               <span>Lig</span>
             </button>
+            <button class="mfp-action-btn is-league" id="moliFloatClearPlayers" type="button" title="Puan kaydını durdur">Seçimi Bitir</button>
             <button class="mfp-close-bar-btn" id="moliFloatCloseBarBtn" type="button" aria-label="Yüzen Çubuğu Gizle" title="Çubuğu Gizle">✕</button>
           </div>
         </div>
@@ -1358,6 +1465,16 @@
       document.getElementById('moliFloatDraw2Btn').addEventListener('click', (e) => {
         e.stopPropagation();
         startFloatingQuickDraw(2);
+      });
+      document.getElementById('moliFloatGroupDraw').addEventListener('change', (e) => {
+        const count = Number(e.target.value);
+        e.target.value = '';
+        if (count >= 3 && count <= 4) startFloatingQuickDraw(count);
+      });
+      document.getElementById('moliFloatClearPlayers').addEventListener('click', () => {
+        if (state.isDrawing || state.isBarRolling) return;
+        setLeagueContestants([]);
+        leagueFeedback('Yarışmacı seçimi bitti. Yeni kura çekene kadar puan kaydedilmez.');
       });
       document.getElementById('moliFloatReadNamesBtn').addEventListener('click', (e) => {
         e.stopPropagation();
@@ -1469,7 +1586,7 @@
         state.isDrawing = false;
         state.selectedStudent = winnerName;
         state.pickerResultName = winnerName;
-        state.activeContestants = [winnerName];
+        setLeagueContestants([winnerName]);
         commitFairDraw(plan);
 
         if (cardEl) {
@@ -1509,9 +1626,11 @@
     const container = document.getElementById('moliPickerLeagueContainer');
     if (!container) return;
 
+    const gameIds = [...new Set(state.students.flatMap(name => Object.keys(state.gameScores[name] || {})))];
+    if (state.leagueFilter !== 'all' && !gameIds.includes(state.leagueFilter)) state.leagueFilter = 'all';
     const ranked = state.students.map((name, idx) => ({
       name,
-      score: getStudentScore(name),
+      score: getStudentScore(name, state.leagueFilter),
       team: TEAMS_META[idx % TEAMS_META.length]
     })).sort((a, b) => {
       if (b.score !== a.score) return b.score - a.score;
@@ -1519,6 +1638,9 @@
     });
 
     const isTeamView = state.leagueViewMode === 'teams';
+    const filterOptions = ['all', ...gameIds.sort((a,b) => (state.gameLabels[a] || a).localeCompare(state.gameLabels[b] || b, 'tr'))]
+      .map(id => '<option value="' + escapeHtml(id) + '"' + (id === state.leagueFilter ? ' selected' : '') + '>' + escapeHtml(id === 'all' ? 'Tüm oyunlar • Genel toplam' : state.gameLabels[id] || id) + '</option>').join('');
+
 
     let bodyHtml = '';
     if (!isTeamView) {
@@ -1539,8 +1661,8 @@
             </div>
             <div class="msp-podium-score">${item.score} <span>Puan</span></div>
             <div class="msp-podium-quick-pts">
-              <button class="msp-mini-pts-btn" type="button" data-league-pts="5" data-student="${escapeHtml(item.name)}">+5</button>
-              <button class="msp-mini-pts-btn is-ten" type="button" data-league-pts="10" data-student="${escapeHtml(item.name)}">+10</button>
+              <button class="msp-mini-pts-btn" type="button" data-league-pts="1" data-student="${escapeHtml(item.name)}">+1</button>
+
             </div>
           </div>
         `;
@@ -1557,8 +1679,8 @@
           </div>
           <div class="msp-row-right">
             <strong class="msp-row-score">${item.score} Puan</strong>
-            <button class="msp-mini-pts-btn" type="button" data-league-pts="5" data-student="${escapeHtml(item.name)}">+5</button>
-            <button class="msp-mini-pts-btn is-ten" type="button" data-league-pts="10" data-student="${escapeHtml(item.name)}">+10</button>
+            <button class="msp-mini-pts-btn" type="button" data-league-pts="1" data-student="${escapeHtml(item.name)}">+1</button>
+
           </div>
         </div>
       `).join('');
@@ -1581,7 +1703,7 @@
       const teamsData = TEAMS_META.map((tm, tIdx) => {
         const members = state.students
           .filter((_, sIdx) => sIdx % TEAMS_META.length === tIdx)
-          .map((name) => ({ name, score: getStudentScore(name) }))
+          .map((name) => ({ name, score: getStudentScore(name, state.leagueFilter) }))
           .sort((a, b) => b.score - a.score);
         const totalScore = members.reduce((sum, m) => sum + m.score, 0);
         return {
@@ -1598,8 +1720,8 @@
             <span class="msp-tm-name">${escapeHtml(m.name)}</span>
             <div class="msp-tm-actions">
               <strong class="msp-tm-score">${m.score}p</strong>
-              <button class="msp-mini-pts-btn" type="button" data-league-pts="5" data-student="${escapeHtml(m.name)}">+5</button>
-              <button class="msp-mini-pts-btn is-ten" type="button" data-league-pts="10" data-student="${escapeHtml(m.name)}">+10</button>
+              <button class="msp-mini-pts-btn" type="button" data-league-pts="1" data-student="${escapeHtml(m.name)}">+1</button>
+
             </div>
           </div>
         `).join('');
@@ -1628,6 +1750,12 @@
     }
 
     container.innerHTML = `
+      <div style="display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;padding:.6rem 0;">
+        <label for="moliLeagueGameFilter" style="font-weight:800;color:white;">🏆 Oyun sıralaması</label>
+        <select id="moliLeagueGameFilter" style="max-width:100%;padding:.6rem;border-radius:12px;font:inherit;color:#172554;background:white;">${filterOptions}</select>
+      </div>
+      <p style="font-size:.9rem;color:#cbd5e1;margin:0 0 .5rem;">Bir oyun tamamlanınca +1; düelloda kazanana +1, beraberlikte ikisine +1. Her soruya değil! Bitmeyen alıştırmada 5 doğru bir turdur. Önce kuradan yarışmacıyı seçin. Puanlar bu tarayıcıda saklanır.</p>
+      <p id="moliLeagueSaveStatus" role="status" style="font-size:.9rem;color:#fde68a;margin:0;"></p>
       <div class="msp-league-toolbar">
         <div class="msp-league-mode-switch" role="tablist" aria-label="Sınıf Ligi Görünüm Modu">
           <button class="msp-mode-btn ${!isTeamView ? 'is-active' : ''}" type="button" id="moliLeagueModeIndBtn">
@@ -1646,6 +1774,8 @@
       ${bodyHtml}
     `;
 
+    const filter = document.getElementById('moliLeagueGameFilter');
+    if (filter) filter.addEventListener('change', () => { state.leagueFilter = filter.value; renderLeagueTab(); });
     const indBtn = document.getElementById('moliLeagueModeIndBtn');
     const teamBtn = document.getElementById('moliLeagueModeTeamBtn');
     const resetScoresBtn = document.getElementById('moliLeagueResetScoresBtn');
@@ -1669,8 +1799,8 @@
     container.querySelectorAll('[data-league-pts]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const student = btn.getAttribute('data-student');
-        const pts = parseInt(btn.getAttribute('data-league-pts'), 10) || 5;
-        addStudentPoints(student, pts, btn);
+        const pts = parseInt(btn.getAttribute('data-league-pts'), 10) || 1;
+        addStudentPoints(student, pts, btn, state.leagueFilter === 'all' ? 'manual' : state.leagueFilter);
       });
     });
   }
@@ -1983,6 +2113,7 @@
         display: flex;
         align-items: center;
         gap: 8px;
+        flex-wrap: wrap;
         flex-shrink: 0;
       }
       #${FLOATING_BAR_ID} .mfp-action-btn {
@@ -2776,6 +2907,7 @@
         color: #475569;
       }
       #moliFloatReadNamesBtn[hidden] { display: none !important; }
+      #moliLeagueAutoStatus:empty,
       #moliFloatingVoiceStatus:empty,
       #${MODAL_ID} #moliPickerVoiceStatus:empty { display: none; }
       #${MODAL_ID} #moliPickerReadNameBtn { min-height: 44px; padding-inline: 14px; }
@@ -3328,8 +3460,8 @@
             <button class="msp-mini-pts-btn" id="moliPickerReadNameBtn" type="button" hidden>🔊 İsmi Oku</button>
             <div class="msp-stage-sub" id="moliPickerVoiceStatus" role="status"></div>
             <div class="msp-stage-quick-score" id="moliPickerStageQuickScore">
-              <button class="msp-mini-pts-btn" type="button" id="moliStageAdd5Btn">+5 Puan Ver</button>
-              <button class="msp-mini-pts-btn is-ten" type="button" id="moliStageAdd10Btn">+10 Puan Ver</button>
+              <button class="msp-mini-pts-btn" type="button" id="moliStageAdd5Btn">+1 Puan Ver</button>
+
             </div>
           </div>
 
@@ -3477,25 +3609,16 @@
     }
 
     const stageAdd5 = document.getElementById('moliStageAdd5Btn');
-    const stageAdd10 = document.getElementById('moliStageAdd10Btn');
     if (stageAdd5) {
       stageAdd5.addEventListener('click', () => {
         if (state.selectedStudent) {
-          addStudentPoints(state.selectedStudent, 5, stageAdd5);
+          addStudentPoints(state.selectedStudent, 1, stageAdd5);
           const subEl = document.getElementById('moliPickerStageSub');
-          if (subEl) subEl.textContent = `👏 ${state.selectedStudent} +5 puan kazandı! (Toplam: ${getStudentScore(state.selectedStudent)}p)`;
+          if (subEl) subEl.textContent = `👏 ${state.selectedStudent} +1 puan kazandı! (Toplam: ${getStudentScore(state.selectedStudent)}p)`;
         }
       });
     }
-    if (stageAdd10) {
-      stageAdd10.addEventListener('click', () => {
-        if (state.selectedStudent) {
-          addStudentPoints(state.selectedStudent, 10, stageAdd10);
-          const subEl = document.getElementById('moliPickerStageSub');
-          if (subEl) subEl.textContent = `🏆 ${state.selectedStudent} +10 puan kazandı! (Toplam: ${getStudentScore(state.selectedStudent)}p)`;
-        }
-      });
-    }
+
 
     renderInteractiveStudentRows();
     updatePickerStatusUI();
@@ -3571,6 +3694,21 @@
     const result = drawRandomContestants(count);
     renderFloatingContestantsArea();
     return { picked: result, drawn: [...state.drawnSet], lastDraw: state.lastDraw.slice() };
+  };
+  window.addEventListener('storage', event => {
+    if (event.key !== STORAGE_KEY_LEAGUE || !event.newValue) return;
+    state.scoringReady = false;
+    loadLeagueScores(true);
+    refreshLeagueScores();
+  });
+  window.MoliLeague = {
+    award: awardGamePoints,
+    winner: awardWinner,
+    practiceStep,
+    resetPractice,
+    select: setLeagueContestants,
+    contestants: () => state.activeContestants.slice(),
+    score: getStudentScore
   };
   window.moliSpeakDrawResult = speakDrawResult;
   window.openMoliStudentPicker = openStudentPicker;

@@ -1304,8 +1304,9 @@
   }
 
   function onFinishLineCrossed() {
-    if (state.gameOverType === 'win') return;
+    if (state.gameOverType) return;
     state.gameOverType = 'win';
+    window.MoliLeague?.award('turbo', 'Turbo Otoban Yarışı', 1);
     playCorrectGateSound(true);
     launchTurboConfetti();
     window.MoliFX?.confetti();
